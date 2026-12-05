@@ -98,11 +98,16 @@ function projectCount(kg) {
  * projectCount from counting the same fork twice.
  */
 function applyMembers(graph, submodules) {
-  const members = [...new Set((submodules || [])
-    .filter(p => !String(p).includes('/')))].sort();
+  // Flat (skills-hub: <repo>) or grouped one level (ai-atlas: <field>/<repo>).
+  // A repo grouped under several folders is still one member.
+  const paths = (submodules || []).map(String).filter(p => p.split('/').length <= 2);
+  const members = [...new Set(paths.map(p => p.split('/').pop()))].sort();
   if (members.length < 2) return graph;
   graph.members = members;
   graph.isCollection = true;
+  const groups = {};
+  for (const p of paths) if (p.includes('/')) { const g = p.split('/')[0]; groups[g] = (groups[g] || 0) + 1; }
+  if (Object.keys(groups).length) graph.memberGroups = groups;
   return graph;
 }
 

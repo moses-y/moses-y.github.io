@@ -321,6 +321,8 @@ function factsFor(repo, kg) {
     out.push('');
     out.push(`THIS REPOSITORY IS A MONOREPO of ${kg.members.length} git submodules, each a separate repository briefed on its own.`);
     out.push('  Describe what the collection gathers and what the members have in common. Do not describe their internals.');
+    const groups = Object.entries(kg.memberGroups || {}).sort((a, b) => b[1] - a[1]);
+    if (groups.length) out.push('  Grouped into folders (a member can sit in several): ' + groups.map(([g, n]) => `${g} ${n}`).join(', '));
     for (const m of kg.members.slice(0, MAX_PROJECTS)) out.push(`  ${m}`);
     if (kg.members.length > MAX_PROJECTS) out.push(`  ... and ${kg.members.length - MAX_PROJECTS} more`);
   }

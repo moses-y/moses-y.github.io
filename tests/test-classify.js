@@ -217,5 +217,17 @@ check('one repository can belong to several fields',
 check('an excluded repository is in no field', classify({ fields: { skills: Object.assign({},
   registry.fields.skills, { exclude: ['drawio-skill'] }) } }, ev('drawio-skill', ['SKILL.md'])).is.length === 0);
 
+/*
+ * A monorepo of submodules, flat (skills-hub) or grouped one level (ai-atlas).
+ * A fork filed under two fields is one member, and projectCount stays 1 because
+ * every member is already counted as a repository of its own.
+ */
+console.log('\nsubmodule collections');
+const { applyMembers, projectCount } = require('../src/lib/lib-subprojects.js');
+const atlas = applyMembers({ subProjects: [] }, ['skills/drawio-skill', 'plugins/drawio-skill', 'mcp/colab-mcp', 'a/b/c']);
+check('grouped submodules are members, each once', JSON.stringify(atlas.members) === '["colab-mcp","drawio-skill"]', JSON.stringify(atlas.members));
+check('groups are counted per folder', atlas.memberGroups && atlas.memberGroups.skills === 1 && atlas.memberGroups.mcp === 1, JSON.stringify(atlas.memberGroups));
+check('a submodule collection counts as one project', atlas.isCollection && projectCount(atlas) === 1);
+
 console.log(fail ?'\n' + fail + ' failing' : '\nall passing');
 process.exit(fail ? 1 : 0);
