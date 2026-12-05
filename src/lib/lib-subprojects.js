@@ -91,4 +91,19 @@ function projectCount(kg) {
   return isCollection(subs, kg.totalFiles) ? subs.length : 1;
 }
 
-module.exports = { detectSubProjects, isCollection, projectCount, NOT_A_PROJECT };
+/*
+ * A monorepo whose folders are git submodules. Each member is its own repository
+ * and gets its own briefing and grade, so the monorepo is a collection by
+ * reference: it is recorded as members, never as subProjects, which keeps
+ * projectCount from counting the same fork twice.
+ */
+function applyMembers(graph, submodules) {
+  const members = [...new Set((submodules || [])
+    .filter(p => !String(p).includes('/')))].sort();
+  if (members.length < 2) return graph;
+  graph.members = members;
+  graph.isCollection = true;
+  return graph;
+}
+
+module.exports = { detectSubProjects, isCollection, projectCount, applyMembers, NOT_A_PROJECT };

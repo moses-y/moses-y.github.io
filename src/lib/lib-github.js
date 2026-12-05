@@ -47,7 +47,12 @@ async function fetchRepoTree(repo) {
     if (response.ok) {
       const data = await response.json();
       // Whole tree: slicing here made a 1,302-file repo count as 200. Capped at the prompt.
-      return (data.tree || []).filter(f => f.type === 'blob').map(f => f.path);
+      const tree = data.tree || [];
+      const paths = tree.filter(f => f.type === 'blob').map(f => f.path);
+      // Submodules are 'commit' entries, not blobs. A monorepo of forks (skills-hub)
+      // is almost nothing but these, so dropping them made it look empty.
+      paths.submodules = tree.filter(f => f.type === 'commit').map(f => f.path);
+      return paths;
     }
   } catch (e) {
     console.log(`  Failed to fetch tree for ${repo.name}: ${e.message}`);

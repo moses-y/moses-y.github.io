@@ -8,7 +8,7 @@
  * largest block in that file and they depend on nothing else in it.
  */
 'use strict';
-const { detectSubProjects, isCollection } = require('./lib-subprojects.js');
+const { detectSubProjects, isCollection, applyMembers } = require('./lib-subprojects.js');
 
 function buildKnowledgeGraph(fileTree) {
   const graph = {
@@ -263,6 +263,7 @@ function buildKnowledgeGraph(fileTree) {
     committedSecrets: committedSecrets.length
   };
   graph.subProjects = detectSubProjects(fileTree); graph.isCollection = isCollection(graph.subProjects, fileTree.length);
+  applyMembers(graph, fileTree.submodules);
   return graph;
 }
 

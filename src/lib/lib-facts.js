@@ -314,6 +314,17 @@ function factsFor(repo, kg) {
     if (sp.length > MAX_PROJECTS) out.push(`  ... and ${sp.length - MAX_PROJECTS} more`);
   }
 
+  // A monorepo of submodules: the code lives in the member repositories, each
+  // briefed separately. Describing the monorepo's own handful of files as "the
+  // architecture" would be describing the shelf, not the books.
+  if (kg && (kg.members || []).length) {
+    out.push('');
+    out.push(`THIS REPOSITORY IS A MONOREPO of ${kg.members.length} git submodules, each a separate repository briefed on its own.`);
+    out.push('  Describe what the collection gathers and what the members have in common. Do not describe their internals.');
+    for (const m of kg.members.slice(0, MAX_PROJECTS)) out.push(`  ${m}`);
+    if (kg.members.length > MAX_PROJECTS) out.push(`  ... and ${kg.members.length - MAX_PROJECTS} more`);
+  }
+
   // The model invented "no LICENSE file" for a repo that has one, because these
   // were measured but never shown to it. State them rather than leave a gap.
   if (kg) {
