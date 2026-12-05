@@ -67,6 +67,9 @@
         'Protocol Buffers': 'DevOps & Tooling',
         'Cuda': 'AI / ML & Data', 'MQL5': 'AI / ML & Data', 'Fluent': 'Web & UI',
         'Batchfile': 'DevOps & Tooling',
+        'Mojo': 'AI / ML & Data', 'PLSQL': 'Backend & Services', 'Clojure': 'Backend & Services',
+        'Emacs Lisp': 'DevOps & Tooling', 'PowerShell': 'DevOps & Tooling', 'YARA': 'DevOps & Tooling',
+        'QML': 'Web & UI', 'MDX': 'Docs & Knowledge', 'TeX': 'Docs & Knowledge',
         // Prose-only repositories - skills packs, awesome lists, question sets.
         // primaryLanguage only returns these when there is no code at all, so
         // reaching here means the repository really is a document collection.

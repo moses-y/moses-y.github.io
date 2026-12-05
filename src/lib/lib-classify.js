@@ -37,7 +37,12 @@ const LANG_DOMAIN = {
   // Each of these is one repository, found by test-classify failing on them:
   // FlashKDA (attention kernels), PositionSizer (trading risk maths),
   // calibre-web (Fluent is its UI translation format), REA-Prompts (Windows scripts).
-  Cuda: 'AI & Data', MQL5: 'AI & Data', Fluent: 'Web & Interfaces', Batchfile: 'Systems & Infra'
+  Cuda: 'AI & Data', MQL5: 'AI & Data', Fluent: 'Web & Interfaces', Batchfile: 'Systems & Infra',
+  // The next nine arrived with the estate growing to 1,732. Placed by what the
+  // language is for, as the rest of this map is: MDX and TeX are documents.
+  Mojo: 'AI & Data', PLSQL: 'AI & Data', Clojure: 'Systems & Infra', 'Emacs Lisp': 'Systems & Infra',
+  PowerShell: 'Systems & Infra', YARA: 'Systems & Infra', QML: 'Web & Interfaces',
+  MDX: 'Knowledge & Content', TeX: 'Knowledge & Content'
 };
 
 /*
