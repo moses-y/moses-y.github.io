@@ -34,6 +34,7 @@
             if (!target || !hooks.onNodeClick) return;
             if (target._vis === false && hooks.applyFilters) {
                 el.fDomain.value = '';
+                el.fField.value = '';
                 el.fSize.value = '';
                 hooks.applyFilters();
             }
@@ -41,6 +42,7 @@
         }
         var firstSentences = dom.firstSentences;
         var domainCounts = g.domainCounts;
+        var fieldLabel = function (k) { return (g.fieldLabels || {})[k] || k; };
         // The same object the controller fills from structure/reports.json, not a
         // snapshot: that fetch lands after the panel is built.
         var reportSet = hooks.reportSet;
@@ -151,6 +153,9 @@
                     '<span>' + CBDom.esc(node.language) + '</span>'];
                 if (node.files) meta.push('<span><strong>' + node.files.toLocaleString('en-US') + '</strong> files</span>');
                 if (f.stars) meta.push('<span><strong>' + f.stars.toLocaleString('en-US') + '</strong> stars</span>');
+                // Fields: what it is as a chip, what it only uses as quieter text.
+                (node.fields || []).forEach(function (k) { meta.push('<span class="chip-field">' + CBDom.esc(fieldLabel(k)) + '</span>'); });
+                if ((node.fieldUses || []).length) meta.push('<span class="chip-uses">uses ' + CBDom.esc(node.fieldUses.map(fieldLabel).join(', ')) + '</span>');
                 el.iMeta.innerHTML = meta.join('');
                 var lnk = '';
                 if (f.name) lnk += '<button type="button" data-read-briefing>Read briefing</button>';

@@ -45,6 +45,7 @@
             parent: r.p ? { name: r.p.n, url: r.p.u, stars: r.p.s } : null,
             topics: [], umap: r.u, hasArticle: !!r.a, findings: r.x,
             v: r.v,     // audit severities; undefined (unaudited) is not 0 (clean)
+            fields: r.F || [], fieldUses: r.U || [],
             knowledgeGraph: {
                 totalFiles: r.f,
                 // Present only for the repositories with no primary language,
@@ -82,6 +83,7 @@
                 }
                 return {
                     forks: idx.repos.map(expandIndexRecord),
+                    fields: idx.fields || {},
                     // Stored as [source, target, similarity] triples, because at
                     // 3,444 links the key names cost more than the values.
                     similarityLinks: (idx.links || []).map(function (l) {

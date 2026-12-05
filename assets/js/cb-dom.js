@@ -110,6 +110,7 @@
         legend: document.getElementById('legend'),
         search: document.getElementById('search'),
         fDomain: document.getElementById('f-domain'),
+        fField: document.getElementById('f-field'),
         fSize: document.getElementById('f-size'),
         fLang: document.getElementById('f-lang'),
         fView: document.getElementById('f-view'),

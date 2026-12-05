@@ -57,6 +57,7 @@
             var rid = 'repo:' + f.id;
             addNode({
                 id: rid, kind: 'repo', name: f.displayName || f.name, language: lang, domain: domain,
+                fields: f.fields || [], fieldUses: f.fieldUses || [],
                 color: langColor(lang),
                 files: files,
                 val: Math.max(3, Math.min(18, 3 + (f.stars || 0) / 4 + files / 120)),
@@ -86,6 +87,7 @@
             nodeById: nodeById, domainIds: domainIds, langIds: langIds,
             langCounts: langCounts, domainCounts: domainCounts, totalFiles: totalFiles,
             simLinks: simLinks, simByRepo: simByRepo, canSemantic: canSemantic,
+            fieldLabels: data.fields || {},
             // The dive grows this same graph, so it needs the same two mutators.
             // They close over nodes, nodeById and adjacency, so handing them back
             // keeps the behaviour identical to one shared closure.
@@ -251,6 +253,18 @@
             o.value = d; o.textContent = d + ' (' + counts[d] + ')';
             el.fDomain.appendChild(o);
         });
+        // Fields cut across domains, so they are a filter of their own, not a
+        // level of the tree. Counted from the nodes, so the number matches what
+        // the filter will show.
+        if (el.fField) {
+            var fc = {};
+            g.nodes.forEach(function (n) { (n.fields || []).forEach(function (k) { fc[k] = (fc[k] || 0) + 1; }); });
+            Object.keys(g.fieldLabels).sort(function (a, b) { return (fc[b] || 0) - (fc[a] || 0); }).forEach(function (k) {
+                var o = document.createElement('option');
+                o.value = k; o.textContent = g.fieldLabels[k] + ' (' + (fc[k] || 0) + ')';
+                el.fField.appendChild(o);
+            });
+        }
         if (el.fLang) {
             var lc = g.langCounts;
             Object.keys(lc).sort(function (a, b) { return lc[b] - lc[a]; }).forEach(function (l) {

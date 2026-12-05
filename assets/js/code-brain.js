@@ -202,7 +202,7 @@
 
             // ---------- Filters ----------
             function applyFilters() {
-                var dom = el.fDomain.value, size = el.fSize.value, lang = el.fLang.value;
+                var dom = el.fDomain.value, size = el.fSize.value, lang = el.fLang.value, field = el.fField.value;
                 function sizeOk(f) {
                     if (!size) return true;
                     if (size === 's') return f <= 20; if (size === 'm') return f > 20 && f <= 100; return f > 100;
@@ -211,7 +211,8 @@
                 var anyLang = {}, anyDom = {};
                 nodes.forEach(function (n) {
                     if (n.kind !== 'repo') return;
-                    var ok = (!dom || n.domain === dom) && (!lang || n.language === lang) && sizeOk(n.files || 0);
+                    var ok = (!dom || n.domain === dom) && (!lang || n.language === lang) && sizeOk(n.files || 0) &&
+                        (!field || n.fields.indexOf(field) !== -1);
                     n._vis = ok;
                     if (ok) { anyLang['lang:' + n.domain + '|' + n.language] = 1; anyDom['domain:' + n.domain] = 1; }
                 });
@@ -228,6 +229,7 @@
             el.fDomain.addEventListener('change', applyFilters);
             el.fSize.addEventListener('change', applyFilters);
             el.fLang.addEventListener('change', applyFilters);
+            el.fField.addEventListener('change', applyFilters);
 
             // ---------- Highlight ----------
             function computeHighlight(id) {
@@ -421,7 +423,7 @@
             });
 
             function doReset() {
-                el.search.value = ''; el.fDomain.value = ''; el.fSize.value = ''; el.fLang.value = '';
+                el.search.value = ''; el.fDomain.value = ''; el.fSize.value = ''; el.fLang.value = ''; el.fField.value = '';
                 nodes.filter(function (n) { return n.kind === 'repo' && n.dived; }).forEach(collapse);
                 // Back to the computed layout: nothing to re-simulate.
                 CBLayout.place(nodes, layoutKey());
