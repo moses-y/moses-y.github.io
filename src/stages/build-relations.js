@@ -32,7 +32,7 @@ const { render } = require('../lib/lib-cluster-report.js');
 // tells a reader which model drew the semantic edges - so a model swap that left
 // them behind would turn a true statement into a false one, in the one place the
 // site promises to be exact about what produced a fact.
-const EMBED_MODEL = process.env.EMBED_MODEL || 'nvidia/nemotron-3-embed-1b';
+const EMBED_MODEL = process.env.EMBED_MODEL || 'nvidia/nemotron-3.5-embed-1b';  // see lib-config.js
 
 const ROOT = path.join(__dirname, '..', '..');
 const OUT = path.join(ROOT, 'data');

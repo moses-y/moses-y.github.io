@@ -38,9 +38,12 @@ function retryBudgetSpent() {
 }
 const LLM_BASE = LLM_ENDPOINT.replace(/\/chat\/completions\/?$/, '');
 const EMBED_ENDPOINT = process.env.EMBED_ENDPOINT || `${LLM_BASE}/embeddings`;
-// Retired 2026-08-25. nemotron-3-embed-1b was the only embedding model that both
-// appears in the catalogue and answers for this account - the other six 404.
-const EMBED_MODEL = process.env.EMBED_MODEL || 'nvidia/nemotron-3-embed-1b';
+// nemotron-3-embed-1b reached end of life on 2026-11-23 and answers 410 Gone;
+// every run since positioned 0 repositories and drew 0 links, so clusters.json
+// went empty. nemotron-3.5-embed-1b is its successor in the catalogue. The
+// catalogue is not proof (in August six of seven listed models 404'd for this
+// account), so the first run's "positioned" count is the check.
+const EMBED_MODEL = process.env.EMBED_MODEL || 'nvidia/nemotron-3.5-embed-1b';
 /*
  * The fallback roster, probed on 2026-09-11 and overridable by the LLM_MODELS
  * repository variable. The three names this replaced were all unusable: the 120b
