@@ -309,10 +309,15 @@ const SCORERS = {
 function pickProfile(sig) {
   const kind = String(sig.kind || '').toLowerCase();
   const lang = String(sig.language || '').toLowerCase();
-  // A skills or plugin distribution is prose that an agent reads. Grading it on
-  // module coupling and a build pipeline measures nothing that exists, so it is
-  // graded the way the other document repositories are.
-  if (sig.domain === 'Agent Skills & Plugins') return 'docs';
+  // A skill pack is prose an agent reads; its code is helper scripts. Grading it
+  // on module coupling and a build pipeline measures nothing that exists, so it
+  // is graded as a document repository. A plugin is different: most carry real
+  // code (a server, a browser extension), so one that is not also a skill pack
+  // is graded on its code unless it is mostly prose.
+  const fields = sig.fields || [];
+  if (fields.includes('skills')) return 'docs';
+  const pluginOnly = fields.includes('plugins');
+  if (pluginOnly ? sig.prose >= 0.6 : sig.domain === 'Agent Skills & Plugins') return 'docs';
   if (/notebook|dataset|analysis|research/.test(kind)) return 'notebook';
   if (/infra|terraform|devops|deploy|kubernetes|docker/.test(kind)) return 'infra';
   if (/\b(cli|tool)\b/.test(kind)) return 'cli';

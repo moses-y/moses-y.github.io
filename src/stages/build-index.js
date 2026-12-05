@@ -72,7 +72,7 @@ function main() {
       // here, so deriving it on the read side means a fix to the classifier
       // reaches the site on the next index build instead of waiting for every
       // repository to be re-enriched.
-      g: domainOf(f.language, kg),
+      g: domainOf(f.language, kg, f),
       k: f.kind || null,
       s: f.stars || 0,
       y: f.type === 'original' ? 1 : 0,

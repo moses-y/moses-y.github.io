@@ -20,6 +20,8 @@ const fs = require('fs');
 const path = require('path');
 const { grade } = require('../lib/lib-grade.js');
 const { writeStable } = require('../lib/lib-json.js');
+const { domainOf, proseShare } = require('../lib/lib-classify.js');
+const { fieldsOf } = require('../lib/lib-fields.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const OUT = path.join(ROOT, 'data', 'grades.json');
@@ -51,7 +53,11 @@ function main() {
       id: repo.id,
       name: repo.displayName || repo.name,
       kind: repo.kind,
-      domain: repo.domain,
+      // Recomputed, as build-index does: forks.json carries the domain from
+      // before build-fields ran this pass.
+      domain: domainOf(repo.language, kg, repo),
+      fields: (fieldsOf(repo.name) || {}).is || [],
+      prose: proseShare(kg),
       language: repo.language,
       updatedAt: repo.updatedAt,
       // The audit date, not today's, so a rebuild of an unchanged estate is a

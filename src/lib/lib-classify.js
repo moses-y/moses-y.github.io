@@ -9,6 +9,8 @@
  */
 'use strict';
 
+const { fieldsOf, isAgentDistribution } = require('./lib-fields.js');
+
 const DOC_LANGS = new Set(['Markdown', 'YAML', 'JSON', 'Text', 'CSV', 'XML', 'TOML', 'INI', 'SVG', 'Config']);
 
 const LANG_DOMAIN = {
@@ -196,8 +198,12 @@ function isSkillDistribution(kg, repo) {
  */
 function domainOf(language, kg, repo) {
   // Checked before the language, because these are precisely the repositories
-  // whose dominant language says nothing about what they are.
-  if (isSkillDistribution(kg, repo)) return 'Agent Skills & Plugins';
+  // whose dominant language says nothing about what they are. Field membership
+  // decides when it has been computed; isSkillDistribution is the fallback for
+  // a checkout where data/fields.json does not exist yet. Its name and topic
+  // match is what filed a guide about MCP and a job-search app here.
+  const fields = repo && repo.name ? fieldsOf(repo.name) : null;
+  if (fields ? isAgentDistribution(fields) : isSkillDistribution(kg, repo)) return 'Agent Skills & Plugins';
   if (language && LANG_DOMAIN[language]) return LANG_DOMAIN[language];
   const census = (kg && kg.languages) || null;
   if (census) {

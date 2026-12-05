@@ -87,4 +87,29 @@ function summarise(registry, byRepo) {
   return fields;
 }
 
-module.exports = { evidenceFor, holds, classify, summarise };
+/*
+ * Membership as published in data/fields.json, for the stages that run after
+ * build-fields. null when the file does not exist yet (a fresh checkout before
+ * the first pipeline run), so callers can tell "no fields" from "not known".
+ */
+let PUBLISHED;
+function publishedFields() {
+  if (PUBLISHED !== undefined) return PUBLISHED;
+  const fs = require('fs');
+  const p = require('path').join(__dirname, '..', '..', 'data', 'fields.json');
+  PUBLISHED = fs.existsSync(p) ? (JSON.parse(fs.readFileSync(p, 'utf8')).repos || {}) : null;
+  return PUBLISHED;
+}
+
+function fieldsOf(name) {
+  const all = publishedFields();
+  if (!all) return null;
+  return all[name] || { is: [], uses: [], hosts: [] };
+}
+
+// A skill pack or a plugin: what the Agent Skills & Plugins domain means.
+function isAgentDistribution(f) {
+  return !!f && (f.is.includes('skills') || f.is.includes('plugins'));
+}
+
+module.exports = { evidenceFor, holds, classify, summarise, fieldsOf, isAgentDistribution };
