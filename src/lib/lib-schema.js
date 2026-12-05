@@ -42,6 +42,8 @@ const RECORD = {
   z: ['string|absent', 'Last update, already formatted for display.'],
   p: ['object|absent', 'Upstream parent for a fork: {n: full name, u: URL, s: stars}.'],
   u: ['number[3]|absent', 'UMAP projection of a neural embedding (see relations.json for the model) of the description, topics, languages, frameworks and generated summary, 4 decimal places. INFERRED, not measured: the only field in a record that a model produced. The same space `links` is drawn from, so two repositories close in `u` are probably close in meaning.'],
+  F: ['string[]|absent', 'Fields this repository IS: skills, plugins, mcp, claude-code, memory, context-engineering, prompts. EXTRACTED from the file tree and manifests by the rules in /data/fields.json, not by name. Several are allowed; absent means none.'],
+  U: ['string[]|absent', 'Fields this repository USES without being one, e.g. an app that keeps a few skills for its own development. Never overlaps `F`.'],
   L: ['object|absent', 'File count by language, present only on the records where `l` is null. EXTRACTED from the file census. Both graph pages derive a repository\'s language from `l` and fall back to the largest entry here, so carrying it for these records alone is what lets them read this file instead of the 7 MB feed.']
 };
 
@@ -51,6 +53,7 @@ const TOP = {
   totals: ['object', 'Estate-wide counts: files, findings, links, withArticle.'],
   taxonomy: ['object', 'Counts by domain, language, kind and capability. `domains` is recounted from `repos` at build time; the rest is carried from the feed.'],
   links: ['array', 'Semantic similarity edges as [sourceId, targetId, similarity]. Undirected despite the ordering, cosine similarity in the embedding space, 3 decimal places. Both ids are `i` values in `repos`. INFERRED - carries no evidence beyond the score. The EXTRACTED counterpart, shared declared dependencies with the packages named, is in /data/kin/<id>.json.'],
+  fields: ['object', 'Field key -> label, for the fields that have emerged (reached their minimum membership). Members are the records whose `F` lists the key.'],
   repos: ['array', 'The records. See `record`.']
 };
 

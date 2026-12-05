@@ -19,7 +19,19 @@ const path = require('path');
 const { writeStable } = require('../lib/lib-json.js');
 const zlib = require('zlib');
 const { domainOf } = require('../lib/lib-classify.js');
+const { fieldsOf } = require('../lib/lib-fields.js');
 const { describe } = require('../lib/lib-schema.js');
+
+// Labels of the fields that have emerged, for the graph's Field filter.
+function emergedFields() {
+  const p = path.join(__dirname, '..', '..', 'data', 'fields.json');
+  if (!fs.existsSync(p)) return {};
+  const out = {};
+  for (const [k, f] of Object.entries(JSON.parse(fs.readFileSync(p, 'utf8')).fields || {})) {
+    if (f.emerged) out[k] = f.label;
+  }
+  return out;
+}
 
 const SITE = 'https://moses-y.github.io';
 const OUT = 'data';
@@ -113,6 +125,9 @@ function main() {
      * which is 7.1 MB gzipped.
      */
     if (!rec.l && kg.languages) rec.L = kg.languages;
+    const fl = fieldsOf(f.name);
+    if (fl && fl.is.length) rec.F = fl.is;
+    if (fl && fl.uses.length) rec.U = fl.uses;
     return rec;
   });
 
@@ -141,6 +156,7 @@ function main() {
       })
       : null,
     links: (data.similarityLinks || []).map(l => [l.source, l.target, +(l.similarity || l.sim || 0).toFixed(3)]),
+    fields: emergedFields(),
     repos: records
   };
   const wroteIndex = writeStable(path.join(OUT, 'index.json'), index);
