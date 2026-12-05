@@ -65,6 +65,8 @@
         'Scala': 'Backend & Services', 'Haskell': 'Backend & Services',
         'Julia': 'AI / ML & Data', 'Solidity': 'Systems',
         'Protocol Buffers': 'DevOps & Tooling',
+        'Cuda': 'AI / ML & Data', 'MQL5': 'AI / ML & Data', 'Fluent': 'Web & UI',
+        'Batchfile': 'DevOps & Tooling',
         // Prose-only repositories - skills packs, awesome lists, question sets.
         // primaryLanguage only returns these when there is no code at all, so
         // reaching here means the repository really is a document collection.

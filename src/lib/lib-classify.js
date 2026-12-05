@@ -31,7 +31,11 @@ const LANG_DOMAIN = {
   Scala: 'Systems & Infra', Haskell: 'Systems & Infra', Nix: 'Systems & Infra',
   // An IDL, not an application language: a .proto file describes a wire contract
   // between services, so it belongs with the infrastructure it wires together.
-  'Protocol Buffers': 'Systems & Infra'
+  'Protocol Buffers': 'Systems & Infra',
+  // Each of these is one repository, found by test-classify failing on them:
+  // FlashKDA (attention kernels), PositionSizer (trading risk maths),
+  // calibre-web (Fluent is its UI translation format), REA-Prompts (Windows scripts).
+  Cuda: 'AI & Data', MQL5: 'AI & Data', Fluent: 'Web & Interfaces', Batchfile: 'Systems & Infra'
 };
 
 /*
