@@ -193,5 +193,29 @@ const uncoloured = buildDomains.filter(function (d) { return colours.indexOf("'"
 check('the graph has a colour for every domain the build emits',
   uncoloured.length === 0, uncoloured.join(', '));
 
-console.log(fail ? '\n' + fail + ' failing' : '\nall passing');
+/*
+ * Fields: presence is not membership. An app that keeps skills for its own
+ * development in .claude/skills uses the skills field; only a repository that
+ * exists to publish skills is a member.
+ */
+console.log('\nfields');
+const { classify } = require('../src/lib/lib-fields.js');
+const registry = require('../src/fields.json');
+const ev = function (name, files, deps) { return { name: name, files: files, depNames: deps || [] }; };
+const app = classify(registry, ev('stock-dashboard', ['SKILL.md', '.claude/skills/a/SKILL.md',
+  '.claude/skills/b/SKILL.md'].concat(Array.from({ length: 40 }, function (_, i) { return 'src/m' + i + '.py'; }))));
+check('an app shipping harness skills uses skills, is not one',
+  app.uses.indexOf('skills') !== -1 && app.is.indexOf('skills') === -1, JSON.stringify(app));
+const pack = classify(registry, ev('drawio-skill', ['SKILL.md', 'README.md', 'references/a.md', 'scripts/x.py']));
+check('a skill pack is a member of skills', pack.is.indexOf('skills') !== -1, JSON.stringify(pack));
+const plug = classify(registry, ev('x', ['.claude-plugin/plugin.json', 'commands/a.md']));
+check('a Claude Code plugin is a plugin, with its host recorded',
+  plug.is.indexOf('plugins') !== -1 && plug.hosts.indexOf('claude-code') !== -1, JSON.stringify(plug));
+const mem = classify(registry, ev('mcp-memory-service', ['server.py'], ['mcp']));
+check('one repository can belong to several fields',
+  mem.is.indexOf('mcp') !== -1 && mem.is.indexOf('memory') !== -1, JSON.stringify(mem));
+check('an excluded repository is in no field', classify({ fields: { skills: Object.assign({},
+  registry.fields.skills, { exclude: ['drawio-skill'] }) } }, ev('drawio-skill', ['SKILL.md'])).is.length === 0);
+
+console.log(fail ?'\n' + fail + ' failing' : '\nall passing');
 process.exit(fail ? 1 : 0);
