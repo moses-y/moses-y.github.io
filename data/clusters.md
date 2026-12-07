@@ -34,7 +34,7 @@ Keeper: **cezar** (B, 79.8). Mean grade across the 7 audited members is 70.3. Ev
 
 ### c003 - 4 repositories
 
-Crosses a domain boundary: 2 Systems & Infra, 2 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
+Crosses a domain boundary: 3 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
 Keeper: **hyprnote** (C, 61). Mean grade across the 4 audited members is 54.9. Every member is audited, so the choice of keeper rests on evidence.
 
@@ -42,7 +42,7 @@ Keeper: **hyprnote** (C, 61). Mean grade across the 4 audited members is 54.9. E
 | --- | --- | --- | --- | --- |
 | **hyprnote** | Systems & Infra | Rust | C 61 | 3671 |
 | stenoai | Web & Interfaces | TypeScript | C- 58.4 | 62 |
-| murmure | Web & Interfaces | TypeScript | C- 53.6 | 435 |
+| murmure | Systems & Infra | Rust | C- 53.6 | 435 |
 | meetily | Systems & Infra | Rust | D 46.7 | 509 |
 
 ### c004 - 4 repositories
@@ -93,7 +93,7 @@ Keeper: **open-second-brain** (B+, 84). Mean grade across the 4 audited members 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **open-second-brain** | Web & Interfaces | TypeScript | B+ 84 | 2597 |
-| MegaMemory | Web & Interfaces | TypeScript | B 78.6 | 44 |
+| MegaMemory | Web & Interfaces | TypeScript | B 78.5 | 44 |
 | obsidian-mind | Agent Skills & Plugins | TypeScript | B 75.5 | 187 |
 | agentmemory | Agent Skills & Plugins | TypeScript | B- 71.5 | 208 |
 
@@ -356,11 +356,11 @@ Keeper: **livecc** (D, 45.6). Mean grade across the 2 audited members is 43.5. E
 
 All 2 in AI & Data.
 
-Keeper: **graph_maker** (C, 61.9). Mean grade across the 2 audited members is 58.9. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **graph_maker** (C, 61.7). Mean grade across the 2 audited members is 58.8. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **graph_maker** | AI & Data | Jupyter Notebook | C 61.9 | 16 |
+| **graph_maker** | AI & Data | Jupyter Notebook | C 61.7 | 16 |
 | knowledge_graph | AI & Data | Jupyter Notebook | C- 55.9 | 42 |
 
 ### c022 - 2 repositories
