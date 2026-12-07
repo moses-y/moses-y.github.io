@@ -203,12 +203,12 @@ Keeper: **llmwiki** (B-, 74.9). Mean grade across the 2 audited members is 69.5.
 
 Crosses a domain boundary: 1 AI & Data, 1 Systems & Infra. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **flashvad** (B+, 80.7). Mean grade across the 2 audited members is 71. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **flashvad** (B+, 80.7). Mean grade across the 2 audited members is 71.4. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **flashvad** | AI & Data | Python | B+ 80.7 | 166 |
-| ten-vad | Systems & Infra | C | C 61.2 | 147 |
+| ten-vad | Systems & Infra | C | C 62.1 | 147 |
 
 ### c044 - 2 repositories
 
