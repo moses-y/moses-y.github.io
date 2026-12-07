@@ -488,12 +488,12 @@ Keeper: **monocode** (C+, 65.7). Mean grade across the 2 audited members is 64. 
 
 All 2 in AI & Data.
 
-Keeper: **tiny-voca** (C-, 59.7). Mean grade across the 2 audited members is 55.2. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **tiny-voca** (C-, 59.7). Mean grade across the 2 audited members is 55.1. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **tiny-voca** | AI & Data | Python | C- 59.7 | 50 |
-| tiny-tts | AI & Data | Python | C- 50.7 | 57 |
+| tiny-tts | AI & Data | Python | C- 50.5 | 57 |
 
 ### c039 - 2 repositories
 
@@ -541,4 +541,4 @@ Keeper: **no-ai-slop** (B-, 74.5). Mean grade across the 2 audited members is 74
 
 ---
 
-Generated from data/clusters.json built 2026-12-06. Regenerate with `node src/stages/build-relations.js`.
+Generated from data/clusters.json built 2026-12-07. Regenerate with `node src/stages/build-relations.js`.
