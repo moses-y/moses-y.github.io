@@ -103,6 +103,31 @@ async function embedBatch(texts, inputType) {
   return { vectors };
 }
 
+/*
+ * A 422 is the content screen refusing one input, and it fails the whole batch.
+ * Breaking on it stalled every run from 2026-12-07: the refused repo stayed
+ * pending, sat in batch 1 again next run, and kept every new repo behind it
+ * unembedded. So the batch is retried one input at a time; what passes gets a
+ * vector, and what is refused is remembered against its text hash, so it is not
+ * retried until the text changes. Returns the same shape as embedBatch.
+ */
+async function embedOneByOne(batch, inputType, cache) {
+  const vectors = [];
+  for (let j = 0; j < batch.length; j++) {
+    const one = await embedBatch([batch[j].text], inputType);
+    if (one.status === 422) {
+      cache[batch[j].fork.id] = { hash: batch[j].hash, rejected: true };
+      console.log(`  ${batch[j].fork.name}: refused by content screening, skipped until its text changes`);
+    } else if (one.error) {
+      return one;                     // anything else is not about this input
+    } else {
+      vectors[j] = one.vectors[0];
+    }
+    await new Promise(r => setTimeout(r, parseInt(process.env.EMBED_DELAY || '1600', 10)));
+  }
+  return { vectors };
+}
+
 async function generateEmbeddings(forks, cache) {
   if (!LLM_API_KEY) {
     console.log('  No NVIDIA_API_KEY, skipping embeddings');
@@ -116,7 +141,7 @@ async function generateEmbeddings(forks, cache) {
     if (!text) continue;
     const hash = embedTextHash(text);
     const cached = cache[fork.id];
-    if (cached && cached.hash === hash && Array.isArray(cached.vector)) continue;
+    if (cached && cached.hash === hash && (Array.isArray(cached.vector) || cached.rejected)) continue;
     pending.push({ fork, text, hash });
   }
 
@@ -146,6 +171,11 @@ async function generateEmbeddings(forks, cache) {
       result = await embedBatch(texts, inputType);
     }
     probed = true;
+
+    if (result.error && result.status === 422) {
+      console.log(`  Embedding batch ${batchNo} refused (HTTP 422), retrying one repo at a time`);
+      result = await embedOneByOne(batch, inputType, cache);
+    }
 
     if (result.error) {
       // Give up on the rest of the run rather than burning quota on a systemic
