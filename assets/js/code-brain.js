@@ -56,7 +56,7 @@
                 var nf = function (n) { return (n || 0).toLocaleString('en-US'); };
                 [['Repositories', forks.length],
                  ['Files parsed', totalFiles],
-                 ['Languages', Object.keys(langIds).length],
+                 ['Languages', Object.keys(langCounts).filter(function (l) { return l !== 'Other'; }).length],
                  ['Domains', Object.keys(domainIds).length]
                 ].forEach(function (f) {
                     var d = document.createElement('div');

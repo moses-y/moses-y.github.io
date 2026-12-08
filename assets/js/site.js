@@ -463,7 +463,12 @@
                 }, { threshold: 0 }).observe(cv);
             }
             const cta = document.querySelector('.hero-map-cta span');
-            if (cta) cta.textContent = pts.length.toLocaleString('en-US') + ' repositories, positioned by meaning';
+            // "of N" because the two can differ: a repo the embedding service
+            // refused has no position, and a bare 1,759 beside the hero's 1,760
+            // read as a mistake.
+            const nf = n => n.toLocaleString('en-US');
+            if (cta) cta.textContent = (pts.length === idx.repos.length ? nf(pts.length)
+                : nf(pts.length) + ' of ' + nf(idx.repos.length)) + ' repositories, positioned by meaning';
         }
 
         async function loadStats() {
