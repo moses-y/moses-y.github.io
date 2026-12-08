@@ -169,7 +169,7 @@
                     var f = level.node.repo || {}, kg = f.knowledgeGraph || {};
                     html += '<div class="dmeta">' + esc(f.description || 'No description available') +
                         '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap">' +
-                        '<a href="report.html?repo=' + encodeURIComponent(f.id) + '" data-read="1">Read the report &rarr;</a>' +
+                        '<a href="report.html?repo=' + encodeURIComponent(f.id) + '" data-read="1">Dive in: code audit &rarr;</a>' +
                         '<a href="blog/' + encodeURIComponent(f.name) + '.html">Briefing &rarr;</a>' +
                         '</div></div>';
                     crumbEl.textContent = level.node.name;

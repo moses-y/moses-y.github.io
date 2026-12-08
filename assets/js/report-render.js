@@ -239,7 +239,7 @@
 
     function index(reports) {
         if (!reports || !reports.length) {
-            return '<h1>Architecture Reports</h1><p class="note">No reports have been generated yet. ' +
+            return '<h2 class="rh">Code Audits</h2><p class="note">No audits have been generated yet. ' +
                 'Explore the <a href="code-brain.html">Code Graph</a>.</p>';
         }
         var totF = reports.reduce(function (s, r) { return s + (r.findings || 0); }, 0);
@@ -252,11 +252,13 @@
             return '<a class="rcard" href="report.html?repo=' + encodeURIComponent(r.id) + '">' +
                 '<div class="rname">' + esc(r.name) + '</div>' +
                 '<div class="rmeta">' + (r.modules || 0) + ' modules &middot; ' + (r.cycles || 0) + ' in cycles</div>' +
-                '<div class="rpills">' + (pills || '<span class="rp low">clean</span>') + '</div></a>';
+                '<div class="rpills">' + (pills || '<span class="rp low">clean</span>') + '</div>' +
+                '<div class="rdive">Dive in &rarr;</div></a>';
         }).join('');
-        return '<h1>Architecture Reports</h1>' +
-            '<p class="lede">Deterministic static analysis across ' + reports.length + ' analyzed repositories: ' +
-            totM.toLocaleString() + ' modules mapped, ' + totF.toLocaleString() + ' findings surfaced. Ranked by findings.</p>' +
+        var nf = function (n) { return n.toLocaleString('en-US'); };
+        return '<h2 class="rh">Code Audits</h2>' +
+            '<p class="lede">' + nf(reports.length) + ' codebases audited without a model in the loop: ' +
+            nf(totM) + ' modules mapped, ' + nf(totF) + ' findings. Worst first.</p>' +
             '<hr class="rule"><div class="rgrid">' + cards + '</div>';
     }
 

@@ -274,7 +274,7 @@ function main() {
 const PAGE_LABELS = {
   'projects.html': ['Projects', 'Every repository, with its measured facts'],
   'code-brain.html': ['Code Graph', 'Every repo by domain, language or meaning, down to its modules'],
-  'report.html': ['Architecture reports', 'Deterministic analysis per repository'],
+  'projects.html?view=audits': ['Code audits', 'Deterministic audit per repository, worst first'],
   'services.html': ['Services', 'How I work with clients'],
   'case-studies.html': ['Case studies', 'Selected engagements'],
   'ai-readiness-assessment.html': ['AI readiness assessment', ''],
@@ -300,8 +300,11 @@ function writeSitemapPage(records, staticPages, articles) {
   }
   const domains = [...byDomain.entries()].sort((a, b) => b[1].length - a[1].length);
 
-  const surfaces = ['projects.html', 'code-brain.html', 'report.html']
+  // The audit index is a lens of projects.html now, not its own page, so it is
+  // listed whenever projects.html exists.
+  const surfaces = ['projects.html', 'code-brain.html']
     .filter(p => staticPages.includes(p));
+  if (surfaces.includes('projects.html')) surfaces.splice(2, 0, 'projects.html?view=audits');
   const advisory = ['services.html', 'case-studies.html', 'ai-readiness-assessment.html',
     'ai-governance-consulting.html', 'graphrag-knowledge-graph-agents.html',
     'llm-fine-tuning-consulting.html', 'rag-pipeline-consulting.html']

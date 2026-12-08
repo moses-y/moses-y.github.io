@@ -251,7 +251,7 @@
 
         var links = [];
         if (repo.url) links.push('<a href="' + esc(repo.url) + '" target="_blank" rel="noopener">GitHub &#8599;</a>');
-        if (id != null) links.push('<a href="report.html?repo=' + encodeURIComponent(id) + '">Architecture report &rarr;</a>');
+        if (id != null) links.push('<a href="report.html?repo=' + encodeURIComponent(id) + '">Code audit &rarr;</a>');
         el.links.innerHTML = links.join('');
 
         try { history.pushState({ reader: id }, '', '#read-' + id); } catch (e) { /* file:// */ }
