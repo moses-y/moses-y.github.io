@@ -133,17 +133,31 @@
     }
 
     // ---- labels for domain and language hubs --------------------------------
-    function label(text, color, height) {
-        var c = document.createElement('canvas'), ctx = c.getContext('2d');
-        var font = '600 56px Inter, system-ui, sans-serif';
-        ctx.font = font;
-        c.width = Math.ceil(ctx.measureText(text).width) + 24; c.height = 76;
+    // Every label drawn so far, so a theme change can repaint them in place.
+    var LABELS = [];
+    function paint(c, text, color) {
+        var ctx = c.getContext('2d'), font = '600 56px Inter, system-ui, sans-serif';
+        var light = document.documentElement.getAttribute('data-theme') === 'light';
+        ctx.clearRect(0, 0, c.width, c.height);
+        // Hub colours were picked for ink; on paper the yellows and pale blues
+        // vanish, so light mode draws every label darker (Safari ignores this).
+        ctx.filter = light ? 'brightness(0.62) saturate(1.3)' : 'none';
         ctx.font = font; ctx.fillStyle = color; ctx.textBaseline = 'middle';
-        // A dark halo, so a label reads over any part of the backdrop.
-        ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 14;
+        // A halo in the backdrop's own tone, so a label reads over any part of it.
+        ctx.shadowColor = light ? 'rgba(251,247,242,0.95)' : 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 14;
         ctx.fillText(text, 12, 40);
         ctx.shadowBlur = 0; ctx.fillText(text, 12, 40);
+    }
+    global.addEventListener('themechange', function () {
+        LABELS.forEach(function (l) { paint(l.c, l.text, l.color); l.tex.needsUpdate = true; });
+    });
+    function label(text, color, height) {
+        var c = document.createElement('canvas'), ctx = c.getContext('2d');
+        ctx.font = '600 56px Inter, system-ui, sans-serif';
+        c.width = Math.ceil(ctx.measureText(text).width) + 24; c.height = 76;
+        paint(c, text, color);
         var tex = new THREE.CanvasTexture(c);
+        LABELS.push({ c: c, text: text, color: color, tex: tex });
         tex.colorSpace = THREE.SRGBColorSpace;
         // sizeAttenuation off: a constant size on screen. Sized in world units,
         // labels were unreadable from afar and filled the view up close.
