@@ -1,13 +1,13 @@
 # Clusters, in prose
 
-> 47 groups covering 122 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
+> 46 groups covering 119 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
 >
 > **These groupings are INFERRED.** They come from cosine distance between neural embeddings, not from anything measured in a tree. Density is a stronger claim than the connected components this used previously - a bridge repository no longer welds two unrelated neighbourhoods together - but a group of 7 still means 7 closely related projects, not 7 copies of one. Read a large group as a thread to pull, never as a list of duplicates to delete.
 
 ## What the numbers say
 
-- 19 of the 47 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
-- All 122 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
+- 19 of the 46 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
+- All 119 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
 - No group is entirely unaudited, so there is no group whose keeper is a guess about a guess.
 
 ## How to use this
@@ -118,7 +118,7 @@ Keeper: **OpenJarvis** (B-, 74.3). Mean grade across the 3 audited members is 65
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **OpenJarvis** | AI & Data | Python | B- 74.3 | 2238 |
+| **OpenJarvis** | AI & Data | Python | B- 74.3 | 2240 |
 | skillz | Agent Skills & Plugins | HTML | C+ 66.8 | 17 |
 | codekb | AI & Data | Python | C- 55.3 | 340 |
 
@@ -244,17 +244,6 @@ Keeper: **free-for-dev** (C+, 68.1). Mean grade across the 2 audited members is 
 | --- | --- | --- | --- | --- |
 | **free-for-dev** | Web & Interfaces | HTML | C+ 68.1 | 10 |
 | free-for-devs | Systems & Infra |  | C 62.4 | 3 |
-
-### c047 - 2 repositories
-
-Crosses a domain boundary: 1 Agent Skills & Plugins, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
-
-Keeper: **inkworks-skill** (B-, 74). Mean grade across the 1 audited members is 74. 1 of 2 (50%) have not been audited, so a better keeper may be hiding among them.
-
-| repository | domain | language | grade | files |
-| --- | --- | --- | --- | --- |
-| **inkworks-skill** | Agent Skills & Plugins | JavaScript | B- 74 | 44 |
-| three.js | Web & Interfaces | JavaScript | not audited | 6114 |
 
 ## Groups inside a single domain
 
@@ -539,7 +528,7 @@ Keeper: **pi-transcribe** (B+, 82.3). Mean grade across the 2 audited members is
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **pi-transcribe** | Web & Interfaces | TypeScript | B+ 82.3 | 92 |
-| papra | Web & Interfaces | TypeScript | B 79.3 | 1797 |
+| papra | Web & Interfaces | TypeScript | B 79.3 | 1826 |
 
 ### c043 - 2 repositories
 
@@ -561,7 +550,7 @@ Keeper: **llama2.c** (C-, 58). Mean grade across the 2 audited members is 56.3. 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **llama2.c** | AI & Data | Python | C- 58 | 25 |
-| ktransformers | AI & Data | Python | C- 54.5 | 1570 |
+| ktransformers | AI & Data | Python | C- 54.5 | 1582 |
 
 ### c047 - 2 repositories
 
