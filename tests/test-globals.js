@@ -362,6 +362,13 @@ for (const group of GROUPS) {
     if (got !== want) { fail++; console.log(`FAIL  ${name} nav is [${got}], expected [${want}]`); }
   }
   console.log(`  navigation: ${sources.length} navs checked against NAV_LINKS`);
+
+  // The Code Graph builds its own menu (glass-mode.js); it must list the same.
+  const block = (src, key) => src.slice(src.indexOf(key), src.indexOf(']]]', src.indexOf(key)) + 3).replace(/\s+/g, '');
+  const gm = fs.readFileSync('assets/js/glass-mode.js', 'utf8');
+  if (block(site, 'NAV_MENU = [').replace('NAV_MENU=', '') !== block(gm, 'MENU = [').replace('MENU=', '')) {
+    fail++; console.log('FAIL  glass-mode.js MENU differs from NAV_MENU in 00-nav.js');
+  }
 }
 
 console.log(fail ? `\n  ${fail} unreachable name(s)` : '\n  every name in the graph pages resolves');
