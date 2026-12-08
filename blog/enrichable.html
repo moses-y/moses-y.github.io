@@ -62,7 +62,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 25, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -81,9 +81,36 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Open-source AI spreadsheet for data enrichment. Build lead lists from a prompt, research every row with live web data, and find work emails. Powered by Context.dev.</p><p>This various technologies project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Sales and research teams manually build lead lists, then research each company one by one to find decision-makers, pricing, and work emails. Copy-pasting between search results, CRM sheets, and email tools is slow and error-prone, and there is no single place to keep sources with the data.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>Enrichable is a Next.js AI spreadsheet for data enrichment. Users describe the companies or people they want, and rows stream in deduplicated by domain. AI columns research every row using live web data through Context.dev, with sources attached to each cell. It also runs a work-email waterfall across Hunter, Prospeo, Apollo, QuickEnrich, and ContactOut, and exports to CSV, Excel, or JSON.</p>
+<p>Core logic lives in <code>src/lib/</code>. <code>src/lib/server/enrich.ts</code> handles enrichment execution, <code>src/lib/db.ts</code> manages database access, and <code>src/lib/server/provider-access.ts</code> controls model and provider access. The UI is in <code>src/components/sheet/</code>, with <code>src/components/sheet/grid.tsx</code> as the main spreadsheet grid. Database migrations are in <code>migrations/</code>, and API routes sit under <code>src/app/api/</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at named entry points. <code>execute</code> in <code>src/lib/server/enrich.ts:132</code> reaches 399 functions and is called once. <code>run</code> in <code>src/components/app/mcp-access.tsx:43</code> reaches 399 functions and is called from 8 places. <code>start</code> in <code>src/components/sheet/formula-builder.tsx:69</code> reaches 401 functions and is called 6 times.</p>
+<p>Traced paths show how work leaves the process: <code>execute</code> -&gt; <code>runAi</code> reaches the OpenAI model via <code>access.openai</code>; <code>main</code> in <code>scripts/backfill-mcp-key.ts:8</code> reaches the database via <code>connection.query</code>; <code>start</code> -&gt; <code>runPopulate</code> reaches the model via <code>access.openai</code>. These are short paths—enrichment hits the model in a few hops.</p>
+<p>High-traffic functions carry the most blast radius. <code>parse</code> is called from 33 places, <code>useSettings</code> from 26, and <code>transaction</code> from 22. <code>src/lib/runner.ts</code> defines <code>cellKey</code>, <code>byOrder</code>, <code>basisOf</code>, <code>statusOf</code>, and <code>yieldToMain</code>, and is called from 33 other files. <code>src/lib/db.ts</code> is called from 25 files. <code>src/lib/server/provider-access.ts</code> is called from 23 files.</p>
+<p>The module graph has two structural costs. <code>src/lib/types.ts</code> is a hub: 128 modules depend on it, so changes there ripple widely. <code>src/lib/server/provider-access.ts</code> and <code>src/lib/server/jev.ts</code> participate in a circular import, which complicates loading and testing.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>The repo uses npm, evidenced by <code>package.json</code> and <code>package-lock.json</code>. Install dependencies with:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/enrichable
+cd enrichable
+npm install</code></pre>
+<p>Configuration lives in <code>.env.example</code>, which must be copied and populated with API keys for Context.dev, OpenAI, and any email providers. No database connection string or port is documented in the provided files, so those values are not confirmed here.</p>
+<p>There is no single documented start command in the visible files. Entry points include <code>scripts/backfill-mcp-key.ts</code>, <code>src/lib/server/enrich.ts</code>, and Next.js API routes under <code>src/app/api/</code>, but the repository does not provide a README-verified local dev command, so the exact run instruction is missing from the evidence.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A growth team imports a CSV of target domains, adds a column asking &quot;Who is the CEO?&quot;, and lets Enrichable research each row. The sheet writes an email draft per row using the first valid work email from the waterfall. Sources are stored in each cell, so a reviewer can verify the claim before export.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 148 findings across 416 modules: 18 high, 130 medium, 0 low.</p>
+<p>Key issues:</p>
+<ul><li>High - Hub module: <code>src/lib/types.ts</code> is imported by 128 modules; changes here ripple widely.</li><li>High - Import cycle: <code>src/lib/server/provider-access.ts</code> and <code>src/lib/server/jev.ts</code> are mutually reachable.</li><li>High - Deep nesting: <code>src/lib/server/enrich.ts</code>, <code>src/lib/formulas.ts</code>, and <code>src/lib/runner.ts</code> reach indentation depth 7.</li><li>Medium - Duplicated code: 56 repeated 6-line blocks across 19 browser test files.</li><li>Medium - Oversized file: <code>src/lib/runner.ts</code> is 646 lines.</li></ul>
+<p>SDLC observations from file structure:</p>
+<ul><li>Med - No Dependabot or Renovate configured; <code>package.json</code> is the only manifest.</li><li>Med - No dependency vulnerability scan in CI (<code>.github/workflows/ci.yml</code>).</li><li>Med - <code>checkout</code> keeps credentials; no <code>persist-credentials: false</code>.</li><li>Low - No job <code>timeout-minutes</code> in CI.</li><li>Low - Missing <code>.editorconfig</code>, <code>.gitattributes</code>, and formatter config.</li></ul>
+<p>Tests exist (161 files), CI exists (GitHub Actions), license exists (MIT), lockfile exists, and no committed secrets were found.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Enrichable is a working reference implementation for AI-driven research sheets, with real wiring for web enrichment, email waterfalls, and MCP access. The code is functional but has measurable maintainability debt: a type hub, an import cycle, deep nesting, and duplicated tests. Use it if you need a self-hostable enrichment spreadsheet and can invest in refactoring the hot paths before heavy production use.</p>
             </div>
 
             

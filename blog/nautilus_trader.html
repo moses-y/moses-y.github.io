@@ -62,7 +62,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -81,9 +81,34 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>nautilus trader is a Rust project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Rust or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Trading stacks usually split across three codebases: a Python research prototype, a separate backtester whose results drift from production, and a live execution engine rewritten per venue. NautilusTrader targets that split with one event-driven model — a Rust-native core for deterministic simulation and execution, with Python as the control plane for strategy logic and configuration. This repository is a fork of <code>nautechsystems/nautilus_trader</code> (32,142 upstream stars); the fork itself has 0 stars and its own working tree.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>It is a portfolio of seven self-contained projects, not one codebase: <code>crates/</code> (4,647 files — Rust core and venue adapters), <code>python/</code> (325), <code>examples/</code> (130), <code>patches/</code> (44), <code>.pre-commit-hooks/</code> (47), <code>schema/</code> (4), <code>test_data/</code> (112). Of 5,876 files, 3,205 are Rust and 457 are Python.</p>
+<p>Recurring techniques across the projects: buffer accessors (<code>get_buf</code>, <code>get_buf_mut</code>, <code>put_i64_at</code>), SBE codecs for Binance spot, and an adapter pattern pairing HTTP/WebSocket clients with credential types that mask secrets in <code>Debug</code> output (<code>crates/adapters/architect_ax/src/common/credential.rs</code>).</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>crates/adapters/architect_ax/bin/http_public.rs:32</code>, which reaches 240 functions and is called by nothing else — a standalone binary. The traced path out of the process is one hop: <code>main -&gt; from_env</code>, where <code>Secrets::from_env()</code> performs the credential/crypto operation. Repo-wide, static analysis found 6 outbound-network functions, 2 file I/O functions, and 7 crypto/secret-generating functions.</p>
+<p>The second entry, <code>start</code> in <code>crates/adapters/architect_ax/src/data.rs:229</code>, reaches 123 functions; the WebSocket path runs through <code>next</code> and <code>handle_command</code> (<code>crates/adapters/architect_ax/src/websocket/data/handler.rs:142,193</code>) into <code>classify_and_parse_message</code> (line 351), while orders use <code>handle_raw_message</code> (<code>crates/adapters/architect_ax/src/websocket/orders/handler.rs:341</code>, 48 functions reached).</p>
+<p>The widest blast radius is the Binance SBE codec layer. <code>crates/adapters/binance/src/common/sbe/spot/exchange_info_response_codec.rs</code> routes 225 functions and is called from 5 files; <code>new_order_list_full_response_codec.rs</code> routes 207; <code>account_commission_response_codec.rs</code> routes 53 functions from 36 callers. The shared hubs behind them are <code>from_str</code> (259 distinct callers), <code>get_buf</code> (249), <code>get_buf_mut</code> (236), <code>start_test_server</code> (161), <code>put_i64_at</code>/<code>get_i64_at</code> (123 each), and <code>load_test_json</code> (99). Changing <code>get_buf_mut</code> or <code>get_limit</code> therefore touches every codec above. <code>crates/adapters/architect_ax/src/http/client.rs</code> owns request cancellation and credential handling (58 functions, 10 callers, one crypto operation).</p>
+<p>Framework callbacks are not source edges, so wiring beyond these entry points has not been fully mapped here.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/nautilus_trader
+cd nautilus_trader
+cargo build --workspace --release   # root Cargo.toml + crates/Cargo.toml
+cargo test --workspace              # .config/nextest.toml configures nextest
+docker build -f .docker/DockerfileUbuntu -t nautilus-trader .
+docker compose -f .docker/docker-compose.yml up</code></pre>
+<p><code>.env.example</code> is the environment template; the listed structure does not enumerate its variable names, so read it before running. Python packaging config is not visible in the supplied structure — confirm under <code>python/</code> rather than assuming a <code>pip</code> path. The <code>architect_ax</code> binaries are <code>http_public</code> and <code>ws_data_capture</code> (<code>crates/adapters/architect_ax/bin/</code>); run them with <code>cargo run --bin http_public</code>. <code>.cargo/audit.toml</code>, <code>.cargo/vet.toml</code>, and <code>.cargo/deny-fuzz.toml</code> indicate <code>cargo audit</code>/<code>cargo vet</code> are wired into the toolchain.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A Binance spot market maker can capture live order-book flow with <code>ws_data_capture</code>, replay the same message classes through the deterministic Rust core for backtesting, then promote the Python strategy layer to live execution — the same <code>classify_and_parse_message</code> path handles captured and live traffic.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis produced 3 findings (0 critical, 1 high, 1 medium, 1 low):</p>
+<ul><li>High — <code>continue-on-error</code> on a correctness-gating step (line 942) lets a failing suite report green — <code>.github/workflows/build.yml</code></li><li>Med — no Dependabot or Renovate configured across 50 manifests — repo root</li><li>Low — 3 workflows declare no job <code>timeout-minutes</code>, allowing runs to the six-hour default — <code>.github/workflows/build.yml</code></li></ul>
+<p>Separately, committed secret-shaped files exist: <code>crates/adapters/polymarket/test_data/http_api_credentials.json</code> and <code>crates/persistence/test_data/gcs_authorized_user_credentials.json</code>. Tests, CI, Docker, licence, and lockfile are all present.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The Rust core is substantial and the measured call graph is coherent, with the Binance SBE codecs as the main change-risk concentration. The fork is unproven (0 stars) and carries one high-severity CI defect plus committed credential fixtures; upstream users should evaluate the fork&#39;s divergence before adopting it.</p>
             </div>
 
             

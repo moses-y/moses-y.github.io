@@ -62,7 +62,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -81,9 +81,34 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>OpenJarvis is a Python project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Python or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Personal AI agents route intelligence through cloud APIs, making “personal” AI dependent on external servers. OpenJarvis is a local-first framework for on-device agents that treats energy, FLOPs, latency, and dollar cost as first-class constraints alongside accuracy.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>Core Python lives in <code>src/openjarvis/</code> with modules for config, events, registry, agents, and engine. The frontend is a Tauri app under <code>frontend/</code> and <code>desktop/src-tauri/</code>. Example agents live in <code>examples/</code> (browser assistant, doc QA, multi-model router, messaging hub). Docker builds target NVIDIA, ROCm, and sandbox environments in <code>deploy/docker/</code>. Python packaging is defined in <code>pyproject.toml</code>; the frontend uses <code>npm</code> via <code>frontend/package.json</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at CLI entry points. <code>serve</code> in <code>src/openjarvis/cli/serve.py:43</code> reaches 332 functions. <code>run</code> in <code>src/openjarvis/evals/cli.py:1150</code> reaches 399. <code>execute</code> in <code>src/openjarvis/a2a/tool.py:57</code> reaches 404. <code>start</code> in <code>src/openjarvis/agents/scheduler.py:113</code> reaches 208.</p>
+<p>Traced paths show short hops to side effects: <code>run -&gt; _generate</code> calls model inference through <code>self.model.generate</code>; <code>serve -&gt; load_config -&gt; resolve</code> touches the filesystem via <code>path.unlink</code>; <code>start -&gt; _read_pid</code> reads <code>_PID_FILE</code>.</p>
+<p>Key files by route volume: <code>src/openjarvis/core/config.py</code> defines GPU detection (<code>_detect_nvidia_gpu</code>, <code>_detect_amd_gpu</code>, <code>_detect_apple_gpu</code>) and is called from 29 files. <code>src/openjarvis/core/events.py</code> implements the EventBus (<code>subscribe</code>, <code>unsubscribe</code>, <code>publish</code>, <code>history</code>) and is called from 43 files. <code>src/openjarvis/engine/_openai_compat.py</code> handles model generation (<code>generate</code>, <code>stream</code>, <code>stream_full</code>, <code>list_models</code>). <code>src/openjarvis/agents/manager.py</code> owns agent lifecycle (<code>create_agent</code>, <code>list_agents</code>, <code>get_agent</code>).</p>
+<p>The import graph has 129 edges and no circular dependencies, but hub modules create blast radius: <code>frontend/src/lib/api.ts</code> is imported by 20 modules and <code>frontend/src/lib/store.ts</code> by 17.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Install with the documented one-liners:</p>
+<pre data-lang="bash"><code>curl -fsSL https://open-jarvis.github.io/OpenJarvis/install.sh | bash</code></pre>
+<p>or on Windows:</p>
+<pre data-lang="powershell"><code>irm https://open-jarvis.github.io/OpenJarvis/install.ps1 | iex</code></pre>
+<p>Then <code>jarvis</code> starts chat and <code>jarvis gui</code> starts the graphical interface. Configuration belongs in <code>configs/openjarvis/config.toml</code> with example presets in <code>configs/openjarvis/examples/</code>. Container builds use <code>deploy/docker/Dockerfile.gpu</code> and the matching compose files.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>Initialize a research preset and run locally:</p>
+<pre data-lang="bash"><code>jarvis init --preset deep-research --force
+jarvis</code></pre>
+<p>Evaluation runs through <code>src/openjarvis/evals/cli.py</code>, which can score traces against accuracy, latency, and cost constraints.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 479 findings (73 high, 406 medium). Oversized files include <code>frontend/src/lib/api.ts</code>, <code>frontend/src/pages/AgentsPage.tsx</code>, and <code>frontend/src/pages/DataSourcesPage.tsx</code>; one is 784 lines. Deep nesting appears 52 times with max indentation depth 8 in <code>frontend/src/components/CommandPalette.tsx</code> and the agent/data source pages. Duplicated code covers 2074 repeated 6-line blocks across 360 files, including <code>examples/browser_assistant/browser_assistant.py</code> and <code>examples/doc_qa/doc_qa.py</code>.</p>
+<p>SDLC observations from structure:</p>
+<ul><li>High - Pin GitHub Actions to commit SHAs - <code>.github/workflows</code> (tags such as <code>astral-sh/setup-uv@v10.3.3</code> can move).</li><li>High - Remove <code>eval()</code> over a runtime value - <code>src/openjarvis/core/config.py</code>.</li><li>Medium - No dependency vulnerability scan in CI - <code>.github/workflows</code>.</li><li>Medium - Large binary committed - <code>desktop/src-tauri/binaries/ollama-aarch64-apple-darwin</code> (73.5MB).</li><li>Medium - <code>persist-credentials: false</code> missing on checkout - <code>.github/workflows/pypi-publish.yml</code>.</li><li>Low - No <code>timeout-minutes</code> on workflow jobs - <code>.github/workflows/pypi-publish.yml</code>.</li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>OpenJarvis is a substantive local-first AI stack with real CLI entry points, config management, and eval tooling. The frontend is over-concentrated in a few large, highly-coupled files, and CI supply-chain hygiene needs fixing. Treat the high-severity <code>eval()</code> call and unpinned GitHub Actions as blockers before production use.</p>
             </div>
 
             

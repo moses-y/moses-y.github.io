@@ -62,7 +62,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 25, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">JavaScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -81,9 +81,26 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>inkworks skill is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Engineering teams need interactive 3D &quot;how it works&quot; pages, but most approaches depend on exported model files or rendered video that cannot be stepped, scrubbed, or driven by a single parameter. Inkworks targets agents that build these pages from code instead of assets.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>Inkworks is an agent skill that generates interactive engineering-sheet pages from closed-form kinematics. The client-side code lives under <code>skills/inkworks/kit/</code>, with <code>index.html</code> and <code>js/main.js</code> as entry points. It renders three.js primitives as light-grey parts with ink outlines, numbered drafting balloons, and phase readouts. Two layouts are supported: <code>sheet</code> for exploration and <code>figure</code> for embeds, selectable via <code>?layout=</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>skills/inkworks/kit/js/main.js</code>, which loads <code>sheet.js</code> and <code>kit.js</code>. The module graph shows <code>kit.js</code> is the hub: <code>mod</code>, <code>clamp01</code>, <code>smooth</code>, <code>makeKit</code>, and <code>toon</code> are called from the most distinct places across the repo (<code>mod</code> from 11 call sites, <code>clamp01</code> from 8). <code>sheet.js</code> owns the DOM and sheet construction—<code>build</code>, <code>createSheet</code>, <code>buildDom</code>—and calls into <code>kit.js</code> heavily (<code>build -&gt; part</code> 33 times, <code>build -&gt; xCyl</code> 12 times). Mechanism modules (<code>engine.js</code>, <code>pump.js</code>, <code>starter.js</code>) define cycle math such as <code>chamber</code>, <code>valveLift</code>, <code>openAngle</code>, and <code>pose</code>, but they are leaves with no external callers beyond their own layout logic. There are no circular dependencies among the 16 analyzed modules. The widest blast radius is <code>sheet.js</code> (666 lines, 37 functions); a change to <code>createSheet</code> or <code>buildDom</code> ripples through the UI layer. Python tooling under <code>skills/inkworks/kit/tools/</code> (e.g., <code>engine_sound.py</code>, <code>shoot.py</code>) handles clip generation and sound, but the analysis does not map how these are invoked from the JavaScript runtime.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Install via the skills CLI documented in the README:</p>
+<pre data-lang="bash"><code>npx skills add Moh4696/inkworks-skill</code></pre>
+<p>Without Node, run <code>install.sh</code>, which clones <code>https://github.com/moses-y/inkworks-skill</code> to <code>~/.inkworks-skill</code> and links the skill into detected agents. Python dependencies are declared in <code>requirements.txt</code> (numpy &gt;=1.24); no lockfile is present, so builds are not pinned. Open <code>skills/inkworks/kit/index.html</code> directly, or serve it with <code>skills/inkworks/kit/serve.py</code>. Agent-facing configuration lives in <code>skills/inkworks/agents/openai.yaml</code> and plugin manifests under <code>.claude-plugin/</code>, <code>.codex-plugin/</code>, <code>.cursor-plugin/</code>, and <code>.agents/</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>An agent receives &quot;build a page showing how an inline-4 engine fires&quot; and emits code that uses <code>makeKit</code> from <code>kit.js</code> and mechanism functions from <code>engine.js</code>. The reader opens the page, scrubs the cycle chart in <code>sheet.js</code>, opens the throttle to move the tachometer, and orbits the camera—all driven by one driver angle so stepping and slow motion stay exact.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 6 findings (0 high, 6 medium, 0 low across 4 kinds), plus CI-specific risks:</p>
+<ul><li>Medium - resource safety: <code>engine_sound.py</code> opens a file without a context manager; the handle may leak on error.</li><li>Medium - cognitive load: <code>sheet.js</code> is 666 lines with 198 branch points; <code>shoot.py</code> reaches indentation depth 6.</li><li>Medium - CI: <code>check.yml</code> discards exit codes on steps whose failure matters, so jobs can report green on stale artifacts.</li><li>Medium - CI: <code>check.yml</code> declares no <code>GITHUB_TOKEN</code> permissions, no <code>persist-credentials: false</code> on checkout, and no <code>timeout-minutes</code> on jobs.</li><li>Medium - supply chain: no Dependabot/Renovate and no dependency vulnerability scan in CI; numpy is one major behind (&gt;=1.24 vs 2.5.2).</li><li>Low - lockfile: <code>requirements.txt</code> has no lockfile, so dependency resolution is non-reproducible.</li></ul>
+<p>Structure evidence: CI exists via GitHub Actions, tests exist (<code>tests/check.mjs</code>), and an MIT licence is present. No Dockerfile is committed.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Inkworks is a coherent, agent-friendly skill with clean separation between kinematics and rendering, but <code>sheet.js</code> is a monolith and the CI pipeline has preventable failure-masking issues. It suits teams that want code-driven mechanical diagrams without model files, provided they pin dependencies and harden the workflow before production use.</p>
             </div>
 
             

@@ -62,7 +62,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Go</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -81,9 +81,22 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>RAGFlow is a leading open-source Retrieval-Augmented Generation (RAG) engine that fuses cutting-edge RAG with Agent capabilities to create a superior context layer for LLMs</p><p>This Go project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>RAGFlow addresses the need to connect unstructured documents to LLMs through retrieval and agent orchestration. It is a Go-based RAG engine with a React frontend, intended for self-hosted deployment rather than a managed SaaS.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The backend lives in <code>internal/</code> (4069 files) and the frontend in <code>web/</code> (2249 files). Execution starts at <code>cmd/ragflow_server.go</code> and <code>cmd/ragflow-cli.go</code>. The parser layer includes <code>internal/parser/chunk/execute.go</code>, which defines <code>Run</code> and is called from 69 distinct places, making it a central choke point. <code>internal/agent/canvas/stream.go</code> defines <code>NewChannelEmitter</code>, <code>Emit</code>, and <code>Close</code> for SSE streaming, routed from 32 other files. <code>internal/dao/api_token.go</code> handles token lifecycle with <code>Create</code>, <code>GetByTenantID</code>, and <code>DeleteByTenantID</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution begins at <code>main</code> in <code>cmd/ragflow-cli.go:31</code>, which reaches 14 functions. The server entry point is <code>cmd/ragflow_server.go</code>. <code>Run</code> in <code>internal/parser/chunk/execute.go:23</code> reaches 13 functions and is itself called from 69 places, giving it the widest blast radius of any traced function. <code>Init</code> in <code>internal/storage/storage_factory.go:48</code> is called from 4 places and reaches 8 functions, indicating storage initialization is another narrow funnel. The code touches the filesystem in 42 functions, runs one external command, reads or writes a database in 2 functions, makes one outbound network call, and calls a model for inference in 2 functions. Hubs like <code>Run</code> and <code>Close</code> (46 call sites) carry high change cost. Wiring beyond these entry points has not been mapped for this repository.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone with <code>git clone https://github.com/moses-y/ragflow</code>. Build the Go server from <code>cmd/ragflow_server.go</code>; the frontend uses npm per <code>web/</code> and <code>desktop/package.json</code>. Container builds use <code>Dockerfile</code> and <code>docker/docker-compose-base.yml</code>. Configuration files live in <code>conf/</code>, including <code>conf/service_conf.yaml</code> and model definitions in <code>conf/models/</code>. No specific build flags or required environment variables are evidenced in the provided file list.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A deployment runs the Go backend, exposes the API, and ingests documents through the parser pipeline. For example, an internal support bot could index PDFs via <code>internal/deepdoc/parser/pdf/pdfoxide_bridge.go</code>, route queries through the agent canvas in <code>internal/agent/canvas/stream.go</code>, and generate answers backed by one of the two model inference touchpoints.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 13 code health findings. Critical: committed credentials in <code>docker/.env</code> (<code>OPENSEARCH_PASSWORD</code>, <code>VB_PASSWORD</code>) must be rotated and the file untracked. High: <code>docker/.env</code> is tracked despite being in <code>.gitignore</code>; GitHub Actions in <code>.github/workflows</code> use mutable tags (<code>astral-sh/setup-uv@v5</code>, etc.) instead of commit SHAs; <code>docker/docker-compose-base.yml</code> runs privileged with host networking and the Docker socket mounted; CI step in <code>.github/workflows/sep-tests.yml</code> discards exit codes at line 1886. Medium: no Dependabot/Renovate configured across 8 manifests; base images use mutable tags (<code>ubuntu:24.04</code>, <code>infiniflow/github_action_runner:latest</code>); no dependency vulnerability scan in CI; no pre-commit secret gate. Additional lower-severity findings exist.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>RAGFlow is a large Go/TypeScript codebase with real test coverage and Docker support, but it ships with committed secrets and privileged container configuration that must be fixed before production use. It suits teams that can self-host and harden the deployment; it is not safe to deploy as-is from this clone.</p>
             </div>
 
             

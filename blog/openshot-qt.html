@@ -62,7 +62,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -81,9 +81,31 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>OpenShot Video Editor is an award-winning free and open-source video editor for Linux, Mac, and Windows, and is dedicated to delivering high quality video editing and animation solutions to the world.</p><p>This Python project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>OpenShot is a desktop video editor; this fork is a Python/PyQt client whose GUI, timeline rendering, and project persistence remain tightly coupled to upstream OpenShot. Anyone changing timeline painting, project save, or the installer pipeline needs to know where control actually flows, because edits to <code>src/windows/views/menu.py</code> or <code>src/windows/views/timeline_backend/paint/base.py</code> reach a dozen modules.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>A Qt desktop editor for FFmpeg/libopenshot-backed work: unlimited tracks, keyframe animation, effects, transitions, and export. <code>src/windows/views/timeline.py</code> and the <code>src/windows/views/timeline_backend/</code> package own timeline interaction and painting; <code>src/windows/main_window.py</code> owns window lifecycle, backup recovery, and lock files; <code>src/classes/project_data.py</code> owns project state and asset-path migration.</p>
+<p>Supporting tooling is substantial: <code>installer/</code> (39 files) holds build and deploy scripts, <code>benchmarks/</code> holds editing-latency and recovery harnesses, <code>doc/</code> holds a 1,054-file Sphinx manual with translations, and <code>src/tests/</code> holds 157 test files.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>gui</code> in <code>src/classes/app.py:205</code>, reaching 216 functions. <code>get_app</code> in that file is the most-called symbol in the repo (374 distinct call sites), <code>get_settings</code> has 57, and <code>src/classes/app.py</code> is imported by 65 other files — the widest blast radius here. <code>src/windows/main_window.py</code> routes 290 functions and owns <code>closeEvent</code>, <code>_shutdown</code>, <code>recover_backup</code>, and the lock-file functions.</p>
+<p>External-touch paths are short. <code>cleanup</code> (<code>src/classes/app.py:324</code>) reaches 33 functions and ends at <code>_shutdown</code> → <code>cleanup_temp_files</code> → <code>os.remove</code>; installer <code>main</code> (<code>installer/build_server.py:311</code>) reaches 237 functions and shells out via <code>run_command</code> → <code>subprocess.Popen</code>; <code>doc/youtube_directive.py:51</code> <code>run</code> opens a socket. In the GUI, <code>setUp</code> (<code>src/tests/test_main_window.py:197</code>) reaches 197 functions and touches the filesystem via <code>ensure_app_state</code> → <code>add_listener</code> → <code>insert</code> → <code>dispatch_action</code> → <code>changed</code> (<code>self.timeline.Open</code>). Repo-wide, 87 functions read or write files, 10 run external commands, 13 make outbound network calls, and 3 perform cryptographic or secret-generating operations.</p>
+<p>The import graph is clean — 217 internal modules, 80 edges, zero cycles — but two hubs dominate: <code>src/windows/views/menu.py</code> (13 dependents) and <code>paint/base.py</code> (12). <code>src/windows/views/timeline.py</code> and <code>files_listview.py</code> have instability 1.0: imported widely, importing nothing, so they are leaves other code depends on.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>The README excerpt documents only the Sphinx build and is truncated before the build-from-source section, so treat these as the evidenced commands:</p>
+<pre data-lang="sh"><code>pip install -r doc/requirements.txt
+cd doc &amp;&amp; make html</code></pre>
+<p><code>setup.py</code> is the packaging entry point; <code>src/cli.py</code> and <code>src/classes/app.py</code> (<code>gui()</code>) are the runtime entry points. <code>doc/requirements.txt</code> has no lockfile, so pin versions yourself for repeatable builds.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A maintainer altering timeline rendering would start in <code>src/windows/views/timeline_backend/qwidget/base.py</code> (156 functions, 15 dependents) and <code>paint/base.py</code>, then validate with <code>src/tests/test_main_window.py</code> and <code>src/tests/test_timeline_helpers.py</code>. <code>benchmarks/editing_latency.py</code> plus the JSON baselines give before/after timings for that change.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis, not opinion, found 204 findings: 61 high, 143 medium, 0 low, across five kinds.</p>
+<ul><li>High - deep nesting x39, max depth 6 - <code>src/windows/views/timeline_backend/paint/base.py</code>, <code>src/themes/base.py</code>, <code>installer/fix_qt5_rpath.py</code></li><li>High - duplicated blocks, 810 repeated 6-line blocks across 180 files - <code>freeze.py</code>, <code>installer/build_server.py</code>, <code>installer/deploy.py</code></li><li>High - oversized files x6, up to 641 code lines - <code>src/windows/views/timeline_backend/geometry/base.py</code>, <code>paint/clip.py</code>, <code>qwidget/base.py</code></li><li>Medium - broad exception handling x12 - <code>src/windows/views/menu.py</code>, <code>paint/base.py</code>, <code>src/themes/base.py</code></li><li>Medium - hub modules x2 - <code>src/windows/views/menu.py</code>, <code>paint/base.py</code></li></ul>
+<p>CI hygiene audit:</p>
+<ul><li>High - pin GitHub Actions to commit SHAs (<code>eps1lon/actions-label-merge-conflict@v3</code>) - <code>.github/workflows</code></li><li>Medium - declare least-privilege <code>GITHUB_TOKEN</code> permissions - <code>.github/workflows/ci.yml</code></li><li>Medium - add a dependency vulnerability scan on pull requests - <code>.github/workflows</code></li><li>Medium - move the 41.1 MB <code>src/language/openshot_lang.py</code> to LFS or object storage</li><li>Medium - set <code>persist-credentials: false</code> on checkout - <code>.github/workflows/ci.yml</code></li><li>Low - set <code>timeout-minutes</code> on workflow jobs - <code>.github/workflows/ci.yml</code></li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>A mature, well-tested codebase with clean import topology and unusually strong documentation, but with concentrated hubs and heavy duplication in the timeline paint layer and installer scripts. It suits maintainers already familiar with upstream OpenShot; new contributors should start at the timeline backend and expect to refactor before extending it.</p>
             </div>
 
             

@@ -62,7 +62,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 22, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -81,9 +81,28 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>codekb is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Brownfield changes touch code across repositories whose relationships live in people&#39;s heads, not in any machine-readable form. An agent asked to &quot;add an empty-checkout guard&quot; must locate the checkout path, the order-creation code, and everything downstream; missing one repository silently produces a broken change. CodeKB builds the cross-repository map first, then exposes it through semantic search, chat, and MCP tools.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The Python backend (<code>backend/src/</code>) parses repositories with tree-sitter (<code>parsers/</code>), builds call graphs (<code>flow/flow_analyzer.py</code>), catalogs components (<code>catalog/component_catalog.py</code>), and stores embeddings and overviews in AWS services (<code>vector/</code>, <code>persistence/</code>). Authorization is a dedicated subsystem (<code>backend/src/authz/</code>) rather than route middleware scattered across handlers.</p>
+<p>Two surfaces share that core: a REST API (<code>backend/src/api/app.py</code>) and an MCP server (<code>backend/src/mcp/server.py</code>) exposing tools under <code>mcp/tools/</code>. A React/Vite frontend (<code>frontend/src/App.tsx</code>) serves search and the Agent Hopper; <code>backend/src/agent/codekb_agent.py</code> provides <code>semantic_search</code>, <code>trace_flow</code>, <code>show_dependencies</code>, and <code>get_component_source</code>. The README states the whole product runs as one container serving UI, API, and MCP.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>run</code> in <code>backend/src/analysis/refresh_orchestrator.py:199</code>, which reaches 402 internal functions. Its shortest traced path to an external effect is one hop: <code>run -&gt; discard_directory</code>, a <code>shutil.rmtree</code> of a scratch directory. The API starts at <code>lifespan</code> (<code>backend/src/api/app.py:91</code>, reaching 51 functions), whose traced path is <code>lifespan -&gt; sweep_source_cache_scratch</code> (<code>path.unlink</code>); <code>main</code> (<code>app.py:838</code>) generates <code>secrets.token_hex</code> and calls <code>shutil.rmtree</code>. Across the repo, 104 functions read or write files, 65 make outbound network calls, 4 run external commands, and 11 perform cryptographic operations.</p>
+<p>Routing concentrates in a few files. <code>backend/src/service/codekb_service.py</code> holds 126 functions, is called from 35 files, calls into 25, and owns the file I/O and secret generation; <code>backend/src/core/models.py</code> (53 functions, 21 types) is called from 48 files; <code>component_catalog.py</code> from 32; <code>flow_analyzer.py</code> from 29; <code>config.py</code> from 29; <code>gitcreds/providers.py</code> from 18 and owns outbound calls.</p>
+<p>That concentration is also the main cost. <code>core/logging_utils.py</code> has 38 dependents and sits in a cycle; <code>core/config.py</code> (28) and <code>service/codekb_service.py</code> (23 in, 23 out) are cyclic too — 13 modules are in circular dependencies. <code>refresh_orchestrator.py</code> is the mirror image: 1 dependent, 20 dependencies, instability 0.95. Changes to <code>codekb_service.py</code> or <code>models.py</code> have the widest blast radius.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>The evidenced path is the container build from the root <code>Dockerfile</code>; configuration lives in <code>.env.example</code> and <code>backend/src/core/default.yaml</code>. Python dependencies are declared in <code>backend/pyproject.toml</code> with <code>backend/constraints.txt</code>; the frontend uses npm (<code>frontend/package-lock.json</code>); infrastructure uses <code>infra/cdk/package.json</code>.</p>
+<pre data-lang="bash"><code>docker build -t codekb .</code></pre>
+<p>Tests run via <code>backend/test/run_tests.sh</code> over the <code>backend/test/</code> suite, with end-to-end coverage in <code>tests/e2e/</code>. The supplied README excerpt does not include its install or launch commands, so no exact runtime flags are asserted here; entry points are <code>main</code> in <code>backend/src/api/app.py</code> and <code>backend/src/mcp/server.py</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A developer opens an IDE with an MCP client configured against <code>backend/src/mcp/server.py</code>, then asks where orders are placed. The MCP query tools resolve to a component; <code>flow_tools.py</code> traces its callers; <code>analysis_tools.py</code> returns the dependency set, grounding an agent&#39;s patch in the actual call graph rather than filename guesses.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis produced 160 findings (46 high, 114 medium, 0 low) across six kinds: import-cycle members x7, deep nesting x28 (max depth 6), oversized files x5 (<code>codekb_service.py</code> at 3318 code lines), hub modules x6, broad exception handling x12, and files opened without a context manager x2 (<code>codekb_service.py</code>, <code>vector/topdown_summarizer.py</code>).</p>
+<ul><li>High — No CI workflow; 263 source files, no automated build/test gate — repository root</li><li>High — Dockerfile is a deployable artifact with no build validation workflow — <code>Dockerfile</code></li><li>Medium — No Dependabot or Renovate configured across 3 manifests — <code>.github/dependabot.yml</code></li><li>Medium — Container base images are mutable tags, not digests — <code>Dockerfile</code></li><li>Medium — One outbound request has no timeout — <code>Dockerfile</code></li><li>Low — Missing <code>.editorconfig</code>, <code>.gitattributes</code>, and formatter config — repository root</li><li>Medium — 14 dependencies are behind the current published major, including <code>mcp</code> and <code>typescript</code> at two majors — <code>backend/pyproject.toml</code>, <code>frontend/package.json</code></li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The analysis core is substantial and well-tested, with clear ownership of filesystem, network, and AWS effects. The cost is concentrated in a few oversized, cyclic hub modules, and the absence of CI means none of that is currently enforced on merge. Suitable for teams willing to own the operational surface; the refactor and build-gate work should precede broad rollout.</p>
             </div>
 
             

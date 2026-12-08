@@ -62,7 +62,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Go</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -81,9 +81,32 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>wanderer is a Go project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Go or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Self-hosters who want a searchable catalogue of GPS tracks are pushed toward consumer apps that hold route data on someone else&#39;s account, or generic geospatial servers that are not built around trail metadata. wanderer targets the middle: recorded GPX tracks, route plans, and trail metadata (tags, comments, summit logs, lists) stored under the operator&#39;s control.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p><code>db/</code> is the Go/PocketBase backend. <code>db/main.go</code> boots the server, registers routes and migrations, and wires integrations for Strava, Komoot, and Hammerhead under <code>db/integrations/</code>. <code>db/federation/</code> implements ActivityPub — actor lookup, inbox handling, and announce/create/delete/follow activities — so trails can be shared with other instances.</p>
+<p><code>web/</code> holds the Svelte/TypeScript frontend (639 files), <code>docs/</code> the documentation site, and <code>plugins/</code> Go plugins (<code>plugins/hammerhead</code>, <code>plugins/komoot</code>) plus <code>plugins/sdk</code>, which includes a <code>manifestcheck</code> CLI.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>db/main.go:58</code>, reaching 41 functions. It calls <code>setupEventHandlers</code> (<code>db/main.go:89</code>, 35 functions), <code>registerRoutes</code> (<code>db/main.go:160</code>), <code>initData</code> (<code>db/main.go:220</code>), <code>backfillPolylines</code> (<code>db/main.go:230</code>), and <code>initMeilisearchDocuments</code> (<code>db/main.go:359</code>).</p>
+<p>The clearest traced path to an external effect is short: <code>backfillPolylines</code> → <code>SavePolyline</code> → <code>ComputeTrailGeometry</code>, which copies to the filesystem via <code>io.Copy</code>. Network and crypto effects live in <code>db/util/network.go</code> (<code>NewRateLimiter</code>, <code>CheckRateLimit</code>, <code>isPrivateOrReservedIP</code>, one cryptographic operation) and <code>db/util/activitypub.go</code> (<code>generateKeyPair</code>).</p>
+<p>Widest blast radius: <code>PostActivity</code> (14 distinct callers) and <code>GetSafeActorContext</code> (11) in <code>db/federation/</code>, then <code>SafeHTTPClient</code> (9) and <code>SendNotification</code> (7). <code>db/services/trailmerge/service.go</code> owns cross-integration auto-merge (<code>TryAutoMergeImportedTrail</code>, <code>CompareTrailCoordinates</code>, <code>TrailCoordinates</code>, <code>FindTrailByExternalReference</code>, each called from 4 places) and is also one of four oversized files.</p>
+<p>On the frontend, <code>web/src/lib/models/trail</code> is the hub (6 importers, 9 imports, instability 0.6) and sits in a circular dependency; <code>web/src/lib/models/activitypub/actor</code> (10 importers) is also in a cycle. Editing these types propagates in both directions.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>The README&#39;s recommended path:</p>
+<pre data-lang="bash"><code>/bin/bash -c &quot;$(curl -fsSL https://wanderer.to/setup.sh)&quot;
+docker compose up -d</code></pre>
+<p>Then open <code>localhost:3000</code>. The setup script writes <code>docker-compose.yml</code> with fresh secrets; if you fetch it yourself, replace <code>MEILI_MASTER_KEY</code>, <code>POCKETBASE_ENCRYPTION_KEY</code>, and <code>POCKETBASE_PROXY_SECRET</code>, and set <code>ORIGIN</code> if you are not hosting at <code>http://localhost:3000</code>. For source builds, <code>Makefile</code>, <code>db/Dockerfile</code>, and <code>db/go.mod</code> exist; exact targets were not mapped in this analysis.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A tour import runs through <code>syncTrailWithTours</code>, which the call graph shows calling <code>fetchDetailedTour</code>, <code>generateTourGPX</code>, <code>createTrailFromTour</code>, <code>TryAutoMergeImportedTrail</code>, and <code>FindTrailByExternalReference</code>. Sharing is handled by <code>PostActivity</code> in <code>db/federation/activity.go</code>, the most widely called function in the repo.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis (448 of 448 code files; 246 internal modules, 99 import edges) produced 117 findings — 54 high, 63 medium, 0 low — in four kinds: 10 import-cycle members (<code>web/src/lib/models/trail.ts</code>, <code>user.ts</code>, <code>activitypub/actor.ts</code>); 4 oversized files (<code>web/src/lib/util/icon_util.ts</code>, <code>db/services/trailmerge/service.go</code>, <code>web/src/routes/trail/edit/[id]/+page.svelte</code>); 45 deep-nesting sites (<code>web/src/lib/util/geojson_util.ts</code>, <code>combobox.svelte</code>, <code>editor.svelte</code>); and 737 repeated 6-line blocks across 201 files (<code>db/federation/announce.go</code>, <code>create.go</code>, <code>delete.go</code>, <code>follow.go</code>).</p>
+<p>Repository health audit (7 findings: 1 high, 4 medium, 2 low):</p>
+<ul><li>High - GitHub Actions pinned to mutable tags (<code>subosito/flutter-action@v2</code>, <code>docker/login-action@v4</code>, others) - <code>.github/workflows</code></li><li>Medium - container base image not pinned by digest (<code>curlimages/curl:8.22.0</code>) - <code>db/Dockerfile</code></li><li>Medium - no dependency vulnerability scan in CI - <code>.github/workflows</code></li><li>Medium - 3 blobs over 5MB in docs assets - <code>docs/public/wanderer_trailer.mp4</code></li><li>Medium - container runs with no <code>USER</code> directive - <code>db/Dockerfile</code></li><li>Low - 4 workflows declare no <code>timeout-minutes</code> - <code>.github/workflows/app_beta_release.yaml</code></li><li>Low - missing <code>.editorconfig</code>, <code>.gitattributes</code>, formatter config - repository root</li></ul>
+<p>Repository hygiene also reports committed secrets present; the audit did not raise this, so it should be verified before deployment.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The backend has real depth — ActivityPub, Meilisearch indexing, multi-vendor sync — with 336 test files, CI, Docker, and a licence in place. The frontend&#39;s model layer carries the main refactoring risk, and CI supply-chain pinning plus container hardening need work before production use. Suitable for operators willing to own the deployment and the Go/PocketBase backend.</p>
             </div>
 
             
