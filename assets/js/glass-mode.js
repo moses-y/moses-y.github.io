@@ -1,5 +1,5 @@
 /*
- * glass-mode.js - Omarchy's three window-opacity modes, for the Code Graph.
+ * glass-mode.js - Omarchy's three window-opacity modes, on every page.
  *
  * Opaque, Transparent and Glassy set data-glass on <html>, and a light/dark
  * button beside them sets data-theme; glass.css does the
@@ -19,8 +19,14 @@
     var root = document.documentElement;
     function current() { return root.getAttribute('data-glass') || 'glassy'; }
 
+    // The Code Graph bar, or the site bar (#navbar), whose 00-nav.js loads this.
     var nav = document.querySelector('nav.cg-nav');
-    if (!nav) return;
+    var site = !nav && document.querySelector('#navbar .nav-content');
+    nav = nav || site;
+    if (!nav || nav.querySelector('.glass-switch')) return;
+    var cta = nav.querySelector('.nav-cta');
+    // The site bar keeps its own theme button; the switch goes just before it.
+    var anchor = site ? (nav.querySelector('#theme-toggle') || cta) : cta;
     var box = document.createElement('div');
     box.className = 'glass-switch';
     box.setAttribute('role', 'radiogroup');
@@ -47,7 +53,8 @@
         });
     }
     sync();
-    nav.insertBefore(box, nav.querySelector('.nav-cta'));
+    nav.insertBefore(box, anchor);
+    if (site) return;
 
     // Light and dark, next to the opacity modes. Same 'theme' key as site.js,
     // so a choice made on any page carries over. Labels listen for the event.
@@ -63,5 +70,34 @@
         try { localStorage.setItem('theme', next); } catch (e) { /* private mode */ }
         window.dispatchEvent(new CustomEvent('themechange', { detail: next }));
     });
-    nav.insertBefore(theme, nav.querySelector('.nav-cta'));
+    nav.insertBefore(theme, cta);
+
+    // The full menu, as on every other page.
+    // Must match NAV_MENU in assets/js/site/00-nav.js (tests/test-globals.js).
+    var MENU = [
+        ['Work', [['Projects', '/projects.html'], ['Code Graph', '/code-brain.html'], ['Insights', '/insights/']]],
+        ['Consulting', [['Services', '/services.html'], ['Case Studies', '/case-studies.html']]],
+        ['About', [['About me', '/#about'], ['Skills', '/#skills'],
+                   ['Experience', '/#experience'], ['Contact', '/#contact']]]
+    ];
+    var menu = document.createElement('div');
+    menu.className = 'mobile-menu';
+    menu.innerHTML = MENU.map(function (g) {
+        return '<span class="menu-group">' + g[0] + '</span>' + g[1].map(function (l) {
+            return '<a href="' + l[1] + '"' + (l[1] === location.pathname ? ' class="active"' : '') + '>' + l[0] + '</a>';
+        }).join('');
+    }).join('');
+    nav.parentNode.insertBefore(menu, nav.nextSibling);
+    var toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'nav-toggle';
+    toggle.setAttribute('aria-label', 'Toggle menu');
+    toggle.innerHTML = '<span></span><span></span><span></span>';
+    nav.appendChild(toggle);
+    function open(on) {
+        toggle.classList.toggle('active', on);
+        menu.classList.toggle('active', on);
+    }
+    toggle.addEventListener('click', function () { open(!menu.classList.contains('active')); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') open(false); });
 })();

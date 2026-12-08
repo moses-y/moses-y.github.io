@@ -117,6 +117,15 @@
         }
         renderNav();
 
+        // The window-opacity switch (glass-mode.js) is shared with the Code
+        // Graph, so it is loaded rather than copied into this bundle.
+        try { document.documentElement.setAttribute('data-glass', localStorage.getItem('glass-mode') || 'glassy'); } catch (e) { /* private mode */ }
+        if (document.getElementById('navbar') && !document.querySelector('script[src*="glass-mode.js"]')) {
+            const gm = document.createElement('script');
+            gm.src = '/assets/js/glass-mode.js';
+            document.body.appendChild(gm);
+        }
+
         // Mobile Menu
         const navToggle = document.getElementById('nav-toggle');
         const mobileMenu = document.getElementById('mobile-menu');
