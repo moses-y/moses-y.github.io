@@ -384,7 +384,10 @@ async function main() {
     const { positions, links } = computeUmapAndKnn(forks, cache);
     for (const fork of forks) {
       const p = positions[fork.id];
-      if (!p) continue;
+      // A repo with no position this run (its embedding was refused, say) used
+      // to keep last run's, which sits on a different map, and the header then
+      // counted one fewer repo than the records carried.
+      if (!p) { delete fork.umap; continue; }
       fork.umap = p;   // [x, y, z], each normalized to [0,1]
       semanticCount++;
     }
