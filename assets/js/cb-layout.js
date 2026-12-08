@@ -159,6 +159,11 @@
         var h = n.kind === 'domain' ? 0.032 : 0.02;
         var t = label(n.name, n.color, h);
         t.position.set(0, radius + 6, 0);
+        // The offset above is in world units and vanishes at estate distance, so
+        // a domain and its largest language used to print on top of each other.
+        // The anchor is in screen space: domains sit above the hub, languages below.
+        // Other, the catch-all, goes below too: its hub lands beside Web & Interfaces.
+        if (n.kind === 'domain' && n.name !== 'Other') t.center.set(0.5, -0.25); else t.center.set(0.5, 1.4);
         return t;
     }
 

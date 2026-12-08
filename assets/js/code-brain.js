@@ -132,14 +132,14 @@
                     if (highlightLinks.has(linkId(l))) return l.kind === 'sim' ? '#a06bff' : ACCENT3;
                     if (highlightLinks.size) return 'rgba(120,130,160,0.05)';
                     if (l.kind === 'sim') {
-                        var a = 0.10 + Math.max(0, Math.min(1, (l.sim - 0.3) / 0.7)) * 0.30;
+                        var a = 0.35 + Math.max(0, Math.min(1, (l.sim - 0.3) / 0.7)) * 0.5;
                         return 'rgba(160,107,255,' + a.toFixed(2) + ')';
                     }
                     return l._dive ? 'rgba(52,224,196,0.25)' : 'rgba(160,170,200,0.16)';
                 })
-                .linkWidth(function (l) { return highlightLinks.has(linkId(l)) ? 1.6 : (l._dive ? 0.6 : l.kind === 'sim' ? 0.25 : 0.4); })
+                .linkWidth(function (l) { return highlightLinks.has(linkId(l)) ? 1.6 : (l._dive ? 0.6 : l.kind === 'sim' ? 0 : 0.4); })
                 .linkDirectionalParticles(function (l) { return highlightLinks.has(linkId(l)) ? 2 : 0; })
-                .linkDirectionalParticleSpeed(0.006)
+                .linkDirectionalParticleSpeed(0.006).linkOpacity(0.6)
                 .onNodeClick(onNodeClick)
                 .onNodeRightClick(function (node) { if (node.kind === 'repo') diveInto(node); })
                 .onBackgroundClick(clearFocus);
@@ -224,7 +224,7 @@
                         var pr = nodeById[n.parentRepo]; n._vis = pr ? pr._vis !== false : true;
                     }
                 });
-                Graph.nodeVisibility(Graph.nodeVisibility()).linkVisibility(Graph.linkVisibility());
+                Graph.nodeVisibility(Graph.nodeVisibility()).linkVisibility(Graph.linkVisibility()); if (!currentFocus) fitAll(700);
             }
             el.fDomain.addEventListener('change', applyFilters);
             el.fSize.addEventListener('change', applyFilters);
@@ -262,7 +262,7 @@
                 redraw();
                 computeHighlight(currentFocus && currentFocus.id);
             });
-            function fitAll(ms) { Graph.zoomToFit(ms || 900, 20, isRepoShown); }
+            function fitAll(ms) { GraphShell.fit(Graph, nodes.filter(isRepoShown), ms || 900); }
             function setView(view, instant) {
                 var on = view === 'semantic' && g.canSemantic;
                 el.fView.value = on ? 'semantic' : 'tree';

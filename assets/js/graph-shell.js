@@ -41,6 +41,38 @@
     }
 
     /*
+     * Fit the camera to the given nodes, as seen from where it looks now.
+     * zoomToFit sizes the view for a bounding box, and the estate is a deep
+     * cloud, so the depth pushed the camera back until the graph filled a third
+     * of the canvas. This works in camera space instead: each point needs the
+     * camera far enough that it lands inside the frustum, nearer points need
+     * more, and every shown node must fit: trimming even 2% cut whole clusters
+     * off the edge of the domain view.
+     */
+    function fit(Graph, pts, ms) {
+        var cam = Graph.camera();
+        if (!pts.length || !cam) return;
+        cam.updateMatrixWorld();
+        var inv = cam.matrixWorldInverse.elements, w = cam.matrixWorld.elements;
+        var tv = Math.tan(cam.fov * Math.PI / 360), th = tv * cam.aspect;
+        var cs = pts.map(function (n) {
+            var x = n.x || 0, y = n.y || 0, z = n.z || 0;
+            return [inv[0] * x + inv[4] * y + inv[8] * z + inv[12],
+                inv[1] * x + inv[5] * y + inv[9] * z + inv[13],
+                inv[2] * x + inv[6] * y + inv[10] * z + inv[14]];
+        });
+        function mid(i) { var v = cs.map(function (c) { return c[i]; }).sort(function (a, b) { return a - b; }); return (v[0] + v[v.length - 1]) / 2; }
+        var cx = mid(0), cy = mid(1), cz = mid(2);
+        var need = cs.map(function (c) {
+            return Math.max(Math.abs(c[0] - cx) / th, Math.abs(c[1] - cy) / tv) + (c[2] - cz);
+        }).sort(function (a, b) { return a - b; });
+        var d = Math.max(60, need[need.length - 1] * 1.04);
+        // Back to world space: the centre, and the camera's own backward axis.
+        var at = { x: w[0] * cx + w[4] * cy + w[8] * cz + w[12], y: w[1] * cx + w[5] * cy + w[9] * cz + w[13], z: w[2] * cx + w[6] * cy + w[10] * cz + w[14] };
+        Graph.cameraPosition({ x: at.x + w[8] * d, y: at.y + w[9] * d, z: at.z + w[10] * d }, at, ms || 0);
+    }
+
+    /*
      * Fly the camera to a node along its own vector from the origin, stopping
      * `pad` short of it. The two pages differ only in how far to stop and how
      * long to take, so those are arguments rather than two copies of the maths.
@@ -122,6 +154,6 @@
     }
 
     global.GraphShell = {
-        fitToContainer: fitToContainer, flyTo: flyTo, initRailToggle: initRailToggle
+        fitToContainer: fitToContainer, fit: fit, flyTo: flyTo, initRailToggle: initRailToggle
     };
 })(window);
