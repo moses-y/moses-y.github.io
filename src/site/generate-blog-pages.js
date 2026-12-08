@@ -1,4 +1,4 @@
-const { ANALYTICS } = require('./lib-site-chrome.js');
+const { ANALYTICS, NAV_LINKS } = require('./lib-site-chrome.js');
 const fs = require('fs');
 const path = require('path');
 const { looksLikeReasoning } = require('../lib/lib-quality.js');
@@ -67,6 +67,9 @@ ${ANALYTICS}</head>
                     </svg>
                     Back to Portfolio
                 </a>
+                <nav class="blog-nav" aria-label="Site">
+${NAV_LINKS.map(([t, h]) => `                    <a href="${h}">${t}</a>`).join('\n')}
+                </nav>
                 <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
                     <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
@@ -364,6 +367,9 @@ ${ANALYTICS}</head>
                     </svg>
                     Back to Portfolio
                 </a>
+                <nav class="blog-nav" aria-label="Site">
+${NAV_LINKS.map(([t, h]) => `                    <a href="${h}">${t}</a>`).join('\n')}
+                </nav>
                 <button class="theme-toggle" id="theme-toggle">
                     <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>

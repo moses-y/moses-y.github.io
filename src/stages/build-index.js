@@ -14,6 +14,7 @@
  * Detail (summary, knowledgeGraph) stays in forks.json and the per-repo pages,
  * fetched only when something is actually opened.
  */
+const { NAV_LINKS } = require('../site/lib-site-chrome.js');
 const fs = require('fs');
 const path = require('path');
 const { writeStable } = require('../lib/lib-json.js');
@@ -373,10 +374,7 @@ function writeSitemapPage(records, staticPages, articles) {
 <body>
     <nav class="sm-nav">
         <a href="/" class="sm-logo">MY</a>
-        <a href="/projects.html">Projects</a>
-        <a href="/code-brain.html">Code Graph</a>
-        <a href="/services.html">Services</a>
-        <a href="/case-studies.html">Case Studies</a>
+${NAV_LINKS.map(([t, h]) => `        <a href="${h}">${t}</a>`).join('\n')}
     </nav>
     <div class="sm-wrap">
         <div class="sm-eyebrow">Site map</div>

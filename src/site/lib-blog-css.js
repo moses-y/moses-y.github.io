@@ -72,6 +72,15 @@ const POST_CSS = `        /* The palette is not declared here. It lives in asset
             color: var(--accent);
         }
 
+        /* The site's top-level links, the same list as every other nav
+           (NAV_LINKS). On a phone they scroll sideways rather than hide. */
+        .blog-nav { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; margin: 0 16px; }
+        .blog-nav::-webkit-scrollbar { display: none; }
+        .blog-nav a { color: var(--text-secondary); text-decoration: none; font-size: 0.875rem;
+            padding: 6px 10px; border-radius: 8px; white-space: nowrap; transition: color 0.2s, background 0.2s; }
+        .blog-nav a:hover { color: var(--accent); background: var(--bg-card, rgba(255,255,255,0.05)); }
+        @media (max-width: 720px) { .blog-nav { margin: 0 8px; } .blog-nav a { padding: 6px 7px; font-size: 0.82rem; } }
+
         .theme-toggle {
             background: transparent;
             border: 1px solid var(--border);
