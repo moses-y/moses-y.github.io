@@ -127,7 +127,7 @@
         const backToTop = document.getElementById('back-to-top');
 
         window.addEventListener('scroll', () => {
-            navbar && navbar.classList.toggle('scrolled', window.scrollY > 50);
+            navbar && navbar.classList.toggle('scrolled', window.scrollY > 8); // was 50: the hero badge slid under the clear bar from 38px
             backToTop && backToTop.classList.toggle('visible', window.scrollY > 500);
             highlightNav();
         });

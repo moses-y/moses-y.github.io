@@ -263,6 +263,7 @@ ${NAV_LINKS.map(([t, h]) => `                    <a href="${h}">${t}</a>`).join(
         // Run on load
         document.addEventListener('DOMContentLoaded', initMermaid);
     </script>
+    <script src="/assets/js/estate-backdrop.js" defer></script>
 </body>
 </html>`;
 }
@@ -412,6 +413,7 @@ ${NAV_LINKS.map(([t, h]) => `                    <a href="${h}">${t}</a>`).join(
             localStorage.setItem('theme', next);
         });
     </script>
+    <script src="/assets/js/estate-backdrop.js" defer></script>
 </body>
 </html>`;
 }

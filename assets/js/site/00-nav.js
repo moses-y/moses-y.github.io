@@ -129,6 +129,11 @@
             gm.src = '/assets/js/glass-mode.js';
             document.body.appendChild(gm);
         }
+        if (!document.querySelector('script[src*="estate-backdrop.js"]')) {
+            const eb = document.createElement('script');
+            eb.src = '/assets/js/estate-backdrop.js';
+            document.body.appendChild(eb);
+        }
 
         // Mobile Menu
         const navToggle = document.getElementById('nav-toggle');

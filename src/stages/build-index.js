@@ -414,6 +414,7 @@ ${NAV_LINKS.map(([t, h]) => `        <a href="${h}">${t}</a>`).join('\n')}
         <h2 style="font-family:var(--font-display);font-size:1.15rem;margin:0 0 20px">Briefings by domain</h2>
 ${sections}
     </div>
+    <script src="/assets/js/estate-backdrop.js" defer></script>
 </body>
 </html>
 `;
