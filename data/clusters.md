@@ -28,19 +28,19 @@ Keeper: **OpenJarvis** (B-, 74.3). Mean grade across the 6 audited members is 67
 | inkworks-skill | Agent Skills & Plugins | JavaScript | B- 74 | 44 |
 | iwe | Systems & Infra | Rust | B- 71.5 | 494 |
 | skillz | Agent Skills & Plugins | HTML | C+ 66.8 | 17 |
-| rust-anything | Agent Skills & Plugins | Rust | C 60.5 | 3691 |
+| rust-anything | Agent Skills & Plugins | Rust | C 60.5 | 3761 |
 | codekb | AI & Data | Python | C- 55.3 | 340 |
 | local-ai-app | Web & Interfaces | JavaScript | not audited | 119 |
 | agent_skills | Agent Skills & Plugins |  | not audited | 6 |
 | skills-hub | Systems & Infra | Shell | not audited | 6 |
-| three.js | Web & Interfaces | JavaScript | not audited | 6113 |
+| three.js | Web & Interfaces | JavaScript | not audited | 6114 |
 | unslop | Agent Skills & Plugins | HTML | not audited | 30 |
-| impeccable | Systems & Infra | Rust | not audited | 5246 |
+| impeccable | Systems & Infra | Rust | not audited | 5257 |
 | taste-skill | Agent Skills & Plugins | JavaScript | not audited | 1665 |
 | hallmark | Agent Skills & Plugins | CSS | not audited | 860 |
-| mengto-skills | Agent Skills & Plugins | HTML | not audited | 2322 |
+| mengto-skills | Agent Skills & Plugins | HTML | not audited | 2340 |
 | ai-atlas | Systems & Infra | Shell | not audited | 4 |
-| cheip-os | Systems & Infra | Rust | not audited | 857 |
+| cheip-os | Systems & Infra | Rust | not audited | 859 |
 | card-full | Systems & Infra | Go | not audited | 187 |
 
 ### c002 - 7 repositories
@@ -316,13 +316,13 @@ Keeper: **FinRL** (C+, 65). Mean grade across the 3 audited members is 52.6. Eve
 
 All 3 in Web & Interfaces.
 
-Keeper: **OpenHands** (B-, 71.6). Mean grade across the 3 audited members is 58.1. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **OpenHands** (B-, 71.6). Mean grade across the 3 audited members is 58. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **OpenHands** | Web & Interfaces | TypeScript | B- 71.6 | 2658 |
 | Personal_AI_Infrastructure | Web & Interfaces | TypeScript | C 61 | 1548 |
-| learn-anything.xyz | Web & Interfaces | TypeScript | D 41.6 | 209 |
+| learn-anything.xyz | Web & Interfaces | TypeScript | D 41.4 | 209 |
 
 ### c016 - 2 repositories
 

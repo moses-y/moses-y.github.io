@@ -9,7 +9,7 @@
     <!-- Open Graph -->
     <meta property="og:title" content="mflux - Moses Yebei">
     <meta property="og:description" content="MLX native implementations of state-of-the-art generative image models">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&amp;h=400&amp;fit=crop&amp;q=80">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://moses-y.github.io/blog/mflux.html">
 
@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="mflux">
     <meta name="twitter:description" content="MLX native implementations of state-of-the-art generative image models">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&amp;h=400&amp;fit=crop&amp;q=80">
 
     <link rel="canonical" href="https://moses-y.github.io/blog/mflux.html">
 
@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>4 min read</span>
+                    <span>2 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,39 +79,9 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content numbered" id="post-content">
-                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
-                <h3 id="the-problem">The Problem</h3>
-<p>Running state-of-the-art generative image models locally on Apple Silicon is typically slow or impossible because most implementations rely on CUDA. MFLUX solves this by providing line-by-line MLX ports of models like FLUX.2, Z-Image, and Qwen3-VL, letting you generate images natively on a Mac without a GPU cloud.</p>
-<h3 id="what-this-does">What This Does</h3>
-<p>MFLUX is a from-scratch MLX implementation of several diffusion models, ported from Hugging Face Diffusers/Transformers. The repo contains model definitions (<code>src/mflux/models/</code>), a CLI (<code>src/mflux/cli/</code>), a callback system for monitoring generation (<code>src/mflux/callbacks/</code>), and a training pipeline for LoRA fine-tuning (<code>src/mflux/models/common/training/</code>). It supports text-to-image, image editing, inpainting, ControlNet, and LoRA training.</p>
-<p>The codebase is substantial — 627 Python files, 1,752 functions, 496 classes — and covers the full stack from weight mapping to VAE tiling. The CLI is the primary interface, with per-model entry points like <code>mflux-generate-z-image-turbo</code> and <code>mflux-generate-flux2</code>.</p>
-<h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts at CLI entry points. For example, <code>main</code> in <code>src/mflux/cli/completions/install.py</code> reaches 412 functions, and the core <code>parse_args</code> function (defined in <code>src/mflux/cli/parser/parsers.py</code>) is called from 57 places. The call graph shows <code>resolve</code> in <code>src/mflux/models/common/resolution/config_resolution.py</code> is the most-connected function, called from 72 places — it handles model configuration resolution and is a high-blast-radius change point.</p>
-<p>The heaviest hub is <code>WeightTarget</code> in the weight mapping module, called 468 times from <code>get_vae_mapping</code> and 314 times from <code>get_transformer_mapping</code>. This is where model weights get mapped from Hugging Face checkpoints to MLX tensors. The callbacks system (<code>src/mflux/callbacks/callback_registry.py</code>) routes through 197 functions and handles file I/O for saving intermediate results.</p>
-<p>The module graph shows no circular dependencies, but there are high-instability modules: <code>src/mflux/models/common/schedulers/__init__.py</code> and <code>src/mflux/models/common_models/qwen3_vl/qwen3_vl_vision_block.py</code> have instability 1, meaning they depend on many modules but nothing depends on them — they&#39;re leaf nodes that are easy to change in isolation.</p>
-<p>File I/O happens in 105 functions, with <code>src/mflux/utils/image_util.py</code> handling image save/load and <code>src/mflux/models/common/training/state/training_spec.py</code> managing training state persistence. External commands are run from <code>src/mflux/cli/completions/install.py</code>.</p>
-<h3 id="how-to-use-it">How To Use It</h3>
-<p><strong>Setup</strong> — Install with <code>uv</code> (the README specifies this):</p>
-<pre data-lang="sh"><code>uv tool install --upgrade mflux</code></pre>
-<p><strong>Configuration</strong> — No config files required. Model weights download automatically from Hugging Face on first run. If you use <code>hf_transfer</code> for faster downloads, install with <code>--with hf_transfer</code>.</p>
-<p><strong>Running it</strong> — Generate an image with the CLI:</p>
-<pre data-lang="sh"><code>mflux-generate-z-image-turbo \
-  --prompt &quot;A puffin standing on a cliff&quot; \
-  --width 1280 \
-  --height 500 \
-  --seed 42 \
-  --steps 9 \
-  -q 8</code></pre>
-<p>Or use the Python API directly, as shown in the README&#39;s <code>generate.py</code> example with <code>ZImageTurbo</code>.</p>
-<h3 id="real-world-use">Real-World Use</h3>
-<p>A designer on a Mac wants to prototype variations of a product shot without waiting for cloud GPU queues. They run <code>mflux-generate-flux2-klein --prompt &quot;minimalist desk lamp, studio lighting&quot; --seed 7 -q 4</code> and get a 4-bit quantized result in seconds. For a production pipeline, they&#39;d use the Python API to batch-generate with different seeds, then run LoRA training on their own product images via <code>mflux-train</code> to fine-tune the model.</p>
-<h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<p>Static analysis found 60 issues (6 high, 54 medium). The high-severity items:</p>
-<ul><li><strong>High — Duplicated code blocks</strong> — 1,082 repeated 6-line blocks across 186 files. Shared helpers should be extracted.</li><li><strong>High — Deep nesting (30 instances)</strong> — Files like <code>src/mflux/models/common/resolution/path_resolution.py</code> reach indentation depth 8, making control flow hard to follow.</li><li><strong>Medium — Files opened without context managers (8)</strong> — <code>src/mflux/cli/parser/parsers.py</code> and <code>src/mflux/models/common/training/runner.py</code> risk handle leaks.</li><li><strong>Medium — Broad exception handling (2)</strong> — <code>src/mflux/utils/metadata_builder.py</code> and <code>src/mflux/utils/version_util.py</code> swallow errors indiscriminately.</li><li><strong>Medium — High branching density (12)</strong> — <code>src/mflux/cli/parser/parsers.py</code> has 31 branch points over 82 lines.</li></ul>
-<p>The CI workflow has a <strong>high</strong> issue: GitHub Actions are pinned to tags (<code>astral-sh/setup-uv@v4</code>) rather than commit SHAs, which is a supply-chain risk. The workflow also lacks least-privilege <code>permissions</code> declarations and a dependency vulnerability scan. There&#39;s no lockfile, so builds aren&#39;t reproducible. Tests exist (90 files) and CI runs on GitHub Actions.</p>
-<h3 id="the-bottom-line">The Bottom Line</h3>
-<p>MFLUX is a serious, well-structured MLX implementation with broad model coverage and a working training pipeline. The main risks are the duplicated code and the CI supply-chain hygiene. For Mac users who need local generative image models, this is the most complete option available — worth adopting despite the maintainability debt.</p>
+            <div class="post-content" id="post-content">
+                
+                <p>mflux is a Python project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Python or interested in clean, maintainable code architecture.</p>
             </div>
 
             
@@ -128,11 +98,11 @@
                     </div>
                     <div class="an-card">
                         <span class="an-lab">Composition</span>
-                        <div class="an-score">743<span> files</span></div>
+                        <div class="an-score">1,723<span> files</span></div>
                         <ul class="an-bars">
-                            <li><span>Python</span><i style="width:100%"></i><b>627</b></li><li><span>Markdown</span><i style="width:5%"></i><b>31</b></li><li><span>YAML</span><i style="width:0%"></i><b>3</b></li><li><span>TOML</span><i style="width:0%"></i><b>2</b></li><li><span>JSON</span><i style="width:0%"></i><b>2</b></li>
+                            <li><span>Python</span><i style="width:100%"></i><b>1454</b></li><li><span>Markdown</span><i style="width:4%"></i><b>62</b></li><li><span>JSON</span><i style="width:1%"></i><b>12</b></li><li><span>YAML</span><i style="width:0%"></i><b>7</b></li><li><span>TOML</span><i style="width:0%"></i><b>2</b></li>
                         </ul>
-                        <p class="an-fw"><span>Transformers</span></p>
+                        <p class="an-fw"><span>TensorFlow</span><span>OpenCV</span><span>Transformers</span></p>
                     </div>
                 </div>
 
