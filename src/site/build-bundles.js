@@ -32,6 +32,11 @@
 const fs = require('fs');
 const path = require('path');
 
+// The top bar's partials go into site.css as well as their own bundle, so
+// there is one copy of the bar whichever stylesheet a page loads.
+const BAR = fs.readdirSync(path.join('assets', 'css', 'bar')).filter(f => f.endsWith('.css')).sort()
+  .map(f => path.join('assets', 'css', 'bar', f));
+
 const BUNDLES = [
   {
     src: path.join('assets', 'css', 'site'),
@@ -40,8 +45,15 @@ const BUNDLES = [
     // The palette is prepended rather than kept in a partial, because the article
     // pages link it on its own and a second copy in here would be a second place
     // for the accent to drift.
-    prepend: [path.join('assets', 'css', 'tokens.css')],
+    prepend: [path.join('assets', 'css', 'tokens.css')].concat(BAR),
     note: 'One file rather than eight stylesheets because nine pages load it.'
+  },
+  {
+    // The bar alone, for pages that do not load site.css (the articles).
+    src: path.join('assets', 'css', 'bar'),
+    out: path.join('assets', 'css', 'site-bar.css'),
+    ext: '.css',
+    note: 'The top bar for pages that load their own stylesheet instead of site.css.'
   },
   {
     src: path.join('assets', 'js', 'site'),
