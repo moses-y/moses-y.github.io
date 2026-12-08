@@ -41,8 +41,8 @@ const PROBE_TOKENS = parseInt(process.env.PROBE_TOKENS || '64', 10);
 // listed it anywhere a check could see.
 const EXTRA = (process.argv.find(a => a.startsWith('--probe=')) || '').slice(8);
 const DEEP = {
-  'deepgraph structure': process.env.DEEP_STRUCT_MODEL || 'openai/gpt-oss-120b',
-  'deepgraph narrative': process.env.DEEP_NARR_MODEL || 'nvidia/nemotron-3-super-120b-a12b'
+  'deepgraph structure': process.env.DEEP_STRUCT_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b',
+  'deepgraph narrative': process.env.DEEP_NARR_MODEL || 'nvidia/nemotron-3.5-super-vl-120b-a12b'
 };
 
 if (!LLM_API_KEY) {
