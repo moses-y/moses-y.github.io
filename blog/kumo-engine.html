@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 1, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,28 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Kumo Engine is an accelerator for context generation over structured data, designed for teams building and running predictive models in production at scale.</p><p>This various technologies project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Teams building predictive models on relational data spend engineering time writing point-in-time joins, hand-building features, and managing context windows that exceed memory. Kumo Engine addresses this by storing tables and relationships as a graph on disk and sampling related records up to a prediction time from a single query.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>Kumo Engine is a portfolio of 22 self-contained projects rather than a single codebase. The <code>packages/</code> directory (3,784 files) holds the core libraries, including Rust crates under <code>packages/diskgraph/</code> and Python packages such as <code>kumo-pytorch</code> and <code>kumo-transaction</code>. The <code>rest/</code> directory (243 files) exposes the API surface, while <code>examples/</code> (165 files) contains notebooks and SDK code examples for tabular and cross-industry workloads. It trains graph neural networks directly on relational data and supports classification, regression, forecasting, and recommendation tasks.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>examples/mlops/fit_job.py:19</code>, which reaches five functions and calls <code>build_graph</code> eight times and <code>run</code> six times. From <code>main</code>, a traced path writes to the filesystem via <code>Path(args.model_path_file).write_text</code>. A second entry point, <code>run</code> in <code>io_utils/logging_util.py:22</code>, reaches one function and is called from two places.</p>
+<p>The internal call graph contains 158 resolved edges between in-repository functions. <code>Column</code> is the most widely depended-on symbol, called from ten places, followed by <code>to</code> (eight places) and <code>getLogger</code> (five places). <code>packages/kumo-api/kumoapi/pquery/AST/column.py</code> defines <code>Column</code> and is called from four files. <code>packages/experimental/kumo-pytorch/src/kumo/pytorch/data/sequences.py</code> defines <code>TokenSequenceBatch</code> and is called from seven files. <code>benchmark/commerce/generator/scalebench/storage.py</code> owns filesystem primitives (<code>write_bytes</code>, <code>read_bytes</code>, <code>exists</code>) and is called from five files. <code>packages/experimental/kumo-transaction/src/tfm/contracts/errors.py</code> defines eight error types called from four files.</p>
+<p>No module graph cycles or hubs beyond these are mapped; wiring through framework callbacks is invisible to this static analysis.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone the repository:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/kumo-engine</code></pre>
+<p>Build configuration exists via <code>Makefile</code>, <code>docker/Dockerfile.kumo_backend_cpu</code>, <code>docker/Dockerfile.kumo_backend_gpu</code>, and <code>docker/Dockerfile.ui</code>. Python dependencies are listed in <code>benchmark/commerce/generator/requirements.txt</code>; Rust dependencies live in <code>packages/diskgraph/*/Cargo.toml</code>. The UI uses npm. No install command or required environment variables are documented in the provided structure, so setup steps beyond cloning and container build are not evidenced here.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team predicting customer churn within 30 days defines relationships between customer and order tables, then submits one predictive query. Kumo Engine samples orders placed before the prediction time, trains a GNN on the resulting context, and exports embeddings or batch predictions to local files, cloud storage, or warehouses such as Snowflake and Databricks.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 6 findings: 0 critical, 2 high, 3 medium, 1 low.</p>
+<ul><li>High - <code>docker/compose/.env.compose-local</code> is tracked although <code>.gitignore</code> excludes it; rotate credentials and <code>git rm --cached</code> the path.</li><li>High - Committed <code>.env</code> files exist at <code>docker/compose/.env.compose-local</code>, <code>docker/compose/.env.compose-playwright-ci</code>, and <code>rest/devserver/.env</code>; rotate credentials and add them to <code>.gitignore</code>.</li><li>Medium - <code>docker/Dockerfile.kumo_backend_cpu</code> uses an unpinned base image (<code>nvcr.io/nvidia/base/ubuntu:noble-20260217</code>); pin by digest.</li><li>Medium - No dependency vulnerability scan in <code>.github/workflows</code>; add one to pull requests.</li><li>Medium - Large binaries in <code>test/parquet_data/SYNTHETIC/</code> (e.g., <code>synthetic_types_timetest.parquet</code> at 40.2 MB); move to Git LFS or object storage.</li><li>Low - <code>.github/workflows/_docker-kumo3-images-custom.yml</code> declares jobs without <code>timeout-minutes</code>; add realistic bounds.</li></ul>
+<p>Additional SDLC observation: the repository contains committed secrets, which is confirmed by the file structure and the health audit.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Kumo Engine is a legitimate, NVIDIA-originated predictive modeling engine with real test coverage (3,346 test files) and Docker support, but it is a loose portfolio of projects, not a unified framework. The committed credentials and unpinned base images make it unsafe to deploy as-is without remediation.</p>
             </div>
 
             

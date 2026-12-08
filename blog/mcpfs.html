@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 5, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,34 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>mcpfs is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>MCP servers expose resources and tools over a protocol, but there is no standard way to browse or invoke them with ordinary Unix tools. Developers must write custom glue code to read MCP resources or run tools from the command line.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>mcpfs exposes one or more MCP servers as a read-only filesystem mountable via Linux FUSE or served to a Linux guest over vhost-user virtio-fs. The workspace splits into four independent Rust projects rather than a single monolith: <code>vfs</code> provides the virtual filesystem core, <code>fusefs</code> is the local FUSE binary, <code>virtiofs</code> is the VM backend, and <code>ioctl</code> is a guest helper. Files under <code>vfs/src/tree.rs</code>, <code>vfs/src/mcp.rs</code>, and <code>fusefs/src/fs.rs</code> carry most of the routing and filesystem semantics.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>fusefs/src/main.rs:57</code>, which calls <code>run</code> at line 45. <code>run</code> reaches 37 functions and eventually calls <code>invoke_cli</code> -&gt; <code>invoke</code>, which opens files on the host filesystem via <code>File::open</code>. For the virtio path, <code>dispatch</code> in <code>virtiofs/src/transport.rs:179</code> reaches 21 functions and calls <code>dispatch_frame</code>, which performs filesystem actions through <code>Action::Open</code>. These are the shortest traced paths from entry to side effect; framework callbacks are not mapped.</p>
+<p>Several functions act as hubs. <code>charge</code> is called from 20 distinct places, <code>insert</code> from 17, and <code>as_slice</code> from 15, so changes to these ripple widely. <code>vfs/src/tree.rs</code> defines <code>resource</code>, <code>payload_bytes</code>, and <code>bounded</code>, and is called from nine other files. <code>fusefs/src/fs.rs</code> implements FUSE operations like <code>lookup</code>, <code>read</code>, and <code>release</code>, and calls into 12 other units. The internal call graph has 514 resolved edges with no cycles. A change to <code>vfs/src/lib.rs</code>, which defines <code>connect</code> and <code>node</code> and is called from six files, affects multiple adapters.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Build with Cargo from the repository root. OpenSSL development headers and a C compiler are required for the TLS backend.</p>
+<pre data-lang="sh"><code>git clone https://github.com/moses-y/mcpfs
+cd mcpfs
+cargo build --workspace --locked --release</code></pre>
+<p>This produces <code>target/release/mcpfs-fusefs</code>, <code>target/release/mcpfs-virtiofs</code>, and <code>target/release/mcpfs</code>. Mount a server with:</p>
+<pre data-lang="bash"><code>target/release/mcpfs-fusefs mount https://developers.openai.com/mcp /tmp/openai-docs</code></pre>
+<p>Authentication uses <code>MCPFS_BEARER_TOKEN</code> in the mounting process environment. The README documents single-server and multi-server examples under <code>examples/fuse-single</code> and <code>examples/fuse-multi</code>, plus QEMU virtio-fs flows under <code>examples/qemu-*</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team can mount an internal documentation MCP server and let engineers read resources and run tools with standard shell utilities:</p>
+<pre data-lang="bash"><code>ls /tmp/openai-docs/tools
+/tmp/openai-docs/tools/search_openai_docs --pretty --query &#39;API streaming&#39; --limit=1
+fusermount3 -u -- /tmp/openai-docs</code></pre>
+<p>Multiple servers can be mounted under one directory with <code>--server NAME URI</code>, and name collisions are disambiguated with server prefixes such as <code>tools/docs:search</code>.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 16 measured findings: 3 high and 13 medium. The high-severity issue is deep nesting (12 instances), with maximum indentation depth 9 in <code>vfs/src/mcp.rs</code>, <code>vfs/src/tree.rs</code>, and <code>virtiofs/src/transport.rs</code>, making control flow hard to follow. Medium findings include oversized files (3 instances; <code>vfs/src/mcp.rs</code>, <code>vfs/src/tree.rs</code>, and <code>virtiofs/tests/vhost_user.rs</code> at 1,120 code lines) and high branching density in <code>vfs/src/tool.sh</code> (33 branch points over 83 lines). These are static-analysis results, not opinions.</p>
+<p>SDLC observations from structure: no CI/CD pipeline or <code>.github/</code> directory exists, so there is no automated build or test gate. Tests are present, a licence and lockfile are committed, and no secrets were found.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>mcpfs is a functional developer demo for exposing MCP servers as filesystems, with working FUSE and virtio-fs paths. It is explicitly not production ready, and the deep nesting and oversized core files make it costly to modify. Use it for local experimentation with trusted MCP servers, not for production workloads.</p>
             </div>
 
             

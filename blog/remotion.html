@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 8, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,44 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>remotion is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Teams that need to generate video from structured data — product demos, personalized notifications, social clips — end up stitching together browser automation, FFmpeg scripts, and per-request templates, with no shared way to preview, version, or batch-render the result. Remotion&#39;s approach is to treat each frame as a React render, so a composition lives in code and the same source can drive a preview, a server-side render, or a cloud render.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>This is a fork of <code>remotion-dev/remotion</code> (78,352 stars upstream; 0 stars here) that keeps the upstream shape: a large TypeScript monorepo under <code>packages/</code>, holding 14,896 of 15,062 files. Visible packages include <code>packages/renderer</code> (<code>bitrate.ts</code>, <code>types.ts</code>), <code>packages/cli</code> (<code>config/user-agent.ts</code>, <code>config/entry-point.ts</code>), <code>packages/studio-shared</code> (<code>source-file-version.ts</code>), <code>packages/lambda-client</code> (<code>get-files-in-folder.ts</code>), <code>packages/animated-emoji</code>, <code>packages/animation-utils</code>, and <code>packages/captions</code>.</p>
+<p>The fork adds agent-facing surfaces on top: <code>packages/agent-plugin</code> ships <code>.codex-plugin/plugin.json</code>, <code>.mcp.json</code>, and <code>marketplace.json</code>; <code>.agents/skills/</code> holds 90+ <code>SKILL.md</code> files covering rendering, Studio, captions, and release workflows; <code>.pi/extensions/pullfrog-monitor/index.ts</code> and <code>.pi/extensions/vercel-deployment/index.ts</code> are local automation entry points.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>The internal call graph resolves only <strong>4 edges</strong> between repository-defined functions, so the product&#39;s runtime wiring has not been mapped for this repository yet. The one named edge is <code>Skeleton -&gt; cn</code>, where <code>cn</code> lives in <code>packages/convert/app/lib/utils.ts</code> and is called from one other file — a class-name merge helper, not a hub.</p>
+<p>Detected entry points are library barrels (<code>packages/animated-emoji/src/index.ts</code>, <code>packages/animation-utils/src/index.ts</code>, <code>packages/animation-utils/src/transformation-helpers/interpolate-styles/index.tsx</code>) plus the two <code>.pi/extensions</code> scripts. The CLI binary and Studio server entry points are not in the detected list.</p>
+<p>The widest blast radius sits in CLI config, not the render path. <code>packages/cli/src/config/buffer-state-delay-in-milliseconds.ts</code> and <code>packages/cli/src/config/entry-point.ts</code> each expose a get/set/reset triplet over process-level state; changing a default or a reset affects every consumer in that process, and the reset functions are the isolation lever for tests. <code>packages/cli/src/config/user-agent.ts</code> (<code>setChromiumUserAgent</code>, <code>getChromiumUserAgent</code>) is the single owner of Chromium&#39;s outbound user-agent identity.</p>
+<p><code>packages/lambda-client/src/get-files-in-folder.ts</code> (<code>GetFolderFiles</code>, <code>FileNameAndSize</code>) is the remote-storage boundary, and <code>packages/studio-shared/src/source-file-version.ts</code> (<code>SourceMutationGuard</code>) owns source-file mutation checks. Neither path&#39;s downstream network or filesystem effects are traced in the available analysis.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p><code>bun.lock</code> and <code>bunfig.toml</code> are committed, so the workspace resolves with Bun:</p>
+<pre data-lang="console"><code>bun install</code></pre>
+<p>The README documents project creation as:</p>
+<pre data-lang="console"><code>npx create-video@latest</code></pre>
+<p>Container builds are supported (<code>Dockerfile</code> present). Root <code>package.json</code> holds the workspace scripts; the analysis did not enumerate their names, so invoke the scripts declared there rather than guessing flags. No required environment variables or key files are identified beyond <code>packages/.env.bundle</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A data-driven clip keeps the composition in React and varies only its inputs:</p>
+<pre data-lang="tsx"><code>import {AbsoluteFill, useCurrentFrame, interpolate} from &#39;remotion&#39;;
+
+export const Headline = ({title}: {title: string}) =&gt; {
+  const frame = useCurrentFrame();
+  const opacity = interpolate(frame, [0, 20], [0, 1], {
+    extrapolateRight: &#39;clamp&#39;,
+  });
+  return (
+    &lt;AbsoluteFill style={{justifyContent: &#39;center&#39;, opacity}}&gt;
+      &lt;h1&gt;{title}&lt;/h1&gt;
+    &lt;/AbsoluteFill&gt;
+  );
+};</code></pre>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 2,269 test files, 2,739 documentation files, GitHub Actions CI, a Dockerfile, <code>LICENSE.md</code>, a committed lockfile, and no committed secrets. The dependency scan flagged one item.</p>
+<ul><li>Med - <code>vite</code> declared at 6.4.5 against current 8.2.1, two majors behind - root <code>package.json</code></li><li>Low - only 4 internal call edges resolve, so cross-package coupling is not measurable from static analysis - repository-wide</li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>This is a well-documented, test-heavy fork that adds agent tooling to a proven video-rendering monorepo, with clean hygiene signals across CI, licensing, and secrets. The main caveat is analytical: the 4-edge call graph means runtime coupling has not been mapped here, so the CLI config layer and the <code>lambda-client</code> storage boundary deserve manual review before changes.</p>
             </div>
 
             

@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 29, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,34 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>sshtac is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Incident response over SSH means reading terminal output that may be hostile and turning it into shell commands. An AI assistant that proposes commands is useful only if a second, independent gate decides whether they run — one that reads the command itself rather than trusting the model&#39;s self-assessment.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p><code>sshtac</code> runs an AI chat pane beside your shell or SSH session inside tmux. The assistant proposes one command at a time; <code>sshtac/policy.py</code> classifies each command locally and the stricter of the model&#39;s rating and sshtac&#39;s rating wins. Destructive commands require a typed <code>yes</code>; nothing executes without an explicit key press.</p>
+<p><code>sshtac/launcher.py</code> builds the tmux/ssh invocation, <code>sshtac/executor.py</code> runs commands, <code>sshtac/pipeline.py</code> strips and redacts terminal output, and <code>sshtac/audit.py</code> plus <code>sshtac/auditreport.py</code> record events for later review.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>sshtac/cli.py:256</code>, which reaches 163 functions. The shortest traced path is one hop to the filesystem: <code>main -&gt; load</code> opens a path. <code>run</code> in <code>sshtac/core.py:89</code> reaches 134 functions, and <code>run -&gt; _init_conversation</code> reaches model inference via <code>llm.describe_error</code>. <code>handle</code> in <code>sshtac/ipc.py:71</code> reaches <code>dispatch</code> in <code>sshtac/core.py:253</code>, which reaches crypto via <code>secrets.token_hex</code>; <code>_report_cmd</code> in <code>sshtac/cli.py:212</code> reaches <code>os.open</code>.</p>
+<p>The internal call graph has 936 edges. <code>say</code> is called from 25 distinct places, <code>tmux</code> from 24, <code>ask</code> from 23, <code>wait_for</code> and <code>check</code> from 22 each, and <code>raise_to</code> from 12 — these are the names where a signature change ripples furthest.</p>
+<p>Blast radius by file: <code>sshtac/__init__.py</code> is a hub with 15 dependents and no outgoing imports, so churn there is high-blast-radius. <code>sshtac/policy.py</code> is called from 10 other files, defines 47 functions and 7 types, and calls into only 1 — it owns risk classification. <code>sshtac/executor.py</code> (27 functions, called from 7 files, calls into 11) owns external command execution, file I/O, and secret generation. <code>sshtac/tmuxctl.py</code> runs external commands; <code>sshtac/core.py</code> calls into 13 modules; <code>sshtac/auditreport.py</code> owns audit log reads. The import graph shows 0 circular dependencies across 37 modules.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/sshtac.git
+cd sshtac
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e .
+ln -s &quot;$PWD/.venv/bin/sshtac&quot; ~/.local/bin/sshtac
+sshtac config --set-key     # save your Anthropic API key
+sshtac user@your-server     # or just `sshtac` for a local shell</code></pre>
+<p><code>sshtac/__main__.py</code> also supports <code>python -m sshtac</code>. Configuration lives in <code>sshtac/config.example.toml</code>; key storage is handled by <code>sshtac/apikey.py</code>. Requirements per the README: Linux or macOS, Python 3.11+, tmux 3.2+, and an Anthropic API key.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>On-call during an incident: SSH to the affected host, press F7 to send the last stretch of output to the assistant, read its explanation, then F8 to run the proposed command. If the command is destructive, type <code>yes</code>; F12 rejects, F3 edits in <code>$EDITOR</code>. <code>/sent</code> shows exactly what was sent to the model, and <code>sshtac/auditreport.py</code> supports after-the-fact review of what ran.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis produced 25 findings (4 high, 21 medium, 0 low) across 6 kinds:</p>
+<ul><li><strong>High</strong> - deep nesting x13 in <code>sshtac/policy.py</code>, <code>sshtac/launcher.py</code>, <code>sshtac/cli.py</code>; max indentation depth 9 - flatten with early returns and extract inner blocks.</li><li><strong>Medium</strong> - oversized files x2: <code>sshtac/policy.py</code> and <code>sshtac/core.py</code> (1,171 code lines) - split by responsibility.</li><li><strong>Medium</strong> - high branching density x4 in <code>sshtac/policy.py</code>, <code>sshtac/auditreport.py</code>, <code>sshtac/placeholders.py</code> (470 branch points over 1,171 lines) - decompose decision-heavy logic.</li><li><strong>Medium</strong> - broad exception handling in <code>sshtac/config.py</code> - catch specific exceptions, re-raise or log the rest.</li><li><strong>Medium</strong> - file opened without a context manager x4 in <code>sshtac/audit.py</code>, <code>sshtac/cli.py</code>, <code>sshtac/apikey.py</code> - use <code>with open(...)</code>.</li><li><strong>Medium</strong> - hub module <code>sshtac/__init__.py</code> with 15 dependents - keep it stable and small.</li></ul>
+<p>Repository hygiene checks: tests present (20 test files), GitHub Actions CI present, licence present, no committed secrets, no lockfile.</p>
+<ul><li><strong>High</strong> - no lockfile beside <code>pyproject.toml</code> - commit the generated lockfile.</li><li><strong>Medium</strong> - no Dependabot or Renovate configured - add <code>.github/dependabot.yml</code> covering the ecosystem plus <code>github-actions</code>.</li><li><strong>Medium</strong> - no dependency vulnerability scan in CI - add <code>dependency-review-action</code> on pull requests or <code>osv-scanner</code> on push and a schedule.</li><li><strong>Medium</strong> - <code>.github/workflows/test.yml</code> checkout keeps its token - set <code>persist-credentials: false</code>.</li><li><strong>Low</strong> - workflow jobs declare no <code>timeout-minutes</code> - add a realistic bound.</li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The approval architecture is sound: local policy independent of the model, explicit typed confirmation for destructive commands, and audit trails, with a clean import graph and no cycles. The main cost is maintainability in <code>sshtac/policy.py</code> and <code>sshtac/core.py</code>, where nesting, size, and branching concentrate, plus an unlocked dependency manifest. Suitable for incident-response use on hosts you control, after the CI and policy refactors land.</p>
             </div>
 
             

@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 6, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,32 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>The design vocabulary for your coding agent. Steer with polish and bolder, review with critique and audit, catch AI slop before it ships.</p><p>This various technologies project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Coding agents default to the same generic output: purple-to-blue gradients, cards nested in cards, pill buttons. Impeccable gives agents a named design vocabulary (<code>bolder</code>, <code>quieter</code>, <code>distill</code>, <code>typeset</code>) plus a deterministic reviewer — 62 static rules that flag slop, with no LLM or API key required for the audit path.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The repo is two products. A Rust engine under <code>crates/</code> does the work: <code>crates/cli</code> is the command surface, <code>crates/agents</code> executes agent commands, <code>crates/browser</code> drives Chrome over CDP (<code>crates/browser/src/cdp.rs</code>), and <code>crates/account</code> handles OAuth, token storage, and critique payloads (<code>crates/account/src/oauth.rs</code>, <code>store.rs</code>, <code>critiques.rs</code>). <code>crates/browser/src/html_snapshot.rs</code> freezes rendered HTML into hashed manifests so a review is reproducible.</p>
+<p>Around it sits a portable skill bundle copied into roughly twenty agent-specific directories (<code>.claude/</code>, <code>.cursor/</code>, <code>.gemini/</code>, <code>.opencode/</code>, <code>plugin/</code>, <code>cursor-plugin/</code>, <code>skill/</code>), each carrying the same <code>SKILL.md</code>, <code>reference/*.md</code> playbooks, and <code>scripts/impeccable</code> launcher. The JavaScript layer (<code>cli/bin/cli.js</code>, <code>extension/</code>, <code>scripts/</code>) is packaging and browser-extension glue.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>crates/cli/src/main.rs:14</code>, reaching 53 functions. Its shortest traced path to an external effect is <code>main -&gt; freeze -&gt; read_input</code> — three hops to a filesystem read via <code>File::open</code>. <code>run</code> in <code>crates/agents/src/cli.rs:4</code> reaches 211 functions and is called from 62 places; its shortest path is <code>run -&gt; lock</code>, two hops to <code>OpenOptions::new().read(true).write(true)</code>.</p>
+<p>Effect ownership is split cleanly: <code>crates/account/src/oauth.rs</code> owns network calls and command execution during sign-in; <code>crates/account/src/store.rs</code> owns credential backend selection (<code>chosen_backend</code>, <code>windows_file_backend_allowed</code>); <code>crates/browser/src/cdp.rs</code> owns browser process launch (<code>launch</code>, <code>reserve_profile</code>); <code>crates/cli/src/designer.rs</code> owns worktree and version reads. Repo-wide, 107 functions touch files, 19 spawn external commands, 8 make outbound network calls, 2 call a model, 4 perform crypto or secret generation, and 2 touch a database.</p>
+<p>The widest blast radius sits in the JavaScript tooling: <code>scripts/lib/utils</code> has 15 dependents and <code>tests/lib/engine-bin</code> has 13, making both high-churn hubs. <code>extension/account/worker</code> (1 dependent, 10 dependencies, instability 0.91) and <code>extension/walks/link</code> (2/8, instability 0.8) are the most volatile modules; <code>extension/walks/guard</code> (10 dependents, 0 dependencies) is a wide fan-in leaf. The import graph shows 524 modules, 358 edges, and zero cycles.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="bash"><code>npx impeccable install</code></pre>
+<p>Then reload the agent and run <code>/impeccable init</code> (<code>$impeccable init</code> on Codex). Build from source with <code>cargo build --release</code> against the <code>Cargo.toml</code> workspace; the binary entry is <code>crates/cli/src/main.rs</code>. Configuration lives in <code>.cargo/config.toml</code>, <code>.claude-plugin/plugin.json</code>, and <code>.agents/hooks.json</code>; <code>init</code> writes <code>PRODUCT.md</code> and <code>document</code> writes <code>DESIGN.md</code>. No environment variable names or API keys are evidenced in the analyzed structure.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<pre data-lang="bash"><code>/impeccable init
+/impeccable critique the pricing cards
+/impeccable bolder the pricing cards
+/impeccable audit</code></pre>
+<p><code>init</code> captures product context once; <code>critique</code> ranks usability findings; <code>audit</code> returns P0–P3 accessibility, performance, theming, and responsive findings. Narrow targets produce better results than whole-page passes.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis produced 581 findings (127 high, 450 medium, 4 low) across four kinds:</p>
+<ul><li>High - oversized files (x6) - <code>scripts/lib/utils.js</code> (655 code lines), <code>tests/live-e2e/agent.mjs</code>, <code>extension/walks/driver.js</code> - split by responsibility.</li><li>Med - high branching density (x17) - <code>extension/walks/guard.js</code>, <code>extension/walks/view.js</code>, <code>scripts/fetch-engine.mjs</code> (172 branch points over 259 lines).</li><li>High - deep nesting (x35) - <code>scripts/github/sheriff.mjs</code>, <code>tests/skill-behavior/fixtures.mjs</code>, <code>crates/account/src/design.rs</code> (max depth 8).</li><li>Med - hub modules (x2) - <code>scripts/lib/utils.js</code>, <code>tests/lib/engine-bin.mjs</code> (15 dependents).</li></ul>
+<p>Hygiene is sound: GitHub Actions CI, licence, lockfile, and no committed secrets. Two structural risks remain — duplicated skill trees across ~20 agent directories invite drift, and there is no Dockerfile for reproducible container builds.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>A credible Rust engine with a clean import graph and unusually broad test coverage, paired with a multi-agent skill distribution that is duplicated by design and will need a synchronisation mechanism. Best suited to teams already running coding agents on existing interfaces; the JavaScript tooling hubs are where change risk concentrates.</p>
             </div>
 
             

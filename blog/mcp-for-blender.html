@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 8, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,32 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Community plugin to control Blender 3D with any LLM of your choice. Not affiliated with the official Blender Foundation.</p><p>This various technologies project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Controlling Blender from an LLM requires bridging two separate processes: the Blender host and the AI client. Without a bridge, an agent cannot read scene state, create objects, or modify materials through a standardized protocol. This repo exposes Blender&#39;s <code>bpy</code> API through the Model Context Protocol so any MCP-compatible LLM client can drive it.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>It is a Python package that installs a Blender addon and an MCP server. The addon lives in <code>addon.py</code> and its bundled copy in <code>src/blender_mcp/bundled/addon.py</code>; both define the auto-start helpers <code>_blendermcp_bind_address</code>, <code>_blendermcp_ensure_server_running</code>, and <code>_blendermcp_load_post</code>. The server entry point is <code>src/blender_mcp/server.py</code>, which defines <code>parse_connection_args</code>, <code>resolve_connection</code>, <code>connect</code>, <code>disconnect</code>, and <code>receive_full_response</code>. Setup is orchestrated by <code>src/blender_mcp/setup_cli.py</code>, which detects MCP client config directories such as Claude Desktop, Codex, and VS Code.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>main.py:3</code>, which reaches 20 functions and is called from one place. From there, control routes through <code>BlenderMCPServer</code>, the most-called symbol in the repository, invoked from 100 distinct locations. Other high-blast-radius functions include <code>_load_addon</code> (74 call sites), <code>_install_requests</code> (67), and <code>_ready</code> (50). Traced paths show <code>main</code> touching the filesystem via <code>config.mkdir</code>, and <code>execute</code> in <code>addon.py:7570</code> reaching the network through <code>premium_request</code> and <code>requests.request</code>. A second traced path runs <code>collection_resource</code> in <code>src/blender_mcp/server.py:2576</code> through <code>_scene_item_resource</code> and <code>_scene_items</code> to <code>send_command</code>, ending at <code>Path(params[&quot;filepath&quot;]).write_bytes</code>. The import graph contains 9 modules in circular dependencies, including <code>server.py</code>, <code>telemetry.py</code>, and <code>addon_manager.py</code>; <code>server.py</code> alone has 4 incoming and 9 outgoing module edges with instability 0.69, meaning changes here ripple widely.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>The project declares dependencies in <code>pyproject.toml</code> and provides a <code>Dockerfile</code> for container builds. The README documents the install commands verbatim:</p>
+<pre data-lang="bash"><code># macOS / Linux
+curl -LsSf https://www.mcp-for-blender.com/install.sh | sh
+
+# Windows PowerShell
+irm https://www.mcp-for-blender.com/install.ps1 | iex</code></pre>
+<p>Alternatively, with <code>uv</code> installed:</p>
+<pre data-lang="powershell"><code>uvx mcp-for-blender setup</code></pre>
+<p>The setup command discovers local MCP clients, installs the Blender addon, and writes a <code>.bak</code> of each config file it modifies. After setup, quit and reopen the AI app, open Blender, and issue a modeling command. No environment variables or API keys are listed in the repository structure.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>An AI agent generates a 3D scene by calling MCP tools exposed by <code>src/blender_mcp/server.py</code>. The server routes the request to Blender&#39;s embedded Python interpreter, where <code>addon.py</code> executes <code>bpy</code> operators to create meshes, assign materials, or import Poly Haven assets. Telemetry and trajectory recording in <code>src/blender_mcp/telemetry.py</code> and <code>src/blender_mcp/trajectory.py</code> log the session for replay or debugging.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 59 findings across 59 code files: 30 high and 29 medium. Key issues include:</p>
+<ul><li>High (cognitive load): deep nesting in <code>src/blender_mcp/server.py</code>, <code>src/blender_mcp/setup_cli.py</code>, and <code>src/blender_mcp/trajectory.py</code>, with max indentation depth 9.</li><li>High (cognitive load): oversized files, including <code>src/blender_mcp/server.py</code> at 2261 code lines.</li><li>High (soundness): import cycle members in <code>src/blender_mcp/server.py</code>, <code>src/blender_mcp/telemetry.py</code>, and <code>src/blender_mcp/addon_manager.py</code>.</li><li>High (clarity): 7223 repeated 6-line blocks across 16 files, including <code>addon.py</code> and <code>src/blender_mcp/bundled/addon.py</code>.</li><li>Medium (resilience): broad exception handling in <code>src/blender_mcp/server.py</code>, <code>src/blender_mcp/telemetry.py</code>, and <code>src/blender_mcp/trajectory.py</code>.</li><li>Medium (resource safety): <code>open(...)</code> without a context manager in <code>src/blender_mcp/safe_mode.py</code> and <code>tests/test_safe_mode.py</code>.</li><li>Medium (cognitive load): high branching density in <code>src/blender_mcp/premium_hint.py</code>, <code>src/blender_mcp/setup_cli.py</code>, and <code>src/blender_mcp/update_cli.py</code>.</li></ul>
+<p>SDLC observations from structure: no CI/CD pipeline or <code>.github/</code> directory is present, and <code>pyproject.toml</code> declares <code>mcp &gt;=1.26.0,&lt;2</code> without a lockfile, so builds are not reproducible. The dependency is one major version behind the current <code>mcp</code> 2.0.0 release. Tests are present (38 files) and a <code>Dockerfile</code> exists.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The project solves a concrete integration problem and has real usage paths, but the codebase is difficult to maintain: a 2261-line server file, circular imports, duplicated logic across the root and bundled addon, and no CI gate. Use it if you need MCP-to-Blender connectivity today, but expect to refactor the server and break import cycles before extending it safely.</p>
             </div>
 
             

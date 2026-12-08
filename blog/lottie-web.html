@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 5, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">JavaScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,39 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Render After Effects animations natively on Web, Android and iOS, and React Native. http://airbnb.io/lottie/</p><p>This various technologies project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Designers export After Effects animations as JSON via Bodymovin, but browsers cannot render that format directly. Engineers must either rebuild motion graphics by hand or ship heavy video files. Lottie-web parses the exported JSON and renders it natively in the browser.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The library lives under <code>player/js/</code>. It loads animation JSON through <code>player/js/utils/DataManager.js</code>, applies properties via <code>player/js/utils/PropertyFactory.js</code>, and renders frames through renderer modules such as <code>player/js/renderers/SVGRenderer.js</code> and <code>player/js/renderers/CanvasRenderer.js</code>. Public setup is exposed in <code>player/js/modules/main.js</code>, which exports functions like <code>setQuality</code>, <code>installPlugin</code>, and <code>checkReady</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts in <code>player/js/modules/main.js</code>. Entry points include <code>checkReady</code> (line 123, reaches 9 functions), <code>setQuality</code> (line 47), <code>installPlugin</code> (line 75), <code>setLocation</code> (line 20), <code>setPrefix</code> (line 36), and <code>setSubframeRendering</code> (line 32). None are called internally by other repo code; they are the public API surface.</p>
+<p>Control flows through high-fan-in utilities. <code>getProp</code> is called from 41 places, <code>createNS</code> from 38, and <code>createSizedArray</code> from 23. <code>player/js/utils/helpers/svg_elements.js</code> defines <code>createNS</code> and is imported by 14 files. <code>player/js/utils/PropertyFactory.js</code> defines <code>getValueAtCurrentTime</code> and is imported by 16 files. <code>player/js/utils/functionExtensions.js</code> is imported by 55 modules, making it the highest-blast-radius file in the graph. <code>player/js/modules/full</code> imports 29 modules and has instability 1.</p>
+<p>The static analysis found three circular import members: <code>player/js/elements/svgElements/SVGCompElement.js</code>, <code>player/js/elements/svgElements/SVGTextElement.js</code>, and <code>player/js/renderers/SVGRendererBase.js</code>. Changing any requires coordinating across the cycle. <code>player/js/elements/svgElements/SVGShapeElement.js</code> imports 25 modules and is imported by 6, so it sits at a dense integration point.</p>
+<p>File system access is limited to <code>player/js/utils/DataManager.js</code> (5 functions read or write files). One function performs a cryptographic or secret-generating operation, though the analysis does not name it.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Install from npm:</p>
+<pre data-lang="bash"><code>npm install lottie-web</code></pre>
+<p>The repo has no lockfile, so dependency resolution is not reproducible from checkout alone. Build tooling uses Rollup and Babel under <code>tasks/build.js</code> and <code>tasks/build_worker.js</code>, configured by <code>.eslintrc.json</code> and <code>package.json</code>. Demo entry points exist under <code>demo/</code>, such as <code>demo/bodymovin/index.html</code>. No environment variables or secret config files are present in the structure.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A product team exports an After Effects composition as JSON with Bodymovin, places it in the web project, and loads it:</p>
+<pre data-lang="javascript"><code>import lottie from &#39;lottie-web&#39;;
+
+const animation = lottie.loadAnimation({
+  container: document.getElementById(&#39;anim&#39;),
+  renderer: &#39;svg&#39;,
+  loop: true,
+  autoplay: true,
+  path: &#39;/assets/animation.json&#39;
+});</code></pre>
+<p>This avoids hand-coding CSS or Canvas animations for designer-authored motion.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 39 measured findings across 8 kinds, not opinions:</p>
+<ul><li>High (clarity): Hub module risk in <code>player/js/utils/functionExtensions.js</code> (55 dependents), <code>player/js/utils/common.js</code> (38), and <code>player/js/utils/helpers/arrays.js</code> (32).</li><li>High (soundness): Import cycle members in <code>player/js/elements/svgElements/SVGCompElement.js</code>, <code>player/js/elements/svgElements/SVGTextElement.js</code>, and <code>player/js/renderers/SVGRendererBase.js</code>.</li><li>Medium (resilience): Empty catch blocks in <code>player/js/utils/DataManager.js</code>, <code>player/js/3rd_party/seedrandom.js</code>, and <code>player/js/asset_loader.js</code>.</li><li>Medium (cognitive load): Deep nesting (max depth 6) in <code>player/js/utils/DataManager.js</code>, <code>tasks/build.js</code>, and <code>tasks/build_worker.js</code>.</li><li>Medium (cognitive load): Oversized files including <code>player/js/utils/expressions/ExpressionManager.js</code>, <code>player/js/utils/DataManager.js</code>, and <code>player/js/animation/AnimationItem.js</code>.</li><li>Medium (cognitive load): High branching density (25 branches over 57 lines) in <code>player/js/renderers/CanvasRenderer.js</code>, <code>player/js/renderers/SVGRenderer.js</code>, and <code>player/js/elements/svgElements/effects/SVGProLevelsFilter.js</code>.</li><li>Low (clarity): 3 TODO/FIXME markers in <code>player/js/mask.js</code>.</li></ul>
+<p>SDLC observations from structure: CI is present via GitHub Actions (<code>.github/workflows/testAnimations.yml</code>), tests exist (18 files), and a license is present. No lockfile is committed, so builds are not reproducible. No Dockerfile exists.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Lottie-web renders After Effects JSON with a clear split between parsing, property evaluation, and output rendering. Its utility hubs and circular imports make refactoring risky, and the missing lockfile undermines dependency reproducibility. Use it for shipping designer-exported motion, but pin dependencies and treat <code>player/js/utils/functionExtensions.js</code> as a high-risk change surface.</p>
             </div>
 
             

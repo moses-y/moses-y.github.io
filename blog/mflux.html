@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,34 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>mflux is a Python project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Python or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Running generative image models locally on Apple Silicon usually means running PyTorch or depending on Hugging Face Diffusers. mflux ports these models line-by-line into native MLX so Mac users can run inference without leaving the MLX ecosystem.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The repository contains MLX implementations of diffusion models including Z-Image, FIBO, Flux, and Qwen variants. Model code lives under <code>src/mflux/models/</code>, with shared components in <code>src/mflux/models/common/</code>. The CLI is built in <code>src/mflux/cli/parser/parsers.py</code>, which exposes model, LoRA, output, and general arguments. Callbacks for canny, depth, and memory saving are registered in <code>src/mflux/callbacks/callback_manager.py</code> and orchestrated by <code>src/mflux/callbacks/callback_registry.py</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>src/mflux/cli/completions/install.py:104</code>, which reaches 412 functions and calls <code>parse_args</code> 29 times. A traced path runs <code>main -&gt; parse_args</code>, opening config files through <code>namespace.config_from_metadata.open</code>. For depth model initialization, <code>init</code> in <code>src/mflux/models/depth_pro/depth_pro_initializer.py:9</code> reaches 118 functions and touches the filesystem through <code>PIL.Image.open</code> via <code>apply_and_quantize -&gt; resolve</code>.</p>
+<p>Control funnels through <code>resolve</code> (called from 72 places), <code>parse_args</code> (57 places), and <code>CommandLineParser</code> (27 places). Weight mapping is the densest internal dependency: <code>get_vae_mapping</code> calls <code>WeightTarget</code> 468 times, and <code>get_transformer_mapping</code> calls it 314 times. Changing <code>WeightTarget</code> or <code>resolve</code> has the widest blast radius. No circular dependencies exist among the 627 analyzed modules.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Install with uv as documented in the README:</p>
+<pre data-lang="sh"><code>uv tool install --upgrade mflux</code></pre>
+<p>Then run a model directly from the CLI:</p>
+<pre data-lang="sh"><code>mflux-generate-z-image-turbo \
+  --prompt &quot;A puffin standing on a cliff&quot; \
+  --width 1280 \
+  --height 500 \
+  --seed 42 \
+  --steps 9 \
+  -q 8</code></pre>
+<p>For Python API usage, instantiate a model class such as <code>ZImageTurbo</code> and call <code>generate_image</code>. Installation is via <code>pyproject.toml</code> with pip or uv; no Dockerfile is present. There is no lockfile, so builds are not pinned to exact dependency versions.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A Mac user wants to run image generation offline without converting PyTorch checkpoints. They install mflux via uv, call the CLI or import <code>mflux.models.z_image.ZImageTurbo</code> in a script, and generate images with quantized weights (<code>-q 8</code>) to fit within unified memory constraints.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 60 findings across 627 modules. High severity: 1082 repeated 6-line blocks across 186 files (duplicated code), and deep nesting x30 with max indentation depth 8 in files like <code>src/mflux/models/common/resolution/path_resolution.py</code>. Medium severity: 8 files open handles without context managers (e.g., <code>src/mflux/cli/parser/parsers.py</code>), 2 broad exception handlers, 12 files with high branching density, and 7 oversized files up to 664 lines.</p>
+<p>SDLC hygiene gaps: no dependency lockfile, no Dependabot or Renovate configured, no dependency vulnerability scan in CI, <code>persist-credentials</code> not set to false in <code>.github/workflows/release.yml</code>, and no <code>timeout-minutes</code> on CI jobs. Three declared dependencies trail the current major version: <code>regex</code>, <code>opencv-python</code>, and <code>twine</code>.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>mflux is a practical, Apple Silicon-focused MLX port of popular diffusion models with a working CLI and Python API. The codebase is functional but shows maintainability stress from duplication, deep nesting, and unpinned dependencies. It suits individual developers and small teams running local generation, but needs refactoring and dependency governance before larger-scale adoption.</p>
             </div>
 
             

@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 1, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,30 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>openset llm is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Running a 27B LLM locally normally requires a GPU and 16–19 GB of memory. Teams on existing x86-64 hardware with 8 GB of RAM have no supported path for local inference without per-token API fees.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p><code>openset-llm</code> provides fast CPU-only LLM inference with an OpenAI-compatible server. Python code lives in <code>bench/</code> and <code>tests/</code>, with C/C++ inference kernels in <code>kernels/</code> and patches in <code>patches/</code>. Container builds use <code>Dockerfile</code> and <code>docker-compose.yml</code>; benchmarking and harness code sit under <code>bench/</code>, including <code>bench/analyze.py</code> and <code>bench/bench2.py</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>bench/bench2.py:139</code>, which reaches 31 functions and is called from 7 places. <code>run</code> in the same file reaches 4 functions and is called from 10 places; <code>serve</code> in <code>tests/test_cpu_paths.py:63</code> is called from 7 places. Traced paths show <code>main -&gt; post</code> makes a network call via <code>urllib.request.Request</code>, <code>start -&gt; start_server</code> runs <code>subprocess.run</code> and opens <code>urllib.request.urlopen</code>, and <code>serve</code> runs <code>subprocess.run</code>. The module graph reports 60 internal modules with 0 import edges and no cycles, so cross-module coupling is not statically mapped here.</p>
+<p><code>bench/bench2.py</code> owns <code>free_port</code>, <code>post</code>, <code>start</code>, <code>stop</code>, and <code>majfaults</code>, and performs network, subprocess, file, and cryptographic operations. <code>bench/analyze.py</code> defines <code>med</code>, <code>ci</code>, <code>fmt</code>, <code>rows</code>, and <code>box_of</code>. <code>install</code> is the highest-fan-in symbol, called from 31 places, followed by <code>assert_passes</code> (14) and <code>release</code> (13); changing <code>install</code> has the widest blast radius.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="sh"><code>git clone https://github.com/moses-y/openset-llm</code></pre>
+<p>The README documents <code>curl -fsSL https://raw.githubusercontent.com/opensetlabs/openset-llm/main/get.sh | bash</code> followed by <code>openset-llm</code>. A <code>Dockerfile</code> and <code>docker-compose.yml</code> are present for container builds, and <code>install.sh --prebuilt</code> supports prebuilt releases. No <code>pyproject.toml</code> or <code>setup.py</code> appears in the file list, so a pip-install path is not evidenced here. Required environment variables or config files are not documented in the provided structure.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>Deploy on an 8 vCPU / 8 GB machine to serve a 27B model locally. Start the server, then send chat completion requests to the OpenAI-compatible endpoint from internal tools, avoiding external API fees for search, extraction, or agent workloads.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 71 findings: 30 high, 41 medium, 0 low.</p>
+<p>High:</p>
+<ul><li>Deep nesting (max depth 9) in <code>kernels/kvq.h</code>, <code>kernels/ptq1-drop.h</code>, <code>bench/analyze.py</code>; flatten with guard clauses.</li><li>69 repeated 6-line blocks across 40 files, including <code>bench/ctxrun.py</code> and <code>bench/test_quick_failures.py</code>; extract shared helpers.</li></ul>
+<p>Medium:</p>
+<ul><li><code>open(...)</code> without <code>with</code> in <code>bench/analyze.py</code>, <code>bench/evaluate.py</code>, <code>bench/multi.py</code>.</li><li>Broad <code>except</code> blocks in <code>bench/analyze.py</code>, <code>bench/bench2.py</code>, <code>bench/ctxrun.py</code>.</li></ul>
+<p>SDLC observations from structure:</p>
+<ul><li>High - CI workflows do not invoke the test suite - <code>.github/workflows</code></li><li>Med - <code>GITHUB_TOKEN</code> permissions undeclared - <code>.github/workflows/ci.yml</code></li><li>Med - base image <code>ubuntu:24.04</code> not pinned by digest - <code>Dockerfile</code></li><li>Med - <code>demo/race.mp4</code> (5.4 MB) stored in repository - <code>demo/</code></li><li>Med - <code>persist-credentials</code> not set to false - <code>.github/workflows/ci.yml</code></li><li>Med - no non-root <code>USER</code> directive - <code>Dockerfile</code></li><li>Low - no <code>timeout-minutes</code> on workflow jobs - <code>.github/workflows/ci.yml</code></li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The project delivers on its CPU-only inference claim with real kernels and an OpenAI-compatible surface, and it includes tests and CI configuration. However, CI never runs those tests, the Docker image runs as root on an unpinned base, and the Python bench tooling has deep nesting and heavy duplication. Use it for local inference on existing x86-64 hardware, but refactor <code>bench/</code> and fix CI before treating it as a production platform.</p>
             </div>
 
             

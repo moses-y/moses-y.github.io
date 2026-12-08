@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 5, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Shell</span>
                     <span class="post-type">original</span>
                 </div>
@@ -79,9 +79,36 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>skills hub is a Shell project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Shell or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Managing 63 agent-skill forks as separate repositories means the member set changes whenever a fork is created, renamed, or removed. Updating <code>.gitmodules</code> and the corresponding gitlink entries by hand is error-prone and quickly leaves the index inconsistent with the owner&#39;s actual fork list. <code>skills-hub</code> automates that bookkeeping so the collection tracks <code>moses-y</code>&#39;s GitHub account.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>This is a catalog-plus-automation repository, not a shared codebase: 63 git submodules, each pointing at a separate <code>moses-y</code> fork, sit at the repository root. The root contains only orchestration files — <code>scripts/sync-members.sh</code>, <code>include.txt</code>, <code>exclude.txt</code>, <code>.gitmodules</code>, <code>README.md</code>, and <code>.github/workflows/sync.yml</code> — so member internals stay independent and are not duplicated here.</p>
+<p>Membership is policy-driven. <code>include.txt</code> lists forks to add, <code>exclude.txt</code> lists ones to omit, and <code>scripts/sync-members.sh</code> is the only executable logic reconciling those lists with the submodule set. <code>README.md</code> carries a human-readable table mapping each folder to its upstream fork URL.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts outside the repository: the GitHub Actions workflow <code>.github/workflows/sync.yml</code> runs <code>scripts/sync-members.sh</code> on a daily schedule, per the README. There is no library API, no exported function, and no service, so the script is the sole entry point.</p>
+<p>Static analysis resolved 0 internal modules, 0 import edges, and 0 modules in circular dependencies across the one Shell file, so the script&#39;s internal call chain has not been mapped; the measured data does not establish the wiring inside it. The file structure does establish effect ownership: <code>scripts/sync-members.sh</code> owns the filesystem and Git-state writes (<code>.gitmodules</code> entries and submodule gitlinks), <code>include.txt</code> and <code>exclude.txt</code> own the selection inputs, and <code>.github/workflows/sync.yml</code> owns the schedule and CI execution context.</p>
+<p>Blast radius concentrates in <code>scripts/sync-members.sh</code> — a bad run rewrites pointers for all 63 members at once. <code>.gitmodules</code> is the shared contract between that script and every consumer clone, so path changes there break <code>git submodule update --init &lt;folder&gt;</code> downstream.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone with all members initialized:</p>
+<pre data-lang="bash"><code>git clone --recurse-submodules https://github.com/moses-y/skills-hub</code></pre>
+<p>Initialize a single member in an existing checkout:</p>
+<pre data-lang="bash"><code>git submodule update --init &lt;folder&gt;</code></pre>
+<p>Local execution entry point:</p>
+<pre data-lang="bash"><code>bash scripts/sync-members.sh</code></pre>
+<p>The repository documents no flags, environment variables, or credentials for a local run, so treat that script&#39;s local contract as undocumented beyond its path; CI is the documented execution path. Configuration is by editing <code>include.txt</code> to add a fork or <code>exclude.txt</code> to remove one.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team wants the research, browser, and finance skill forks available to an agent runtime:</p>
+<pre data-lang="bash"><code>git clone --recurse-submodules https://github.com/moses-y/skills-hub
+git submodule update --init AI-research-SKILLs
+cd skills-hub/AI-research-SKILLs</code></pre>
+<p>The hub provides one consistent checkout path across 63 independent sources. It does not version the skills as a unit — each member&#39;s revision is pinned separately by its gitlink.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Measured analysis, static rather than opinion: 1 of 1 code files analyzed (Shell 1), with 0 internal modules, 0 import edges, and 0 modules in circular dependencies. No import-level risks surfaced because the repository holds one standalone Shell script.</p>
+<ul><li>Med - No test files detected; the sync script&#39;s include/exclude handling and submodule-rewrite logic are untested - repository-wide</li><li>Med - No LICENSE file; redistribution terms for the hub and its 63 member forks are unclear - root</li><li>Low - README states the include rule as forks &quot;without &#39;skil&#39; in its name&quot;, apparently a typo for &quot;skill&quot; - <code>README.md</code></li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The automation surface is small and legible — one script, two list files, one workflow — and member internals remain in their own repositories. The gaps are practical: no tests, no licence, and an undocumented local contract for the script. Use it as a maintained catalog of forks, not as a versioned distribution of skills.</p>
             </div>
 
             
