@@ -70,7 +70,7 @@ Keeper: **Lead-Generation** (C, 61.1). Mean grade across the 4 audited members i
 | **Lead-Generation** | AI & Data | Python | C 61.1 | 56 |
 | google-maps-scraper | Systems & Infra | Go | C 60.4 | 90 |
 | googlemaps-scraper | Knowledge & Content |  | C- 58.7 | 93 |
-| Google-Maps-Scrapper | AI & Data | Python | C- 52.4 | 6 |
+| Google-Maps-Scrapper | AI & Data | Python | C- 52.3 | 6 |
 
 ### c006 - 4 repositories
 
@@ -114,11 +114,11 @@ Keeper: **n8n** (B-, 70.1). Mean grade across the 3 audited members is 62.9. Eve
 
 Crosses a domain boundary: 1 AI & Data, 1 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **winpodx** (C, 62.2). Mean grade across the 3 audited members is 57.7. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **winpodx** (C, 62). Mean grade across the 3 audited members is 57.7. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **winpodx** | AI & Data | Python | C 62.2 | 502 |
+| **winpodx** | AI & Data | Python | C 62 | 502 |
 | winboat | Web & Interfaces | TypeScript | C- 57.8 | 121 |
 | winapps | Systems & Infra | Shell | C- 53.2 | 245 |
 
@@ -254,11 +254,11 @@ Keeper: **openskills** (B+, 82.7). Mean grade across the 6 audited members is 69
 
 All 3 in Web & Interfaces.
 
-Keeper: **continue** (C+, 67.7). Mean grade across the 3 audited members is 60.5. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **continue** (C+, 67.5). Mean grade across the 3 audited members is 60.4. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **continue** | Web & Interfaces | TypeScript | C+ 67.7 | 3058 |
+| **continue** | Web & Interfaces | TypeScript | C+ 67.5 | 3058 |
 | oh-my-openagent | Web & Interfaces | TypeScript | C 60.8 | 6746 |
 | opencode | Web & Interfaces | TypeScript | C- 53 | 2755 |
 
