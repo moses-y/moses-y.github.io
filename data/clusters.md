@@ -89,11 +89,11 @@ Keeper: **forgetful** (B-, 73.5). Mean grade across the 4 audited members is 66.
 
 Crosses a domain boundary: 2 Agent Skills & Plugins, 2 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **open-second-brain** (B+, 84). Mean grade across the 4 audited members is 77.4. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **open-second-brain** (A-, 85.5). Mean grade across the 4 audited members is 77.8. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **open-second-brain** | Web & Interfaces | TypeScript | B+ 84 | 2597 |
+| **open-second-brain** | Web & Interfaces | TypeScript | A- 85.5 | 2597 |
 | MegaMemory | Web & Interfaces | TypeScript | B 78.5 | 44 |
 | obsidian-mind | Agent Skills & Plugins | TypeScript | B 75.5 | 187 |
 | agentmemory | Agent Skills & Plugins | TypeScript | B- 71.5 | 208 |

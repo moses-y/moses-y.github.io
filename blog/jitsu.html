@@ -70,7 +70,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -89,9 +89,31 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Jitsu is an open-source Segment alternative. Fully-scriptable data ingestion engine for modern data teams. Set-up a real-time data pipeline in minutes, not days</p><p>This TypeScript project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Companies need to collect event data from websites, apps, and servers and deliver it to warehouses and SaaS tools without vendor lock-in or per-user billing. Jitsu is an open-source Segment alternative that is MIT-licensed and self-hostable; its cloud offering bills by event volume rather than monthly tracked users.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>Jitsu collects events via SDKs, an HTTP API, or a Segment proxy, then delivers them to destinations such as ClickHouse, BigQuery, Snowflake, Redshift, Postgres, S3, and GCS. It includes JavaScript functions for per-event filtering and transformation, connector syncs for pulling third-party data into warehouses, an identity graph, live event debugging, and an MCP server for AI agent operation.</p>
+<p>The repository is a portfolio of eight self-contained projects, not one codebase: <code>webapps</code> (678 files), <code>bulker</code> (614), <code>libs</code> (355), <code>services</code> (122), <code>types</code> (11), plus <code>dev-scripts</code>, <code>e2e</code>, and <code>helm</code>. Primary languages are TypeScript (824 files) and Go (452).</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts in Go entry points. <code>bulker/admin/main.go:9</code> defines <code>main</code> and reaches 404 functions. <code>bulker/bulkerapp/app/topic_manager.go:113</code> defines <code>Start</code> and reaches 420 functions, called from 11 places. <code>bulker/admin/config.go:55</code> defines <code>init</code> and reaches 399 functions.</p>
+<p>Traced paths show what a run actually touches outside itself: <code>main -&gt; Run</code> opens the filesystem via <code>os.Open</code> and spawns subprocesses via <code>exec.run</code>; <code>Run -&gt; Close</code> closes network via <code>gcs.client.Close</code> and removes files via <code>os.Remove</code>; <code>Init -&gt; Store</code> renames files via <code>os.Rename</code>.</p>
+<p>High-traffic files include <code>bulker/jitsubase/jsoniter/reflect.go</code> (called from 83 files), <code>bulker/jitsubase/appbase/service_base.go</code> (57 files), and <code>bulker/admin/deadletter_reprocessor.go</code> (47 files, with network and filesystem effects). The import graph has 583 internal modules, 1,628 edges, and 57 modules in circular dependencies, including <code>webapps/console/lib/context.tsx</code>, <code>webapps/console/lib/schema/index.ts</code>, and <code>webapps/console/lib/ui.tsx</code>. <code>webapps/console/lib/api</code> is imported by 79 modules with instability 0.13, making it a high-blast-radius hub.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone with:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/jitsu</code></pre>
+<p>TypeScript code uses npm; Go services use multiple <code>go.mod</code> files under <code>bulker/</code>. Dockerfiles exist at root (<code>all.Dockerfile</code>, <code>builder.Dockerfile</code>) and under <code>bulker/</code>, so container builds are supported. GitHub Actions provides CI.</p>
+<p>No single start command is documented in the provided structure. Entry points are Go <code>main</code> functions in <code>bulker/admin/main.go</code>, <code>bulker/bulkerapp/main.go</code>, and related files. Configuration expects <code>docker/.env</code> (committed, see health section) and <code>.env.example</code> at root. Specific environment variable names are not evidenced in the provided structure, so I will not invent them.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A product team instruments its website with the Jitsu SDK or HTTP API. Events flow to Jitsu, where JavaScript functions filter or enrich them, then land in ClickHouse or BigQuery within a minute. The same pipeline forwards events to downstream SaaS tools, and the identity graph stitches anonymous and logged-in events into user profiles.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 255 findings: 92 high, 160 medium, 3 low. Notable groups include 23 import cycle members (e.g., <code>webapps/console/lib/context.tsx</code>), 20 hub modules (e.g., <code>webapps/console/lib/api.ts</code> with 79 dependents), 6 oversized files (up to 683 lines), 6 deep-nesting instances (max depth 13), 4 empty catch blocks, and high branching density in <code>webapps/console/lib/server/serverEnv.ts</code> (55 branch points over 137 lines).</p>
+<p>The dedicated code health audit lists 10 findings:</p>
+<ul><li>Critical: Committed secrets in <code>.github/workflows/deploy-console-on-merge.yml</code> (<code>WORKFLOW_DISPATCH_APP_ID</code>, <code>WORKFLOW_DISPATCH_APP_PRIVATE_KEY</code>) allow contributor-controlled input to reach credential-bearing jobs.</li><li>High: Unpinned GitHub Actions (<code>dorny/paths-filter@v4</code>, <code>azure/setup-helm@v5</code>).</li><li>High: Committed <code>docker/.env</code> containing live credentials.</li><li>High: <code>continue-on-error</code> on a correctness step in <code>.github/workflows/lint.yml</code> (line 297).</li><li>Medium: No least-privilege <code>GITHUB_TOKEN</code> permissions in <code>.github/workflows/publish.yml</code>.</li><li>Medium: No Dependabot or Renovate across 36 manifests.</li><li>Medium: No dependency vulnerability scan in CI.</li><li>Medium: <code>persist-credentials</code> not set to false on checkout in <code>.github/workflows/lint.yml</code>.</li><li>Medium: No non-root <code>USER</code> in <code>bulker/bulkerlib/implementations/file_storage/testcontainers/Dockerfile.minio</code>.</li><li>Low: No <code>timeout-minutes</code> on jobs in <code>.github/workflows/deploy-console-on-merge.yml</code>.</li></ul>
+<p>SDLC observation: committed secrets (<code>docker/.env</code>) is confirmed by repository hygiene; tests (468 files) and CI (GitHub Actions) are present.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Jitsu is a genuinely useful open-source Segment alternative with real destination coverage and a self-hostable model. However, the codebase is a loose portfolio of eight projects with measurable maintainability debt—circular imports, hub modules, and deep nesting—and the committed <code>.env</code> plus unpinned CI actions are active security risks. Rotate credentials and harden CI before using this in production.</p>
             </div>
 
             

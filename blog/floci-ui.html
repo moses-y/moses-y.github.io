@@ -70,7 +70,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -89,9 +89,30 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Any Cloud. Locally. - The local cloud console for Floci, an AWS-Console-style UI for your local multi-cloud runtime.</p><p>This TypeScript project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Developers running local cloud emulators need a console to browse and manage AWS, Azure, GCP, and OCI resources without mock data. Floci UI is a web console and MCP server for the Floci local emulators, turning requests into real cloud-SDK calls against local runtimes and returning only what those runtimes provide.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>It pairs a React frontend in <code>packages/frontend</code> with a TypeScript API in <code>packages/api</code>. Cloud adapters for AWS, Azure, and GCP sit under <code>packages/api/src/adapter-*</code>. Shared contracts live in <code>packages/api/src/cloud-spi/types.ts</code> and <code>packages/api/src/cloud-spi/errors.ts</code>. Frontend API clients are in <code>packages/frontend/src/api/</code>, with AWS EC2 operations in <code>packages/frontend/src/api/aws/ec2.api.ts</code> and mutations in <code>packages/frontend/src/api/aws/ec2.mutations.ts</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>packages/api/src/app.ts</code> or <code>packages/api/src/index.ts</code>, with an MCP entry point at <code>packages/api/src/mcp/server.ts</code>. Requests route through <code>packages/api/src/service/CloudProxyService.ts</code> to provider adapters such as <code>packages/api/src/adapter-aws/AwsComputeAdapter.ts</code>. The most-called internal functions are <code>requestOptions</code> (20 call sites), <code>fetch</code> (17), and <code>requireAdapter</code> (17). Thirteen functions read or write a database, five make outbound network calls, and three perform cryptographic operations.</p>
+<p><code>packages/api/src/services/ec2.ts</code> is the busiest file, defining 71 functions and 28 classes/types, including <code>toTags</code>, <code>nameFromTags</code>, <code>toEc2Instance</code>, <code>toEc2Image</code>, and <code>toEc2IpPermission</code>. <code>packages/frontend/src/api/HttpClient.ts</code> is called from 4 files and defines <code>httpErrorMessage</code>, <code>apiErrorMessage</code>, and <code>apiErrorCode</code>.</p>
+<p>The import graph contains 147 modules and 207 edges, with 4 modules in circular dependencies. <code>packages/api/src/cloud-spi/types.ts</code> is imported by 30 modules and <code>packages/api/src/cloud-spi/errors.ts</code> by 27, making both high-blast-radius hubs; both also participate in cycles.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/floci-ui</code></pre>
+<p>Install with pnpm, then run via Docker:</p>
+<pre data-lang="bash"><code>docker compose up
+# or
+docker compose --profile multicloud up</code></pre>
+<p>Open <code>http://localhost:4500</code>. Environment configuration belongs in <code>.env</code>, modeled on <code>.env.example</code>. The README documents Podman socket redirection using <code>PODMAN_SOCK</code> and <code>FLOCI_CONTAINER_SOCKET</code>. No separate build command is documented beyond the Makefile and Dockerfiles at root and in <code>packages/api/</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team runs Floci emulators locally on ports 4566 (AWS), 4577 (Azure), 4588 (GCP), and 4599 (OCI). They open <code>http://localhost:4500</code> to list EC2 instances or S3 buckets through real SDK calls, or connect an AI agent through the MCP server at <code>packages/api/src/mcp/server.ts</code> to drive the same adapters programmatically.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 43 findings: 18 high, 25 medium, 0 low. High-severity items include 4 import cycle members (<code>packages/api/src/cloud-spi/types.ts</code>, <code>packages/api/src/cloud-spi/serviceCatalog.ts</code>, <code>packages/frontend/src/features/ec2/SgRuleTable.tsx</code>), 2 hub modules (<code>packages/api/src/cloud-spi/types.ts</code>, <code>packages/api/src/cloud-spi/errors.ts</code>), 26 deep-nesting sites with maximum indentation depth 7 (e.g. <code>packages/api/src/services/ec2.ts</code>), 5 oversized files (e.g. <code>packages/api/src/services/ec2.ts</code> at 1,049 lines), and duplicated 6-line blocks across 43 files. Medium findings include high branching density in 5 files.</p>
+<p>SDLC observations from repository structure: 4 high-severity workflow issues (unpinned GitHub Actions, privileged Docker socket mount, <code>continue-on-error</code> on a correctness step, direct force-pushes to the default branch), 3 medium issues (unpinned base images, persisted checkout credentials, missing non-root <code>USER</code>), and 1 low issue (missing job timeouts). Two dependencies are one major behind: <code>@types/node</code> and <code>typescript</code>.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Floci UI is a functional local-cloud console with real adapter coverage and tests, but the API layer has tight coupling, circular imports, and large files that increase change risk. The Docker and CI configuration needs security hardening before network-facing exposure. It is suitable for local development and internal tooling, not for unhardened production deployment.</p>
             </div>
 
             
