@@ -27,6 +27,7 @@
  *   node tests/test-globals.js
  */
 'use strict';
+const { NAV_LINKS } = require('../src/site/lib-site-chrome.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -330,6 +331,37 @@ for (const group of GROUPS) {
   const n = fs.existsSync(path.join('data', 'symbols'))
     ? fs.readdirSync(path.join('data', 'symbols')).filter(f => f.endsWith('.json')).length : 0;
   console.log(`  symbols: read per repository from ${n} files, no flat index`);
+}
+
+/*
+ * One navigation. Five navs had grown five different link lists (the home page
+ * lacked Pipeline, the built pages listed Skills and Experience, the sitemap
+ * lacked About), so every nav must now show NAV_LINKS, in order.
+ */
+{
+  const want = NAV_LINKS.map(l => l[0]).join(' | ');
+  const navOf = (file, open, close) => {
+    const s = fs.readFileSync(file, 'utf8'), i = s.indexOf(open);
+    if (i === -1) return null;
+    const block = s.slice(i, s.indexOf(close, i));
+    return [...block.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)</g)]
+      .filter(m => m[1] !== '/' && !/cal\.com/.test(m[1])).map(m => m[2].trim()).join(' | ');
+  };
+  const site = fs.readFileSync('assets/js/site/00-nav.js', 'utf8');
+  const prim = site.slice(site.indexOf('NAV_PRIMARY = ['), site.indexOf('];', site.indexOf('NAV_PRIMARY = [')));
+  const sources = [
+    ['site.js NAV_PRIMARY', [...prim.matchAll(/\['([^']+)', '/g)].map(m => m[1]).join(' | ')],
+    ['index.html', navOf('index.html', '<ul class="nav-links">', '</ul>')],
+    ['services.html', navOf('services.html', '<ul class="nav-links">', '</ul>')],
+    ['code-brain.html', navOf('code-brain.html', '<div class="cg-links">', '</div>')],
+    ['report.html', navOf('report.html', '<div class="cg-links">', '</div>')],
+    ['sitemap.html', navOf('sitemap.html', '<nav class="sm-nav">', '</nav>')],
+    ['blog/index.html', navOf('blog/index.html', '<nav class="blog-nav"', '</nav>')]
+  ];
+  for (const [name, got] of sources) {
+    if (got !== want) { fail++; console.log(`FAIL  ${name} nav is [${got}], expected [${want}]`); }
+  }
+  console.log(`  navigation: ${sources.length} navs checked against NAV_LINKS`);
 }
 
 console.log(fail ? `\n  ${fail} unreachable name(s)` : '\n  every name in the graph pages resolves');

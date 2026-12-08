@@ -24,7 +24,9 @@
         // insights pages had no menu at all behind a visible menu button, and every
         // fix drifted again on the next page. Defined once here and injected, so the
         // header cannot differ between pages.
+        // Must match NAV_LINKS in src/site/lib-site-chrome.js (tests/test-globals.js).
         const NAV_PRIMARY = [
+            ['Pipeline', '/#pipeline'],
             ['Projects', '/projects.html'],
             ['Code Graph', '/code-brain.html'],
             ['Services', '/services.html'],

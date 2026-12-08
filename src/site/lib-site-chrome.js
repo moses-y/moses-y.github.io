@@ -46,6 +46,21 @@ ${jsonld ? `    <script type="application/ld+json">\n${JSON.stringify(jsonld, nu
 ${ANALYTICS}</head>`;
 }
 
+/*
+ * The one list of top-level destinations. Every nav on the site shows exactly
+ * these, in this order: the built pages render it here, and tests/test-globals.js
+ * fails if site.js, the home page, the graph pages, the sitemap or the blog
+ * drift from it. Five navs had grown five different lists before this existed.
+ */
+const NAV_LINKS = [
+    ['Pipeline', '/#pipeline'],
+    ['Projects', '/projects.html'],
+    ['Code Graph', '/code-brain.html'],
+    ['Services', '/services.html'],
+    ['Case Studies', '/case-studies.html'],
+    ['About', '/#about']
+];
+
 const NAV = `    <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="gradient-bg"></div>
     <div class="grid-pattern"></div>
@@ -53,13 +68,7 @@ const NAV = `    <a href="#main-content" class="skip-link">Skip to main content<
         <div class="container nav-content">
             <a href="/" class="nav-logo">MY</a>
             <ul class="nav-links">
-                <li><a href="/#skills">Skills</a></li>
-                <li><a href="/#experience">Experience</a></li>
-                <li><a href="/services.html">Services</a></li>
-                <li><a href="/case-studies.html">Case Studies</a></li>
-                <li><a href="/projects.html">Projects</a></li>
-                <li><a href="/insights/">Insights</a></li>
-                <li><a href="/code-brain.html">Code Graph</a></li>
+${NAV_LINKS.map(([t, h]) => `                <li><a href="${h}">${t}</a></li>`).join('\n')}
             </ul>
             <a href="${CAL}" target="_blank" rel="noopener" class="nav-cta">Book a call</a>
         </div>
@@ -82,4 +91,4 @@ const ANALYTICS = `    <!-- Cloudflare Web Analytics: cookieless page counts, no
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "91ae715117454ba89c2389c159208498"}'></script>
 `;
 
-module.exports = { ANALYTICS, head, NAV, FOOTER, SITE, CAL, YEAR, esc };
+module.exports = { NAV_LINKS, ANALYTICS, head, NAV, FOOTER, SITE, CAL, YEAR, esc };
