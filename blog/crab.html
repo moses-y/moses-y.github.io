@@ -70,7 +70,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -89,9 +89,38 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Serverless Git for large files: store models, datasets, and assets in your own S3, GCS, Azure, or S3-compatible bucket.</p><p>This Rust project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Git stores large blobs inefficiently, making repositories with models, datasets, and media assets slow to clone and expensive to host. Crab keeps pointer files in Git while storing original content as deduplicated chunks in object storage you control—S3, GCS, Azure, or S3-compatible buckets—with no Crab data server to deploy.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>Crab is a portfolio of four self-contained projects rather than a single codebase: <code>packages</code> (2,485 files), <code>crates</code> (2,159 files), <code>crab</code> (1,069 files), and <code>vendor</code> (24 files). The Rust CLI lives in <code>crab/src/cmd/</code> with commands like <code>add.rs</code>, <code>hydrate.rs</code>, and <code>exp.rs</code>. It tracks large files via <code>crab track</code>, stages them with <code>crab add</code>, and pushes through <code>crab push</code> or <code>crab ship</code>. Content-defined chunking deduplicates data across versions, and <code>crab dehydrate</code> restores pointer files to recover local disk space.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>crab/build.rs:76</code>, which reaches 59 functions. A traced path runs <code>main -&gt; run</code>, touching the filesystem via <code>OpenOptions::new().write(true).create(true)</code> and spawning a subprocess via <code>command.output</code>. Another path, <code>run -&gt; run_show</code>, opens the filesystem through <code>Journal::open</code>. These are short hops from entry to side effect.</p>
+<p>The widest routing happens through <code>crab/src/cmd/exp.rs</code> (287 functions, called from 7 files) and <code>crab/src/cmd/hydrate.rs</code> (226 functions, called from 15 files). <code>crab/src/cache/hydrated_pointer.rs</code> is called from 43 files, making it a high-blast-radius module for cache logic. <code>crab/src/cmd/gc/closure.rs</code> is also called from 43 files but only calls into 2, so it is a leaf-heavy utility. The internal call graph shows <code>path</code> is invoked from 743 distinct call sites and <code>Err</code> from 623, meaning error handling and path construction are the most change-sensitive surfaces. The module graph has 248 internal modules, 24 import edges, and no cycles, so dependency risk is low but not zero.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Build the Rust CLI with Cargo:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/crab
+cd crab
+cargo build --manifest-path crab/Cargo.toml</code></pre>
+<p>Install via Homebrew or the checksum-verifying installer:</p>
+<pre data-lang="bash"><code>brew install crabbuild/tap/crab
+# or
+curl -fsSL https://crab.build/install.sh | bash</code></pre>
+<p>Configure a bucket and track files:</p>
+<pre data-lang="bash"><code>crab configure s3://my-bucket/my-project
+crab track &#39;*.safetensors&#39;
+crab ship . -m &quot;Initial commit&quot;</code></pre>
+<p>For separate Git steps, run <code>crab add .</code>, <code>git commit</code>, then <code>crab push</code>. The auth service runs from <code>crab/deploy/auth-service/src/app.py</code> and is containerized via <code>crab/deploy/auth-service/Dockerfile</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A machine learning team stores model checkpoints in an S3 bucket. Developers run <code>crab configure s3://team-bucket/models</code> once, then <code>crab track &#39;*.safetensors&#39;</code>. Normal Git commits store small pointer files; <code>crab push</code> uploads only changed chunks. When a colleague checks out the branch, files remain pointers until <code>crab hydrate</code> downloads the needed weights on demand.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 584 findings (209 high, 375 medium), dominated by deep nesting (max indentation depth 9) in <code>crab/src/cmd/add.rs</code>, <code>crab/src/cmd/dehydrate.rs</code>, and <code>crab/src/cmd/fsck_store.rs</code>. The fix is to flatten control flow with early returns and guard clauses.</p>
+<p>The health audit lists 9 findings:</p>
+<ul><li>Critical: <code>pyjwt@2.10.1</code> carries CVE-2025-45768; upgrade and commit the lockfile.</li><li>High: Pin GitHub Actions in <code>.github/workflows</code> to commit SHAs instead of tags.</li><li>High: Upgrade pinned dependencies with published advisories, including <code>tar@0.4</code> (CVE-2018-20990) and <code>cryptography@44.0.0</code> (GHSA-537c-gmf6-5ccf).</li><li>High: Remove <code>continue-on-error</code> from the correctness step at <code>.github/workflows/architecture.yml:152</code>.</li><li>Medium: Enable Dependabot or Renovate across 32 manifests.</li><li>Medium: Pin container base images by digest in <code>crab/deploy/auth-service/Dockerfile</code>.</li><li>Medium: Gate pull requests on a dependency vulnerability scan.</li><li>Medium: Set <code>persist-credentials: false</code> on checkout steps.</li><li>Low: Add <code>.editorconfig</code>, <code>.gitattributes</code>, and a formatter config.</li></ul>
+<p>Declared dependencies include 137 packages, with <code>cryptography</code>, <code>structlog</code>, <code>pytest</code>, and <code>pytest-asyncio</code> behind current major versions.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Crab is a solid, Rust-native Git LFS alternative for teams that want to keep large assets in their own object storage without running a metadata server. The code is well-tested and structured, but dependency hygiene is weak: critical and high-severity advisories are pinned in manifests, and CI workflows use mutable action tags. Address the dependency upgrades and workflow pinning before adopting it in a regulated environment.</p>
             </div>
 
             

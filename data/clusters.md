@@ -324,11 +324,11 @@ Keeper: **maplibre-gl-lidar** (B-, 73.2). Mean grade across the 2 audited member
 
 All 2 in Web & Interfaces.
 
-Keeper: **Manta** (B+, 81.6). Mean grade across the 2 audited members is 71.7. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **Manta** (B+, 81.5). Mean grade across the 2 audited members is 71.6. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **Manta** | Web & Interfaces | JSX | B+ 81.6 | 374 |
+| **Manta** | Web & Interfaces | JSX | B+ 81.5 | 374 |
 | invoice-builder | Web & Interfaces | TypeScript | C 61.7 | 509 |
 
 ### c019 - 2 repositories
@@ -401,11 +401,11 @@ Keeper: **pluely** (C-, 59.4). Mean grade across the 2 audited members is 49.3. 
 
 All 2 in Web & Interfaces.
 
-Keeper: **FileSync** (C+, 65.3). Mean grade across the 2 audited members is 61.5. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **FileSync** (C, 63.2). Mean grade across the 2 audited members is 60.4. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **FileSync** | Web & Interfaces | JavaScript | C+ 65.3 | 44 |
+| **FileSync** | Web & Interfaces | JavaScript | C 63.2 | 44 |
 | OpenDrop | Web & Interfaces | JavaScript | C- 57.6 | 12 |
 
 ### c028 - 2 repositories

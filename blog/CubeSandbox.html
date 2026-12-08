@@ -70,7 +70,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Go</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -89,9 +89,27 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>CubeSandbox is a Go project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Go or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>AI agents executing untrusted code require hardware-level isolation that starts in tens of milliseconds with minimal memory overhead. CubeSandbox targets this by running on RustVMM and KVM, advertising sub-60ms startup and under 5MB memory overhead per sandbox. It is E2B SDK compatible and supports both single-node and multi-node deployment.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>This is a portfolio of 21 self-contained projects, not a single monolith. Substantial components include Cubelet (920 files), CubeMaster (695 files), hypervisor (390 files), pkgs (228 files), and CubeOps (186 files). The codebase is primarily Go (2,124 files) and Rust (545 files), with protobuf-generated services under CubeMaster/api/services/ and Cubelet/api/services/. Entry points exist in both languages: CubeAPI/src/main.rs for the Rust API layer and CubeMaster/cmd/cubemaster/app/main.go for the Go control plane.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>Run</code> in CubeMaster/cmd/cubemaster/app/main.go:45, which reaches 405 functions and is called from 79 sites. The CLI entry is <code>init</code> in CubeMaster/cmd/cubemastercli/app/main.go:20, reaching 399 functions. Traced paths to side effects are short: <code>Handle</code> reaches filesystem writes through <code>EnsureImage</code> → <code>EnsurePmemFile</code> → <code>tryDownloadPmemFile</code> (io.Copy), and <code>main</code> in CubeAPI/benchmark/main.go:286 writes JSON via <code>exportJSON</code> (os.WriteFile).</p>
+<p>The most routed-through file is CubeMaster/api/services/cubebox/v1/cubebox.pb.go, defining 538 functions and 64 types and called from 28 other files. CubeMaster/pkg/base/config/config.go is called from 41 files, and CubeMaster/pkg/base/node/node.go from 55. Internal call graph shows <code>New</code> called from 189 places and <code>GetConfig</code> from 85, making these high-blast-radius symbols. The module graph reports 39 internal modules with zero import edges and no cycles, indicating isolated modules but limited measurable internal coupling.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone the repository:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/CubeSandbox</code></pre>
+<p>Build artifacts are defined by CubeAPI/Cargo.toml and CubeAPI/Dockerfile for the Rust API, and CubeMaster/go.mod for the Go control plane. deploy/ contains 404 files including Kubernetes, Terraform, and shell configurations, with GitLab CI present. No environment variables, required keys, or specific run commands are documented in the provided structure, so those details are missing from this evidence.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>An AI agent platform provisions a sandbox to execute generated code. The agent calls the E2B-compatible API, CubeMaster schedules the sandbox across nodes, and Cubelet or the hypervisor layer boots a KVM VM with under 5MB overhead. Templates can be shared across nodes via JuiceFS (v0.8 feature), and sandboxes can resume from snapshots on different nodes.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 358 findings (90 high, 260 medium, 8 low). Key issues:</p>
+<ul><li>HIGH - Deep nesting x57; max indentation depth 10 in CubeAPI/src/logging/file.rs, CubeAPI/src/main.rs, and CubeMaster/cmd/cubemastercli/commands/cubebox/benchrun.go. Flatten with early returns.</li><li>HIGH - Duplicated code blocks; 6,938 repeated 6-line blocks across 401 files, including CubeAPI/examples/cmd.py and CubeAPI/examples/create.py. Extract shared helpers.</li><li>HIGH - Oversized file x2; CubeMaster/api/services/cubebox/v1/cubebox.pb.go and template.go at 3,935 lines. Split by responsibility.</li><li>HIGH - Missing lockfile for sdk/python/pyproject.toml. Unlocked transitive dependencies can introduce unpatched code.</li><li>MEDIUM - No Dependabot or Renovate configured across 71 manifests.</li><li>MEDIUM - CubeAPI/Dockerfile uses mutable base images (rust:1.85-alpine, alpine:3.21) instead of digest-pinned images.</li></ul>
+<p>Tests, CI, license, and lockfiles are present where expected for the main Go and Rust modules.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>CubeSandbox is a viable option for teams needing hardware-isolated, E2B-compatible agent sandboxes with fast startup. The split across 21 projects and heavy reliance on generated protobuf code makes the codebase hard to hold in one head, and duplicated logic plus deep nesting will slow contributions. Pin base images and commit lockfiles before relying on it for regulated workloads.</p>
             </div>
 
             

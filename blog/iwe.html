@@ -70,7 +70,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -89,9 +89,36 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>iwe is a Rust project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Rust or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Markdown notes accumulate without structure. Teams need database-style queries—such as &quot;all drafts under this subtree&quot; or &quot;every accepted decision in Q1&quot;—without moving notes into an actual database. IWE treats a local folder of Markdown files as a queryable knowledge graph.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>IWE turns Markdown files into a graph built from inclusion links (line-level nesting) and cross-references (inline links). A note can have multiple parents, and retrieval can include context from ancestors. It exposes this through a CLI in <code>crates/iwe/src/main.rs</code>, an editor LSP server in <code>crates/iwes/</code>, and an MCP server for AI agents in <code>crates/iwec/</code>. The core graph model lives in <code>crates/liwe/src/graph.rs</code> and <code>crates/liwe/src/model/</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>crates/iwe/src/main.rs:442</code>, which reaches 231 functions and writes to the filesystem via <code>OpenOptions::new().create(true)</code>. CLI subcommands—<code>find_command</code> (line 561), <code>export_command</code> (line 959), <code>delete_command</code> (line 1027), and <code>extract_command</code> (line 1170)—each reach 113–118 functions.</p>
+<p>The most central internal symbols are <code>path</code> (called from 187 places), <code>uri</code> (95), and <code>write</code> (78). <code>run_iwe</code> and <code>setup_workspace</code> are each called from 59 places. Graph construction routes through <code>crates/liwe/src/graph/builder.rs</code> (41 functions, called from 22 files) and <code>crates/liwe/src/graph/arena.rs</code> (10 functions, called from 18 files). The widest blast radius is <code>crates/iwe/src/main.rs</code> (27 functions, calls into 19, reads/writes files) and <code>crates/liwe/src/model.rs</code> (called from 37 other files). No internal circular dependencies were detected.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/iwe
+cargo build --release</code></pre>
+<p>Install from crates.io as documented:</p>
+<pre data-lang="bash"><code>cargo install iwe iwes iwec</code></pre>
+<p>Then initialize in a Markdown folder:</p>
+<pre data-lang="bash"><code>iwe init
+iwe find
+iwe tree</code></pre>
+<p>Configuration lives under <code>crates/iwe/src/model/config.rs</code>, with workspace schemas in <code>crates/iwe/src/init/schemas/</code>. No environment variables or setup commands beyond the CLI are evidenced in the repository.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team keeps project notes in Markdown. After <code>iwe init</code>, an agent runs <code>iwe retrieve -k feature-renaming</code> to pull a note plus its parent context. In an editor, the LSP server—<code>collect</code> at <code>crates/iwes/src/router/server.rs:620</code>—provides code actions and completion over the same graph. The CLI export in <code>crates/iwe/src/export/</code> can render the graph to Graphviz DOT for visualization.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 38 findings: 9 high, 29 medium.</p>
+<p>High:</p>
+<ul><li>Deep nesting (31 instances), max indentation depth 8 in <code>crates/iwe/src/export/graph_data.rs</code>, <code>crates/iwe/src/retrieve.rs</code>, and <code>crates/iwes/src/router/server/actions/attach.rs</code>.</li><li>Duplicated code blocks: 190 repeated 6-line blocks across 46 files, including <code>crates/iwe/src/export/dot_details_exporter.rs</code> and <code>crates/iwe/src/retrieve/output.rs</code>.</li><li>Oversized files (6 instances), e.g., <code>crates/iwe/tests/retrieve_test.rs</code> at 1359 lines.</li></ul>
+<p>SDLC observations from file structure:</p>
+<ul><li>High - GitHub Actions not pinned to commit SHA - <code>.github/workflows</code></li><li>High - Automated push to default branch without PR - <code>.github/workflows/release.yaml</code></li><li>Medium - No least-privilege <code>GITHUB_TOKEN</code> permissions - <code>.github/workflows/rust.yml</code></li><li>Medium - No dependency vulnerability scan in CI - <code>.github/workflows</code></li><li>Medium - <code>checkout</code> lacks <code>persist-credentials: false</code> - <code>.github/workflows/rust.yml</code></li><li>Low - No <code>timeout-minutes</code> on workflow jobs - <code>.github/workflows/release-plz.yaml</code></li></ul>
+<p>Tests and CI are present; license and lockfile are present; no committed secrets were found.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>IWE is a solid, dependency-free Rust tool for local Markdown knowledge graphs with working CLI, LSP, and MCP surfaces. The codebase has real maintainability debt—deep nesting, duplication, and large files—that will slow contributions. CI security hygiene needs fixing before production use. It fits teams that want graph queries on notes without operational overhead.</p>
             </div>
 
             
