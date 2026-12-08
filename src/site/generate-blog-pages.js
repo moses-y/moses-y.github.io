@@ -1,4 +1,17 @@
 const { ANALYTICS, NAV_LINKS } = require('./lib-site-chrome.js');
+
+// The same bar as the Code Graph and audit pages (assets/css/bar/), so an
+// article does not feel like a different site. glass-mode.js adds the opacity
+// switch, the theme button and the full menu to it.
+const SITE_BAR = `    <nav class="cg-nav" aria-label="Site">
+        <div class="cg-left">
+            <a href="/" class="nav-logo">MY</a>
+            <div class="cg-links">
+${NAV_LINKS.map(([t, h]) => `                <a href="${h}">${t}</a>`).join('\n')}
+            </div>
+        </div>
+        <a href="https://cal.com/moses-yebei" target="_blank" rel="noopener" class="nav-cta">Book a call</a>
+    </nav>`;
 const fs = require('fs');
 const path = require('path');
 const { looksLikeReasoning } = require('../lib/lib-quality.js');
@@ -56,31 +69,11 @@ function generateBlogPostHTML(post) {
          it. Every rule in report.css is namespaced under .rpt, so it styles that
          section and cannot reach the article. -->
     <link rel="stylesheet" href="/assets/css/report.css">
+    <link rel="stylesheet" href="/assets/css/site-bar.css">
+    <script>try{var d=document.documentElement,t=localStorage.getItem('theme');d.setAttribute('data-glass',localStorage.getItem('glass-mode')||'glassy');if(t||matchMedia('(prefers-color-scheme: light)').matches)d.setAttribute('data-theme',t||'light')}catch(e){}</script>
 ${ANALYTICS}</head>
 <body>
-    <header>
-        <div class="container">
-            <div class="header-content">
-                <a href="../index.html" class="back-link">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M19 12H5M12 19l-7-7 7-7"/>
-                    </svg>
-                    Back to Portfolio
-                </a>
-                <nav class="blog-nav" aria-label="Site">
-${NAV_LINKS.map(([t, h]) => `                    <a href="${h}">${t}</a>`).join('\n')}
-                </nav>
-                <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
-                    <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                    </svg>
-                    <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
-    </header>
+${SITE_BAR}
 
     <main>
         <article class="container">
@@ -215,22 +208,9 @@ ${NAV_LINKS.map(([t, h]) => `                    <a href="${h}">${t}</a>`).join(
             window.addEventListener('beforeunload', function () { window.speechSynthesis.cancel(); });
         })();
 
-        // Theme toggle
-        const toggle = document.getElementById('theme-toggle');
-        const stored = localStorage.getItem('theme');
-        if (stored) {
-            document.documentElement.setAttribute('data-theme', stored);
-        } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-            document.documentElement.setAttribute('data-theme', 'light');
-        }
-        toggle.addEventListener('click', () => {
-            const current = document.documentElement.getAttribute('data-theme');
-            const next = current === 'light' ? 'dark' : 'light';
-            document.documentElement.setAttribute('data-theme', next);
-            localStorage.setItem('theme', next);
-            // Re-initialize mermaid with new theme
-            initMermaid();
-        });
+        // The theme button is the shared bar's (glass-mode.js); the theme itself is
+        // set in the head. Diagrams are drawn per theme, so redraw on a change.
+        window.addEventListener('themechange', () => initMermaid());
 
         // Initialize Mermaid
         function initMermaid() {
@@ -263,6 +243,7 @@ ${NAV_LINKS.map(([t, h]) => `                    <a href="${h}">${t}</a>`).join(
         // Run on load
         document.addEventListener('DOMContentLoaded', initMermaid);
     </script>
+    <script src="/assets/js/glass-mode.js" defer></script>
     <script src="/assets/js/estate-backdrop.js" defer></script>
 </body>
 </html>`;
@@ -357,31 +338,11 @@ function generateBlogIndexHTML(posts, lastUpdated) {
     <style>
 ${INDEX_CSS}
     </style>
+    <link rel="stylesheet" href="/assets/css/site-bar.css">
+    <script>try{var d=document.documentElement,t=localStorage.getItem('theme');d.setAttribute('data-glass',localStorage.getItem('glass-mode')||'glassy');if(t||matchMedia('(prefers-color-scheme: light)').matches)d.setAttribute('data-theme',t||'light')}catch(e){}</script>
 ${ANALYTICS}</head>
 <body>
-    <header>
-        <div class="container">
-            <div class="header-content">
-                <a href="../index.html" class="back-link">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M19 12H5M12 19l-7-7 7-7"/>
-                    </svg>
-                    Back to Portfolio
-                </a>
-                <nav class="blog-nav" aria-label="Site">
-${NAV_LINKS.map(([t, h]) => `                    <a href="${h}">${t}</a>`).join('\n')}
-                </nav>
-                <button class="theme-toggle" id="theme-toggle">
-                    <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                    </svg>
-                    <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
-    </header>
+${SITE_BAR}
 
     <main class="container">
         <div class="page-header">
@@ -402,17 +363,7 @@ ${NAV_LINKS.map(([t, h]) => `                    <a href="${h}">${t}</a>`).join(
         </div>
     </footer>
 
-    <script>
-        const toggle = document.getElementById('theme-toggle');
-        const stored = localStorage.getItem('theme');
-        if (stored) document.documentElement.setAttribute('data-theme', stored);
-        else if (window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.setAttribute('data-theme', 'light');
-        toggle.addEventListener('click', () => {
-            const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-            document.documentElement.setAttribute('data-theme', next);
-            localStorage.setItem('theme', next);
-        });
-    </script>
+    <script src="/assets/js/glass-mode.js" defer></script>
     <script src="/assets/js/estate-backdrop.js" defer></script>
 </body>
 </html>`;

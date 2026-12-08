@@ -356,7 +356,7 @@ for (const group of GROUPS) {
     ['code-brain.html', navOf('code-brain.html', '<div class="cg-links">', '</div>')],
     ['report.html', navOf('report.html', '<div class="cg-links">', '</div>')],
     ['sitemap.html', navOf('sitemap.html', '<nav class="sm-nav">', '</nav>')],
-    ['blog/index.html', navOf('blog/index.html', '<nav class="blog-nav"', '</nav>')]
+    ['blog/index.html', navOf('blog/index.html', '<div class="cg-links">', '</div>')]
   ];
   for (const [name, got] of sources) {
     if (got !== want) { fail++; console.log(`FAIL  ${name} nav is [${got}], expected [${want}]`); }
