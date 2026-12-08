@@ -43,7 +43,7 @@ ${jsonld ? `    <script type="application/ld+json">\n${JSON.stringify(jsonld, nu
     <link rel="stylesheet" href="/assets/css/site.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-</head>`;
+${ANALYTICS}</head>`;
 }
 
 const NAV = `    <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -78,4 +78,8 @@ const FOOTER = `    <footer>
 </body>
 </html>`;
 
-module.exports = { head, NAV, FOOTER, SITE, CAL, YEAR, esc };
+const ANALYTICS = `    <!-- Cloudflare Web Analytics: cookieless page counts, no personal data. -->
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "91ae715117454ba89c2389c159208498"}'></script>
+`;
+
+module.exports = { ANALYTICS, head, NAV, FOOTER, SITE, CAL, YEAR, esc };
