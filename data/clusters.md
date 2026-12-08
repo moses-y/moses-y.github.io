@@ -1,13 +1,13 @@
 # Clusters, in prose
 
-> 45 groups covering 117 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
+> 44 groups covering 115 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
 >
 > **These groupings are INFERRED.** They come from cosine distance between neural embeddings, not from anything measured in a tree. Density is a stronger claim than the connected components this used previously - a bridge repository no longer welds two unrelated neighbourhoods together - but a group of 7 still means 7 closely related projects, not 7 copies of one. Read a large group as a thread to pull, never as a list of duplicates to delete.
 
 ## What the numbers say
 
-- 18 of the 45 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
-- All 117 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
+- 18 of the 44 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
+- All 115 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
 - No group is entirely unaudited, so there is no group whose keeper is a guess about a guess.
 
 ## How to use this
@@ -519,17 +519,6 @@ Keeper: **no-ai-slop** (B-, 74.5). Mean grade across the 2 audited members is 74
 | avoid-ai-writing | Agent Skills & Plugins | JavaScript | B- 74.3 | 50 |
 
 ### c044 - 2 repositories
-
-All 2 in AI & Data.
-
-Keeper: **llama2.c** (C-, 58). Mean grade across the 2 audited members is 56.3. Every member is audited, so the choice of keeper rests on evidence.
-
-| repository | domain | language | grade | files |
-| --- | --- | --- | --- | --- |
-| **llama2.c** | AI & Data | Python | C- 58 | 25 |
-| ktransformers | AI & Data | Python | C- 54.5 | 1582 |
-
-### c045 - 2 repositories
 
 All 2 in AI & Data.
 

@@ -70,7 +70,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -89,9 +89,33 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Maestro is a TypeScript project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with TypeScript or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Running several AI coding agents in parallel across repositories and git branches means supervising long-lived child processes, keeping each task&#39;s context isolated, and reconstructing what happened afterward. Done by hand, that becomes terminal multiplexing, ad-hoc logs, and no reliable record of which agent wrote what.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>Maestro is a desktop app with a <code>main</code>/<code>preload</code>/<code>renderer</code> split plus a CLI for orchestrating AI coding agents. <code>src/main/process-manager/ProcessManager.ts</code> owns spawning, writing to, and resizing child processes; <code>src/main/ipc/handlers/index.ts</code> exposes them to the UI over IPC via <code>createIpcMethod</code>; <code>src/renderer</code> holds the React UI.</p>
+<p><code>src/cli/output/jsonl.ts</code> emits structured events (<code>emitJsonl</code>, <code>emitError</code>, <code>emitStart</code>) for non-interactive runs, <code>src/main/storage/index.ts</code> persists session state, and <code>src/main/tunnel-manager.ts</code> exposes remote access. <code>packages/plugin-sdk</code> and <code>examples/plugins/agent-flow/main.js</code> form the extension surface.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>registerAllHandlers</code> (<code>src/main/ipc/handlers/index.ts:169</code>, reaching 11 functions) and <code>run</code> (<code>src/main/process-manager/runners/LocalCommandRunner.ts:22</code>, reaching 8). Other traced starts: <code>setupProcessListeners</code> (<code>src/main/process-listeners/index.ts:31</code>), <code>initializeSessionStorages</code> (<code>src/main/storage/index.ts:34</code>), <code>start</code> (<code>src/main/tunnel-manager.ts:22</code>). The web <code>App</code> (<code>src/web/App.tsx:213</code>) reaches one function in the traced graph.</p>
+<p>Effects are concentrated: 24 functions read or write files, 9 touch a database, 3 make outbound network calls, and exactly 1 calls a model for inference. <code>ProcessManager.ts</code> owns process effects, <code>src/main/storage/index.ts</code> owns persistence, <code>src/main/tunnel-manager.ts</code> owns the network edge.</p>
+<p>Blast radius is the real story. <code>src/renderer/types/index.ts</code> is imported by 434 modules, <code>src/main/utils/logger.ts</code> by 107, <code>src/shared/types.ts</code> by 104, <code>src/renderer/contexts/LayerStackContext.tsx</code> by 100. <code>src/renderer/App</code> imports 50 modules and is imported by one (instability 0.98). 88 modules sit in circular dependencies, including <code>src/renderer/types/index.ts</code>, <code>LayerStackContext.tsx</code>, and <code>src/renderer/hooks/index.ts</code> — editing a type there can ripple through runtime initialization order. Widely called functions include <code>execFileNoThrow</code> (17 call sites), <code>logDeprecationWarning</code> (17), <code>useLayerStack</code> (14), <code>createIpcMethod</code> (13), <code>emitJsonl</code> (11).</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/Maestro
+cd Maestro
+npm install
+npm run build   # inferred from vite.config.mts / vite.config.web-desktop.mts
+npm test</code></pre>
+<p>Node version is pinned in <code>.nvmrc</code>, npm settings in <code>.npmrc</code>. The CLI entry point is <code>src/cli/index.ts</code>; exact script names and flags are not evidenced in the supplied structure. Configuration and environment variables are documented in <code>docs/configuration.md</code> and <code>docs/env-vars.md</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team running a spec-driven playbook across three worktrees: <code>src/cli/output/jsonl.ts</code> streams task events, <code>src/main/process-manager/ProcessManager.ts</code> keeps one agent process per task, and <code>src/main/storage/index.ts</code> retains session history so a later run can resume a prior agent session.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis produced 1069 findings (466 high, 600 medium, 3 low; 5 kinds):</p>
+<ul><li>High – 88 modules in circular imports, including <code>src/renderer/types/index.ts</code>, <code>src/renderer/contexts/LayerStackContext.tsx</code>, <code>src/renderer/hooks/index.ts</code></li><li>High – 7 oversized files, e.g. 662-line <code>src/renderer/types/index.ts</code>; split by responsibility</li><li>High – 15 hub modules; 434 importers on <code>src/renderer/types/index.ts</code></li><li>High – 26 deeply nested files (max depth 9, <code>src/renderer/components/ui/Modal.tsx</code>); flatten with guard clauses</li><li>Medium – 4 files with high branching density (24 branches / 75 lines, <code>src/renderer/utils/shortcutFormatter.ts</code>)</li></ul>
+<p>CI audit (10 findings: 3 high, 6 medium, 1 low):</p>
+<ul><li>High – Actions pinned to mutable tags, not commit SHAs — <code>.github/workflows</code></li><li>High – <code>continue-on-error</code> on a correctness step — <code>.github/workflows/release.yml:287</code></li><li>High – release workflow pushes to the default branch — <code>.github/workflows/release.yml</code></li><li>Medium – no explicit <code>GITHUB_TOKEN</code> permissions — <code>.github/workflows/ci.yml</code></li><li>Medium – no Dependabot/Renovate and no dependency vulnerability scan in CI</li><li>Medium – 35 generated files committed under <code>build/</code></li><li>Medium – checkout retains credentials — <code>.github/workflows/ci.yml</code></li><li>Medium – <code>preinstall</code>/<code>postinstall</code> lifecycle scripts — <code>package.json</code></li><li>Low – no <code>timeout-minutes</code> on workflow jobs</li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Feature surface, test depth (2,381 test files), CI, and documentation are substantial. Renderer type hubs and import cycles make refactors genuinely risky, and CI supply-chain hygiene should be fixed before production release.</p>
             </div>
 
             

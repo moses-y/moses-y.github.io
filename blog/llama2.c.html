@@ -70,7 +70,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 29, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -89,9 +89,33 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>llama2.c is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Running Llama 2 inference normally pulls in Python, PyTorch, and a serving stack. This repository (<code>moses-y/llama2.c</code>, forked from <code>karpathy/llama2.c</code>) targets the opposite: a single-file C inference engine plus the Python tooling needed to train, export, and tokenize models that it can load.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p><code>run.c</code> is the inference core — a hard-coded Llama 2 forward pass with no external dependencies, built via <code>make run</code>. Around it sits the training pipeline: <code>model.py</code> implements the architecture in PyTorch (19 functions, 6 classes), <code>train.py</code> handles the training loop, <code>tinystories.py</code> downloads and pre-tokenizes the TinyStories corpus, and <code>export.py</code> converts checkpoints into the binary format <code>run.c</code> reads.</p>
+<p>The export layer is the widest surface: <code>export.py</code> defines <code>legacy_export</code>, <code>version1_export</code>, <code>version2_export</code>, <code>hf_export</code>, <code>model_export</code>, and <code>torchscript_export</code>, plus <code>serialize_fp32</code>, <code>serialize_int8</code>, and <code>quantize_q80</code>. <code>tokenizer.py</code> owns encode/decode and tokenizer export; <code>sample.py</code> and <code>configurator.py</code> support generation and configuration.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at one of two places. The C path enters through <code>run.c</code> (built by <code>make run</code>); the Python path enters through the scripts <code>export.py</code>, <code>train.py</code>, <code>sample.py</code>, <code>tinystories.py</code>, and <code>test_all.py</code>.</p>
+<p>The measured graph contains 57 internal call edges. Inside <code>export.py</code>, <code>legacy_export</code> calls <code>serialize_fp32</code> 14 times and <code>version2_export</code> calls it 4 times, so that serializer carries the widest change blast radius in the export path. Checkpoint loading routes through <code>load_checkpoint</code> → <code>ModelArgs</code> and <code>Transformer</code>; both are called from 5 distinct places, making them the most depended-on symbols in the repository. Other traced paths: <code>load_meta_model</code> → <code>concat_weights</code>, <code>load_hf_model</code> → <code>permute_reverse</code>, <code>forward</code> → <code>repeat_kv</code>, and <code>apply_rotary_emb</code> → <code>reshape_for_broadcast</code>.</p>
+<p>External effects are few and traceable: 7 functions read or write files, 3 invoke model inference, 1 makes an outbound network call, and 2 run external commands. <code>test_all.py</code> owns the network and process boundary — <code>download_file</code> / <code>attempt_download_files</code> fetch artifacts, then <code>test_runc</code> and <code>test_python</code> shell out and run inference. <code>tinystories.py</code> owns corpus download and shard writes (<code>download</code>, <code>pretokenize</code>, <code>process_shard</code>).</p>
+<p>The import graph covers 8 Python modules and 10 edges with no cycles. <code>model.py</code> is the hub (4 importers, 0 imports); <code>tokenizer.py</code> has 3 importers. <code>sample.py</code>, <code>train.py</code>, and <code>test_all.py</code> each sit at instability 1 as leaf consumers, so upstream changes to <code>model.py</code> ripple into all of them. C-side wiring is represented only by the resolved call edges listed above; the full <code>run.c</code> path is not mapped here.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/llama2.c
+cd llama2.c
+pip install -r requirements.txt
+make run
+wget https://huggingface.co/karpathy/tinyllamas/resolve/main/stories15M.bin
+./run stories15M.bin</code></pre>
+<p>Prompting and sampling use documented flags: <code>./run stories42M.bin -t 0.8 -n 256 -i &quot;One day, Lily met&quot;</code>. <code>tokenizer.bin</code> and <code>tokenizer.model</code> are committed; no environment variables or config files are documented for the runtime. <code>requirements.txt</code> pins exact versions but has no lockfile.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A domain-narrow generator: pre-tokenize a proprietary corpus with <code>tinystories.py</code>, train with <code>train.py</code>, export with <code>export.py</code>, then serve <code>run.c</code> behind a thin subprocess wrapper for fixed-schema completions. The C binary&#39;s zero-dependency footprint suits edge or embedded targets where a Python runtime is unavailable.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis produced 9 findings (3 high, 6 medium); the CI audit produced 6 more (1 high, 4 medium, 1 low).</p>
+<ul><li>High - Deep nesting (max depth 8) in <code>tinystories.py</code>, <code>export.py</code>, <code>train.py</code>; flatten with guard clauses and extracted helpers</li><li>High - 587 repeated 6-line blocks across 5 files (<code>export.py</code>, <code>sample.py</code>, <code>test_all.py</code>, <code>run.c</code>, others); extract shared helpers</li><li>Med - <code>train.py</code> opens a file without a context manager, risking a leaked handle on error</li><li>Med - Oversized files: <code>run.c</code> and <code>runq.c</code> at 648 code lines; split by responsibility</li><li>Med - High branching density: 198 branch points over those same 648 lines; decompose decision logic</li><li>High - GitHub Actions pinned to mutable tags (<code>microsoft/setup-msbuild@v1</code>, <code>ilammy/msvc-dev-cmd@v1</code>, <code>msys2/setup-msys2@v2</code>); pin to 40-character SHAs and let Dependabot bump them</li><li>Med - <code>build.yml</code> declares no <code>permissions</code>; add <code>contents: read</code> at workflow level</li><li>Med - <code>build.yml</code> checkout keeps credentials in <code>.git/config</code>; set <code>persist-credentials: false</code></li><li>Med - No dependency vulnerability scan on pull requests; add <code>dependency-review-action</code> or <code>osv-scanner</code></li><li>Med - No Dependabot or Renovate configured; add <code>.github/dependabot.yml</code> covering <code>github-actions</code></li><li>Low - No <code>timeout-minutes</code> on workflow jobs; add realistic bounds</li><li>Low - <code>pytest==7.4.0</code> and <code>numpy==1.23.5</code> trail current majors (9.1.1 and 2.5.2), and no lockfile exists</li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The C inference core is compact and dependency-free, and the Python training/export tooling is coherent enough to use end to end. The costs are concentrated in <code>run.c</code>/<code>runq.c</code> size and branching, duplicated blocks across the Python scripts, and CI hygiene gaps. Use it for education and narrow-domain inference; harden the workflow and deduplicate before building on it.</p>
             </div>
 
             

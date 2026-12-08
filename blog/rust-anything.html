@@ -70,7 +70,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 19, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -89,9 +89,32 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Rewrite your whole app in Rust, one piece at a time, checked against the original&#39;s recorded behavior at every step. CLIs, HTTP servers and libraries in TypeScript, Python, C, Go, Ruby and Java.</p><p>This various technologies project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Rewriting an app in Rust is cheap to start and hard to trust: a compiling port says nothing about whether its output, errors, and edge cases match the original. Teams want to move one function at a time while the rest of the app stays in TypeScript, Python, C, Go, Ruby, or Java, and they need a repeatable, recorded check before cutting over.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p><code>rust-anything</code> is a portfolio of four self-contained projects — <code>demo</code> (2070 files), <code>website</code> (943), <code>evals</code> (37), <code>npm</code> (2) — not one codebase. The core Rust CLI lives in <code>src/</code>: <code>src/main.rs</code> is the entry point, <code>src/app.rs</code> orchestrates (78 functions), <code>src/bridge.rs</code> handles the bridge and the only database access (48 functions), <code>src/codegen.rs</code> and <code>src/codegen_go.rs</code> emit port scaffolding, <code>src/harness.rs</code> records and replays, and <code>src/lang/c.rs</code> handles C discovery and bridging.</p>
+<p>The recurring technique is record-then-replay: original behavior is captured into <code>cases.jsonl</code> files (for example <code>demo/fixtures/async-rs/cases.jsonl</code>), an agent writes the Rust, and the port is only &quot;done&quot; when every recorded case matches. <code>demo/fixtures/go-strkit-rs/src/wire.rs</code> is imported by 84 other files and <code>demo/fixtures/go-strkit-rs/src/lib.rs</code> by 28, so the wire-format layer is the contract that keeps ports comparable.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> (<code>src/main.rs:366</code>), which calls <code>run</code> (<code>src/main.rs:376</code>); <code>run</code> is invoked from 62 places and reaches 401 functions. The traced exits are short: <code>main -&gt; run</code> shells out via <code>cmd.output()</code>, <code>run -&gt; capture</code> uses <code>cmd.status</code>, <code>binary_capture_replays_its_text_companion_byte_for_byte</code> (<code>src/app.rs:2158</code>) -&gt; <code>record</code> -&gt; <code>record_cases</code> uses <code>cmd.spawn()</code>, and <code>c_cli_lifts_to_pure_rust</code> (<code>tests/app.rs:811</code>) -&gt; <code>lift_end_to_end</code> -&gt; <code>lift</code> -&gt; <code>cargo_build_lib</code> builds the port. Six functions run external commands; one function touches a database, in <code>src/bridge.rs</code>.</p>
+<p>Blast radius is concentrated in generic names: <code>map</code> is called from 313 places, <code>trim</code> from 64, <code>run</code> from 62, <code>temp_dir</code> from 58, <code>arg</code> from 52, <code>record</code> from 38, <code>bridge</code> from 31. <code>src/app.rs</code> is imported by 51 files and calls into 25 modules; <code>src/bridge.rs</code> is imported by 26 and calls into 21, so a change to bridge serialization invalidates recorded cases across the portfolio. The module graph is clean — 38 internal modules, 14 import edges, 0 cycles — so there is no circular dependency to unwind, but the call graph means a signature change to <code>map</code> or <code>trim</code> is a wide edit.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<ul><li><strong>Setup</strong>: root <code>Cargo.toml</code> and <code>Cargo.lock</code> support <code>cargo build --release</code>; tests run with <code>cargo test</code>. Published channels are the <code>rust-anything</code> crates.io and npm packages; the README excerpt provided does not include the install line, so confirm it in <code>docs/</code> before scripting.</li><li><strong>Configuration</strong>: per-project <code>rust-anything.json</code> (for example <code>demo/fixtures/async-rs/rust-anything.json</code>), plus <code>.cargo/config.toml</code> and <code>.github/workflows/ci.yml</code>. No required environment variables are documented in the available evidence.</li><li><strong>Running</strong>: the CLI in <code>src/main.rs</code> exposes <code>analyze</code>, <code>gate</code>, and <code>disable</code>, and <code>rust-anything go</code> for the bridge/record flow. <code>gate</code> passes only when every recorded case matches and <code>cargo fmt</code>, <code>clippy</code>, <code>cargo test</code>, an <code>unsafe</code> check, and a stub check pass.</li></ul>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>Port one function, keep callers unchanged, and prove equivalence before switching:</p>
+<pre data-lang="bash"><code>rust-anything analyze          # plan the port; no model, no tokens
+# agent writes the Rust
+rust-anything gate             # replay all recorded cases against the port
+rust-anything disable          # revert to the original implementation</code></pre>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis produced 130 findings (22 high, 108 medium, 0 low) across three kinds:</p>
+<ul><li>High - Deep nesting (50 occurrences, max depth 8) - <code>demo/real-world/go-path-rs/src/port.rs</code>, <code>src/app.rs</code>, <code>src/codegen_java.rs</code></li><li>High - Duplicated code blocks (2,638 repeated 6-line blocks across 137 files) - <code>demo/fuzzy-napi/shadow/fuzzy.shadow.ts</code>, <code>demo/x18n-core/contracts-rs/shadow/contracts.shadow.ts</code></li><li>High - Oversized files (9; largest 1,721 code lines) - <code>demo/x18n-core/project-rs/index.cjs</code>, <code>src/app.rs</code>, <code>src/bridge.rs</code></li></ul>
+<p>The hygiene audit adds seven findings:</p>
+<ul><li>High - Third-party GitHub Actions not pinned to commit SHAs - <code>.github/workflows</code></li><li>High - Pinned dependency carries published advisory (<code>regex@1</code>, CVE-2022-24713) - dependency pin</li><li>Med - <code>GITHUB_TOKEN</code> has no declared least-privilege permissions - <code>.github/workflows/ci.yml</code></li><li>Med - No dependency vulnerability scan gate on pull requests - <code>.github/workflows</code></li><li>Med - 6.5MB blob committed to Git - <code>demo/x18n-builtins/formats-shared-rs/cases.jsonl</code></li><li>Med - <code>checkout</code> persists credentials before dependency install - <code>.github/workflows/ports-npm.yml</code></li><li>Low - No <code>timeout-minutes</code> on workflow jobs - <code>.github/workflows/ci.yml</code></li></ul>
+<p>Also from the hygiene scan: committed secrets are present, despite <code>scripts/check-secrets.sh</code> existing to audit them.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The record-and-replay gate is a sound answer to the hardest part of a Rust port — proving behavioral equivalence — and the import graph shows no structural debt to unwind. The cost is duplication and file size in the shadow/demo layers, plus CI supply-chain gaps that are straightforward to close. Teams porting a function at a time with real recorded cases will get value from it; anyone expecting a single reference architecture will not.</p>
             </div>
 
             
