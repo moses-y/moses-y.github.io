@@ -19,7 +19,7 @@
 
     // Feed-only controls: they sort and filter briefings, not audits.
     var FEED = ['featured-section', 'projects-container', 'pagination'];
-    var FEED_CTL = ['.filter-chips', '.view-toggle', '.sort-dropdown'];
+    var FEED_CTL = ['.filter-chips', '.view-toggle', '.sort-dropdown', '.lens-alt'];
     var loaded = false;
 
     function show(view) {
