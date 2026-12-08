@@ -70,7 +70,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">JavaScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -89,9 +89,32 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Open-source reporting platform to build and share live dashboards from APIs, SQL and NoSQL databases, with powerful AI assistant, scheduling, and embeddable charts 📈📊</p><p>This JavaScript project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Chartbrew is a self-hosted reporting platform that connects to SQL and NoSQL databases and APIs to build live dashboards. This repository is a fork of <code>chartbrew/chartbrew</code> (4,101 stars) maintained at <a href="https://github.com/moses-y/chartbrew." rel="noopener">https://github.com/moses-y/chartbrew.</a> It carries committed secrets and several CI supply-chain weaknesses that must be remediated before production use.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The backend is an Express API under <code>server/</code> with <code>server/api/index.js</code> as an entry point. The frontend is a Vite + React app under <code>client/</code> starting at <code>client/index.html</code> and <code>client/src/App.jsx</code>. Shared code lives in <code>shared/</code>. The platform handles chart creation, dataset management, team access control, scheduling, and embeddable visualizations.</p>
+<p><code>server/models/models/index.js</code> is a hub module imported by 111 other modules, so changes there have high blast radius. <code>server/controllers/ChartController.js</code> is oversized at 1,486 lines with 42 functions and participates in an import cycle with <code>server/sources/index.js</code> and <code>server/controllers/DatasetController.js</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at client entry points such as <code>client/src/containers/Main.jsx:85</code> and <code>client/src/sources/index.js:160</code>. On the server, <code>getAuthToken</code> is the most-called internal function, reached from 135 places. Database access flows through <code>findOne</code> (55 callers) and <code>findAll</code> (51 callers). A traced path runs <code>init</code> -&gt; <code>findFields</code> -&gt; <code>determineType</code>, touching the database via <code>mongoose.Types.ObjectId.isValid</code>.</p>
+<p>Theme state routes through <code>client/src/modules/ThemeContext.jsx</code>, whose <code>useTheme</code> is called from 50 files. <code>server/controllers/ChartController.js</code> is called from 25 files and reads or writes the database. <code>client/src/actions/chart.js</code> defines <code>getChart</code>, <code>createChart</code>, <code>updateChart</code>, and <code>runQuery</code>. Eleven modules sit in circular dependencies, which complicates refactoring of <code>ChartController.js</code> and <code>DatasetController.js</code>.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="sh"><code>git clone https://github.com/moses-y/chartbrew
+cd chartbrew
+nvm install
+nvm use
+npm run setup</code></pre>
+<p>Requires Node.js 22.23.4 (per <code>.nvmrc</code>), MySQL 5+ or PostgreSQL 12.5+, and Redis 6+. Complete environment variables in <code>chartbrew/.env</code>, then run <code>npm run prepareSettings</code>. Start the frontend in <code>client/</code> with <code>npm run start</code> and the backend in <code>server/</code> with <code>npm run start-dev</code>. The app is available at <code>http://localhost:4018</code>. Docker deployment uses <code>Dockerfile</code> and <code>docker-compose.yml</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team connects Chartbrew to a PostgreSQL instance, defines datasets through the SQL editor, builds charts in <code>client/src/containers/Chart/Chart.jsx</code>, and embeds them on internal dashboards. Access is enforced by <code>_canAccess</code> in <code>client/src/components/Navbar.jsx</code> and <code>server/controllers/TeamController.js</code>.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 278 measured findings: 69 high, 209 medium, 0 low. High-severity categories include 22 hub modules, 9 oversized files, and 6 import-cycle members. Specific files: <code>server/controllers/ChartController.js</code> (oversized, high branching density, cycle member), <code>server/controllers/DatasetController.js</code> (deep nesting, max indentation depth 6), and <code>client/src/containers/Dataset/DataTransform.jsx</code> (deep nesting).</p>
+<p>The code health audit found 11 findings: 1 critical, 2 high, 6 medium, 2 low.</p>
+<ul><li>Critical: <code>.github/workflows/cla.yml</code> exposes <code>PERSONAL_ACCESS_TOKEN</code> to fork-triggered workflows.</li><li>High: GitHub Actions in <code>.github/workflows</code> are pinned to tags such as <code>schneegans/dynamic-badges-action@v1.6.0</code> rather than commit SHAs; <code>.github/workflows/ci.yml</code> line 43 uses <code>continue-on-error</code> on a correctness step.</li><li>Medium: No least-privilege <code>GITHUB_TOKEN</code> permissions in <code>badges.yml</code>; no Dependabot configured; <code>Dockerfile</code> uses <code>node:22.23.4-slim</code> without a digest; no non-root <code>USER</code> in the image; <code>client/src/assets/v6/overview.mp4</code> is 9.7MB and should use Git LFS; <code>ci.yml</code> checkout lacks <code>persist-credentials: false</code>.</li><li>Low: No <code>timeout-minutes</code> on jobs in <code>badges.yml</code>.</li></ul>
+<p>Repository hygiene also flags committed secrets as present.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Chartbrew is a functional, Dockerized reporting platform with a clear React/Express split and real test coverage. However, the server controller layer is bloated and cyclically coupled, and the CI/CD pipeline has critical secret-exposure and supply-chain issues. Fix the workflow security and pin dependencies before using this fork in production.</p>
             </div>
 
             
