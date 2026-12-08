@@ -175,7 +175,7 @@ ${NAV}
     <section class="reveal">
         <div class="container blog-body" style="max-width:820px;line-height:1.8;color:var(--text-secondary);font-size:1.05rem;">
 ${p.body}
-            <div style="margin-top:48px;padding:28px;border-radius:var(--radius);background:var(--bg-card);border:1px solid var(--border);">
+            <div style="margin-top:var(--section-y);padding:28px;border-radius:var(--radius);background:var(--bg-card);border:1px solid var(--border);">
                 <h3 style="color:var(--text-primary);margin-bottom:10px;">${esc(p.ctaTitle)}</h3>
                 <p style="margin-bottom:18px;">${esc(p.ctaText)}</p>
                 <a href="${p.ctaHref}" class="btn btn-primary" style="display:inline-flex;">${esc(p.ctaLabel)}
