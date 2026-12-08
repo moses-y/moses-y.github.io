@@ -171,7 +171,9 @@ function surfaces() {
       // Counts prose blocks, not <p> specifically: headings are promoted out of
       // <p> now, and a tag-specific probe would read that as lost content.
       ['paragraphs', 'document.querySelectorAll("#post-content p, #post-content .post-h").length'],
-      ['headings', 'document.querySelectorAll("#post-content .post-h").length'],
+      // Markdown articles render ### as a bare <h3>, without .post-h, so the
+      // class alone read a fully sectioned article as having no headings.
+      ['headings', 'document.querySelectorAll("#post-content h3, #post-content .post-h").length'],
       ['listen_bar', 'getComputedStyle(document.getElementById("listen-bar")).display'],
       ['analysis_section', 'document.querySelectorAll(".analysis").length'],
       ['readiness_checks', 'document.querySelectorAll(".an-checks li").length'],
