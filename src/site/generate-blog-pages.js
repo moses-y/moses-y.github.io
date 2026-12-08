@@ -1,3 +1,4 @@
+const { ANALYTICS } = require('./lib-site-chrome.js');
 const fs = require('fs');
 const path = require('path');
 const { looksLikeReasoning } = require('../lib/lib-quality.js');
@@ -55,7 +56,7 @@ function generateBlogPostHTML(post) {
          it. Every rule in report.css is namespaced under .rpt, so it styles that
          section and cannot reach the article. -->
     <link rel="stylesheet" href="/assets/css/report.css">
-</head>
+${ANALYTICS}</head>
 <body>
     <header>
         <div class="container">
@@ -352,7 +353,7 @@ function generateBlogIndexHTML(posts, lastUpdated) {
     <style>
 ${INDEX_CSS}
     </style>
-</head>
+${ANALYTICS}</head>
 <body>
     <header>
         <div class="container">
