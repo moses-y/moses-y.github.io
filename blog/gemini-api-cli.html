@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 25, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Go</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,22 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>gemini api cli is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Coding agents with shell access need to invoke Gemini models and managed agents without writing custom API integration code. They require a stateless binary that turns multimodal generation, file analysis, and long-running agent tasks into shell commands.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The repo is a Go CLI whose primary entry point is <code>cmd/gemini-api/main.go</code>, with a documentation generator at <code>cmd/gendocs/main.go</code>. It exposes text and reasoning models, image/audio/music/video generation, file analysis, and managed agents through commands like <code>gemini-api image</code>. Flags include <code>--schema</code>, <code>--usage</code>, <code>--dry-run</code>, <code>--output-format json</code> or <code>toon</code>, and <code>--jq</code> filtering. Each invocation runs independently; the agent supplies context and controls the next step.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>cmd/gemini-api/main.go:35</code>, which reaches 334 functions. The central runtime is <code>Run</code> in <code>internal/cli/custom/envruntime/worker.go:246</code>, reaching 279 functions and called from 185 places. Traced paths show <code>main -&gt; genMarkdownTreeNoDate -&gt; writeMarkdownTreeNoDate</code> writing to the filesystem via <code>os.WriteFile</code>, and <code>Run -&gt; BeforeRequest -&gt; enforceInteractionRequestSize</code> copying data via <code>io.Copy</code>. The internal call graph contains 5925 resolved edges; <code>Run</code>, <code>Close</code>, and <code>Contains</code> are called from 185, 137, and 131 distinct sites respectively. High-traffic files include <code>internal/flagutil/flags.go</code> (76 functions, called from 62 files), <code>internal/output/output.go</code> (106 functions, called from 52 files), and <code>internal/client/client.go</code> (defines <code>NewClient</code> and <code>Do</code>). The module graph has 11 internal modules, 13 import edges, and no cycles. 85 functions read or write files, 8 run external commands, 2 make outbound network calls, and 2 call a model for inference.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone with <code>git clone https://github.com/moses-y/gemini-api-cli</code>. Build with <code>go install github.com/google-gemini/gemini-api-cli/cmd/gemini-api@latest</code> (Go 1.26.10 or later required). The README also documents install scripts for macOS/Linux and Windows. Configure an API key, place the binary on <code>PATH</code>, and invoke subcommands such as <code>gemini-api image &quot;prompt&quot; --out ./assets/</code>. No specific environment variable names are documented in the provided structure, so configuration details beyond the API key are not evidenced here.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>An agent building a project can run <code>gemini-api image &quot;A friendly robot mascot for a developer tool&quot; --out ./assets/</code>, receive the output file path, and continue building. For long-running work, start a managed agent in the background, retain the returned interaction ID, and retrieve the result when complete.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis reports 105 findings (20 high, 85 medium, 0 low). High-severity issues include deep nesting (36 instances, max depth 12 in <code>docs/self-hosted/agent-substrate/pkg/substrate/manifest.go</code> and <code>internal/cli/custom/envruntime/client_test.go</code>), duplicated code (838 repeated 6-line blocks across 493 files including <code>cmd/gemini-api/main.go</code> and <code>cmd/gendocs/main.go</code>), and oversized files (23 instances, e.g. 2,883 lines in <code>internal/cli/custom/custom_test.go</code>). SDLC observations: no Dependabot or Renovate across 4 manifests; container base images in <code>docs/self-hosted/agent-substrate/Containerfile</code> are not pinned by digest; CI lacks a dependency vulnerability scan; <code>.github/workflows/release.yaml</code> has no job timeouts; missing <code>.editorconfig</code>, <code>.gitattributes</code>, and formatter config. Declared dependencies include <code>@types/node</code> and <code>typescript</code> several major versions behind current releases.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The CLI is functionally wide and well-tested, but the Go code carries significant maintainability debt from deep nesting, duplication, and oversized files. It is usable for agent-driven shell workflows now, but refactoring and dependency hygiene are needed before heavy production reliance.</p>
             </div>
 
             

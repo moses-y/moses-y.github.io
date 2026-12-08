@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 8, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -82,20 +82,22 @@
             <div class="post-content numbered" id="post-content">
                 <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>Audio classification and speech understanding usually require autoregressive text generation or separate parsing of free-text model output, which adds latency and failure points when the application needs a structured decision from a fixed answer set.</p>
+<p>Audio foundation models usually emit free text, forcing engineers to parse answers with regex or a second model pass. Qwen-Audio-Jev replaces that with a decision head that returns candidate probabilities, yes/no probability, or an ordinal rating in one forward pass, conditioned on audio, question, and answer space.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p>Qwen-Audio-Jev takes an audio clip, a question, and a candidate answer space, then returns probabilities or a rating in one forward pass through a dedicated decision head. The Python package lives in <code>src/qwen_audio_jev/</code> with entry points at <code>src/qwen_audio_jev/cli.py</code> and <code>src/qwen_audio_jev/__main__.py</code>. A browser-facing demo is in <code>examples/hosted-head/index.html</code>, built with <code>examples/hosted-head/package.json</code>.</p>
+<p>The package accepts audio, a question, and an explicit answer set, then returns Choice probabilities, Noul proposition probability, or a Score rating without autoregressive generation. Core code lives in <code>src/qwen_audio_jev/</code>, with entry points at <code>src/qwen_audio_jev/cli.py</code> and <code>src/qwen_audio_jev/__main__.py</code>. The repository is a portfolio of four projects, not one codebase: <code>benchmark/</code> (103 files with evaluation recipes), <code>examples/</code> (262 files including <code>hosted-head/</code>), <code>third_party/</code> (43 files), and <code>finetune/</code> (12 files with notebooks and training guides).</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>The internal call graph, external dependencies of individual modules, and per-file responsibility map have not been mapped for this repository yet. Execution can start at the CLI entry points or the hosted HTML page, but the trace from entry to model inference is not documented in the provided structure.</p>
+<p>Execution starts at <code>src/qwen_audio_jev/cli.py</code> or <code>src/qwen_audio_jev/__main__.py</code>. Inference routes through <code>src/qwen_audio_jev/hf_runner.py</code> (Ca 4, Ce 3, instability 0.43) and <code>src/qwen_audio_jev/vllm_runner.py</code> (Ca 2, Ce 3). Decision logic sits in <code>src/qwen_audio_jev/protocol.py</code> (Ca 4, Ce 1) and <code>src/qwen_audio_jev/decision_head.py</code>; model architecture is in <code>src/qwen_audio_jev/hf/modeling_jev.py</code> (Ca 3, Ce 2). <code>src/qwen_audio_jev/variants</code> (Ca 5, Ce 0) is a leaf module.</p>
+<p>A circular import exists between <code>src/qwen_audio_jev/hf_runner.py</code> and <code>src/qwen_audio_jev/decision_head.py</code>. Because <code>hf_runner.py</code> has four dependents, changes there carry wide blast radius. Wiring from the benchmark scripts or frontend into the Python package is not traced in the static analysis.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<pre data-lang="bash"><code>git clone https://github.com/moses-y/Qwen-Audio-Jev</code></pre>
-<p>Python packaging is defined by <code>pyproject.toml</code>; the exact install command is not documented in the provided evidence. The frontend example uses npm via <code>examples/hosted-head/package.json</code> and <code>examples/hosted-head/package-lock.json</code>. Entry points are <code>src/qwen_audio_jev/cli.py</code> and <code>src/qwen_audio_jev/__main__.py</code>, and the browser demo opens <code>examples/hosted-head/index.html</code>. Required environment variables or config files are not listed in the evidence provided.</p>
+<p>Install the Python package from <code>pyproject.toml</code> using pip or uv. Build the frontend from <code>examples/hosted-head/package.json</code> with npm. No Dockerfile is present. Exact CLI flags, environment variables, and required keys are not evidenced in the provided files.</p>
 <h3 id="real-world-use">Real-World Use</h3>
-<p>A call-center quality system could pass a recording and the question &quot;Was the customer satisfied?&quot; with candidates &quot;yes&quot; and &quot;no&quot; to get a proposition probability without parsing generated text. The README documents Choice, Noul, and Score task types, with fine-tuning examples under <code>finetune/</code> such as <code>finetune/esc10.ipynb</code> and <code>finetune/speech_commands.md</code>.</p>
+<p>A call-center system could send a recording with the question &quot;Is the caller angry?&quot; and answer space {yes, no}, then route on the Noul probability directly. Batch scoring could use <code>benchmark/evaluate.py</code> and <code>benchmark/metrics.py</code>, though their integration with the decision head is not mapped.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<p>Static structure checks found no red flags: 41 test files under <code>tests/</code>, CI workflows under <code>.github/workflows/</code>, a <code>LICENSE</code> at root, and lockfiles present. The repo has 135 documentation files and 513 total files. No measured defect counts were provided beyond the structural check.</p>
+<p>Static analysis reports 82 findings (36 high, 46 medium):</p>
+<ul><li>High - deep nesting (max indentation depth 10) in <code>src/qwen_audio_jev/hf_runner.py</code>, <code>src/qwen_audio_jev/protocol.py</code>, and <code>src/qwen_audio_jev/hf/modeling_jev.py</code></li><li>High - circular import between <code>src/qwen_audio_jev/hf_runner.py</code> and <code>src/qwen_audio_jev/decision_head.py</code></li><li>Medium - 114 branch points over 313 lines in <code>protocol.py</code>, <code>decision_head.py</code>, and <code>modeling_jev.py</code></li><li>Medium - 15 files open without context managers, including <code>benchmark/prepare.py</code>, <code>examples/annotate_funasr_segments.py</code>, and <code>benchmark/measure_streaming_latency.py</code></li></ul>
+<p>SDLC hygiene: tests and CI (GitHub Actions) are present, license and lockfile exist, no committed secrets, no Dockerfile.</p>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>The project removes free-text parsing from audio decision tasks by adding a decision head to Qwen-Audio, which is useful for latency-sensitive classification. The engineering value is real, but the repository lacks a mapped internal call graph and documented install commands, so a new contributor will need to trace inference paths manually.</p>
+<p>The decision-head design removes free-text parsing from audio decisions, which is valuable for structured classification and scoring. The code has real maintainability risks—a circular import, deep nesting, and unmanaged file handles—that should be refactored before production integration.</p>
             </div>
 
             
@@ -121,10 +123,55 @@
                 </div>
 
                 
+                <div class="an-block">
+                    <span class="an-lab">Architecture</span>
+                    <p class="an-note">Top-level areas of the codebase, sized by module count. Arrows show how many imports cross from one area into another.</p>
+                    <div class="mermaid">graph TD
+  g0[&quot;tests&lt;br/&gt;26 modules&quot;]
+  g1[&quot;src&lt;br/&gt;19 modules&quot;]
+  g2[&quot;benchmark&lt;br/&gt;12 modules&quot;]
+  g3[&quot;examples&lt;br/&gt;10 modules&quot;]
+  g4[&quot;finetune&lt;br/&gt;5 modules&quot;]
+  g5[&quot;scripts&lt;br/&gt;3 modules&quot;]
+  g0 --&gt;|5| g3
+  g0 --&gt;|5| g2
+  g0 --&gt;|4| g4</div>
+                </div>
 
                 
+                <div class="an-block">
+                    <span class="an-lab">Module dependencies</span>
+                    <p class="an-note">The 10 most depended-upon modules of 75, from static import analysis. Red outline marks a module in an import cycle.</p>
+                    <div class="mermaid">graph LR
+  n0_src_qwen_audio_jev_variants[&quot;variants&quot;]
+  n1_src_qwen_audio_jev_hf_runner[&quot;hf_runner&quot;]
+  n2_src_qwen_audio_jev_protocol[&quot;protocol&quot;]
+  n3_en_audio_jev_hf_modeling_jev[&quot;modeling_jev&quot;]
+  n4_qwen_audio_jev_decision_head[&quot;decision_head&quot;]
+  n5_c_qwen_audio_jev_vllm_runner[&quot;vllm_runner&quot;]
+  n6_benchmark_metrics[&quot;metrics&quot;]
+  n7_examples_tiny_onnx[&quot;tiny_onnx&quot;]
+  n8_finetune_train[&quot;train&quot;]
+  n9_dio_jev_hf_configuration_jev[&quot;configuration_jev&quot;]
+  n4_qwen_audio_jev_decision_head --&gt; n1_src_qwen_audio_jev_hf_runner
+  n3_en_audio_jev_hf_modeling_jev --&gt; n9_dio_jev_hf_configuration_jev
+  n1_src_qwen_audio_jev_hf_runner --&gt; n4_qwen_audio_jev_decision_head
+  n1_src_qwen_audio_jev_hf_runner --&gt; n2_src_qwen_audio_jev_protocol
+  n1_src_qwen_audio_jev_hf_runner --&gt; n0_src_qwen_audio_jev_variants
+  n2_src_qwen_audio_jev_protocol --&gt; n0_src_qwen_audio_jev_variants
+  n5_c_qwen_audio_jev_vllm_runner --&gt; n1_src_qwen_audio_jev_hf_runner
+  n5_c_qwen_audio_jev_vllm_runner --&gt; n2_src_qwen_audio_jev_protocol
+  n5_c_qwen_audio_jev_vllm_runner --&gt; n0_src_qwen_audio_jev_variants
+  classDef cyc stroke:#ef4444,stroke-width:2px;
+  class n1_src_qwen_audio_jev_hf_runner,n4_qwen_audio_jev_decision_head cyc;</div>
+                </div>
 
                 
+                <div class="an-block">
+                    <span class="an-lab">Dependencies</span>
+                    <p class="an-note">2 declared dependencies, none a major version behind. Resolved 2 of 2 against the registry.</p>
+                    
+                </div>
 
                 
 

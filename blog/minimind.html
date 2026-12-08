@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 19, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,30 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>minimind is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Training LLMs typically requires large compute budgets and high-level frameworks that hide implementation details. MiniMind targets a 64M-parameter model trainable in roughly two hours on a single consumer GPU, exposing the full training stack from scratch.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The repo implements a PyTorch-native LLM training pipeline. <code>model/model_minimind.py</code> defines the core model (<code>MiniMindForCausalLM</code>, <code>MiniMindConfig</code>) and is imported by 13 other modules. <code>dataset/lm_dataset.py</code> handles pretraining, SFT, DPO, RLAIF, and agent RL datasets. <code>trainer/</code> contains pretrain, SFT, LoRA, PPO, GRPO, DPO, distillation, and tokenizer training scripts. <code>scripts/</code> provides inference, OpenAI-compatible API serving, tool-calling eval, and a web demo.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>eval_llm.py:33</code>, which reaches 29 functions and calls <code>generate</code>, which in turn calls the model via <code>model.generate</code>. That is the only traced path from an entry point to an outbound process call mapped in the analysis.</p>
+<p>Control routes through <code>trainer/trainer_utils.py</code>, which defines <code>Logger</code>, <code>is_main_process</code>, <code>get_lr</code>, <code>lm_checkpoint</code>, and <code>init_distributed_mode</code>. <code>Logger</code> is called from 8 places, <code>is_main_process</code> from 6, and <code>lm_checkpoint</code> from 5. <code>model/model_minimind.py</code> is the hub: 13 modules depend on it, so changes there carry the widest blast radius. <code>trainer/rollout_engine.py</code> defines <code>rollout</code> and <code>update_policy</code> and handles model inference plus outbound network calls. No circular dependencies were found across 22 modules and 39 import edges.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone the repo and install dependencies:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/minimind
+cd minimind
+pip install -r requirements.txt</code></pre>
+<p>The manifest pins 31 packages, including <code>transformers==4.57.6</code> and <code>sentence_transformers==2.3.1</code>. No lockfile is committed, so builds are not reproducible.</p>
+<p>Run evaluation with <code>python eval_llm.py</code>. Training entry points live in <code>trainer/</code>, such as <code>train_pretrain.py</code>, <code>train_full_sft.py</code>, <code>train_lora.py</code>, <code>train_ppo.py</code>, and <code>train_grpo.py</code>. Serve an OpenAI-compatible API with <code>scripts/serve_openai_api.py</code> or launch the web demo with <code>scripts/web_demo.py</code>. The README does not document environment variables or required API keys, so those are not specified here.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team wanting to understand LLM internals can pretrain on <code>dataset/lm_dataset.py</code>, then fine-tune with <code>trainer/train_full_sft.py</code>, and evaluate with <code>eval_llm.py</code>. For agent workflows, <code>trainer/train_agent.py</code> calls <code>parse_tool_calls</code> and <code>execute_tool</code>, while <code>scripts/eval_toolcall.py</code> validates tool-use behavior.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 18 measured findings across 22 source files. High-severity items include deep nesting (max indentation depth 6) in <code>dataset/lm_dataset.py</code>, <code>model/model_lora.py</code>, and <code>trainer/rollout_engine.py</code>, and 147 duplicated 6-line blocks across 10 files including <code>scripts/web_demo.py</code> and <code>trainer/trainer_utils.py</code>. Medium-severity items include broad exception handling in <code>trainer/rollout_engine.py</code>, <code>scripts/eval_toolcall.py</code>, and <code>scripts/serve_openai_api.py</code>, plus high branching density in <code>model/model_lora.py</code> and <code>scripts/eval_toolcall.py</code>.</p>
+<p>SDLC observations from structure: no tests, no CI/CD, no Dockerfile, no lockfile. One binary over 5MB is committed: <code>images/minimind-3.gif</code> (5.7MB).</p>
+<p>Dependency advisories: critical CVEs affect <code>nltk@3.8</code>, <code>sentence_transformers@2.3.1</code>, and <code>ujson@5.1.0</code>; high-severity advisories affect <code>jinja2@3.1.2</code>, <code>transformers@4.57.6</code>, <code>flask_cors@4.0.0</code>, and <code>sentencepiece@0.2.0</code>, among others.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>MiniMind is a readable, end-to-end small-LLM training reference built from native PyTorch. It is useful for learning and experimentation, but the vulnerable pinned dependencies, missing tests, missing CI, and uncommitted lockfile make it unsuitable for production without remediation.</p>
             </div>
 
             

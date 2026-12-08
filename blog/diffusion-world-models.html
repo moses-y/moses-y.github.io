@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 6, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,32 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>diffusion world models is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Generating coherent driving video from latent representations requires a world model that understands temporal continuity and controller inputs. This repository trains small diffusion transformers on roughly 47 minutes of GTA 6 driving footage to produce unconditional and action-conditioned video rollouts at 256×144 resolution.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The <code>dit/</code> directory contains the world model: <code>dit/model.py</code> defines <code>WorldDiT</code>, <code>ActionEmbed</code>, and <code>AnchorEncoder</code>; <code>dit/sampling.py</code> handles <code>load_vae</code>, <code>rollout</code>, <code>decode</code>, and <code>write_video</code>; <code>dit/hub.py</code> manages downloads via <code>_download</code> and <code>ensure_data</code>. The <code>vae/</code> directory holds a convolutional VAE in <code>vae/model.py</code> that encodes 256×144 frames into 8×18×32 latents. Training logic lives in <code>dit/train.py</code> and <code>vae/train.py</code>, while <code>scripts/export_hub.py</code> and <code>scripts/frames_from_video.py</code> handle dataset and export tasks.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>dit/rollout.py</code>, which exposes <code>write_raw</code> and delegates to <code>dit/sampling.py</code> for <code>rollout</code> and <code>decode</code>. Sampling calls <code>load_vae</code> from <code>dit/hub.py</code>, which owns <code>_download</code>—the most central function in the repository, invoked from three distinct call sites. <code>dit/model.py</code> defines <code>WorldDiT</code>, referenced by two call sites, and <code>vae/model.py</code> defines <code>VAE</code>, also referenced twice. Three functions read or write files and three run external commands, concentrated in <code>dit/sampling.py</code>, <code>dit/rollout.py</code>, and <code>dit/hub.py</code>.</p>
+<p>The measured import graph reports 14 internal modules with zero import edges and no circular dependencies, while the internal call graph contains 45 resolved edges. Because <code>_download</code> is called from three places and <code>WorldDiT</code>, <code>VAE</code>, <code>load_vae</code>, and <code>rollout</code> are each called from two, changes to <code>dit/hub.py</code> or <code>dit/model.py</code> carry the widest blast radius. No module-to-module import wiring has been mapped beyond these traced call edges.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone the repository and sync dependencies:</p>
+<pre data-lang="sh"><code>git clone https://github.com/moses-y/diffusion-world-models &amp;&amp; cd diffusion-world-models
+uv sync</code></pre>
+<p>Generate videos using <code>dit/rollout.py</code>:</p>
+<pre data-lang="sh"><code>uv run python dit/rollout.py action --steer-demo
+uv run python dit/rollout.py action --pedal-demo
+uv run python dit/rollout.py multi --anchor-every 2</code></pre>
+<p>The first run downloads model weights, the VAE, and test data (~0.8 GB) from Hugging Face. Training the VAE first requires <code>vae/train.py</code>; world model training uses <code>dit/train.py</code>. No environment variables or config files are documented in the repository.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A reinforcement learning or simulation pipeline can condition video generation on recorded controller inputs by invoking <code>dit/rollout.py action</code> with steering and pedal demonstrations, producing synthetic driving footage for data augmentation or controller testing without rendering a full game engine.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 10 measured findings: 2 high and 8 medium.</p>
+<ul><li>High (cognitive_load) - Deep nesting x6, max indentation depth 9 - <code>dit/data.py</code>, <code>dit/model.py</code>, <code>dit/rollout.py</code></li><li>Medium (resource_safety) - File opened without context manager x4 - <code>dit/plot_log.py</code>, <code>dit/train.py</code>, <code>scripts/export_hub.py</code></li></ul>
+<p>Structure-level SDLC gaps: no test files detected, no CI/CD pipeline, and no LICENSE file in the repository root. <code>uv.lock</code> is present in the file listing despite the dependency analysis flagging a missing lockfile.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>This is a small, focused research codebase for latent video world models with clear separation between the VAE, DiT, sampling, and data hub. It is untested, lacks CI and a license, and has deep nesting in core training files, making it suitable for experimentation but not production adoption without refactoring.</p>
             </div>
 
             

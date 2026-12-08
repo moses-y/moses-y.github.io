@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 1, 2026</span>
-                    <span>4 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">C++</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -82,35 +82,31 @@
             <div class="post-content numbered" id="post-content">
                 <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>MiniMax-H3 video and stereo-audio generation normally arrives as a PyTorch/Python stack with hard GPU-memory expectations. Teams that need a portable, self-contained inference binary on Vulkan hardware — and must plan around a ~128 GB model set — have no obvious deployment path, so weight streaming, tiled VAE inference, and memory budgeting become first-order engineering work rather than packaging details.</p>
+<p>Running MiniMax-H3 for video and stereo audio generation typically requires CUDA, PyTorch, Python, or FFmpeg. This repo provides an ncnn Vulkan implementation that removes those dependencies for inference, targeting portable standalone execution on consumer GPUs.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p>This fork provides an ncnn/Vulkan C++ implementation of MiniMax-H3: BF16 text encoder and DiT, FP32 vision and VAEs, dynamic resolution and frame count, stereo audio, LoRA adapters, portable modulation banks, and lossy WebM / lossless Matroska output. <code>src/main.cpp</code> is the sole entry point; <code>src/pipeline.cpp</code> and <code>src/runtime.cpp</code> cover orchestration and runtime, <code>src/shape_memory.cpp</code> and <code>src/memory_budget.cpp</code> own memory planning, and <code>src/shader/</code> holds the Vulkan compute kernels (for example <code>src/shader/h3attention.comp</code>).</p>
-<p>The repository is also a submodule collection: eight vendored dependencies (<code>ncnn</code>, <code>libjpeg-turbo</code>, <code>libpng</code>, <code>libvpx</code>, <code>libwebm</code>, <code>libwebp</code>, <code>opus</code>, <code>zlib-ng</code>) grouped under <code>src</code> and wired by <code>src/deps_codec.cmake</code>, <code>src/deps_ncnn.cmake</code>, and <code>src/FindWebP.cmake</code>. Each is a separate repository; their internals are outside this briefing.</p>
+<p>It implements MiniMax-H3 text-to-video and stereo audio generation from text, keyframes, or multimodal references. Execution starts at <code>src/main.cpp</code> and builds on ncnn via <code>src/CMakeLists.txt</code>. The model directory expects <code>models/h3/</code> with <code>processor/</code>, <code>text_encoder/</code>, <code>vae/</code>, <code>audio_vae/</code>, and <code>transformer/</code> subdirectories. Output supports lossy WebM and lossless Matroska.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts at <code>src/main.cpp</code>. The resolved internal import graph reports <strong>0 internal modules and 0 import edges</strong> across 64 of 64 analyzed code files (C++ 29, C 35), so function-level call paths, filesystem writes, and network calls <strong>have not been mapped for this repository yet</strong>. No edge should be inferred from file names alone.</p>
-<p>File-level ownership is visible from the structure: <code>src/pipeline.cpp</code> for orchestration, <code>src/scheduler.cpp</code> for diffusion scheduling, <code>src/models.cpp</code> for model loading, <code>src/safetensors.cpp</code> for weight parsing, <code>src/lora.cpp</code> for adapters, <code>src/audio_io.cpp</code> and <code>src/image_io.cpp</code> for media I/O, <code>src/matroska_input.cpp</code> for container input, <code>src/reference_input.cpp</code> and <code>src/reference_kv.cpp</code> for multimodal references, <code>src/audio_vae.cpp</code> for audio decoding, and <code>src/attention_layout.cpp</code>, <code>src/attention_tiles.cpp</code>, <code>src/allocation_layout.cpp</code>, <code>src/modulation_builder.cpp</code>, <code>src/condition_tables.cpp</code> for layout and modulation preparation.</p>
+<p>The entry point is <code>src/main.cpp</code>. The resolved import graph reports zero internal modules and zero import edges across 64 analyzed C/C++ files, so inter-file control flow is not statically mapped here; file-by-file wiring must be traced manually. Responsibility is split across files such as <code>src/pipeline.cpp</code> / <code>src/pipeline.h</code> for orchestration, <code>src/memory_budget.cpp</code> / <code>src/memory_budget.h</code> for RAM and VRAM budgeting, <code>src/audio_io.cpp</code> / <code>src/audio_io.h</code> and <code>src/image_io.cpp</code> / <code>src/image_io.h</code> for media I/O, and <code>src/lora.cpp</code> / <code>src/lora.h</code> for LoRA adapters. Vulkan shaders live under <code>src/shader/</code>. No circular dependencies were detected, but the absence of an internal call graph means the blast radius of changes is unmapped.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<p>Submodules must be initialized:</p>
-<pre data-lang="shell"><code>git clone --recurse-submodules https://github.com/moses-y/h3-ncnn-vulkan</code></pre>
-<p>Build is CMake-based via <code>src/CMakeLists.txt</code>; the exact commands live in the README&#39;s &quot;Build from Source&quot; section, which is not reproduced in the available excerpt. CI runs through <code>.github/workflows/CI.yml</code>.</p>
-<p>Configuration is file-based, not environment-based: place <code>models/h3</code> next to the binary (default path <code>models/h3</code>, override with <code>-m</code>). Model acquisition uses the README&#39;s command:</p>
-<pre data-lang="shell"><code>hf download nihui-szyl/h3-ncnn --local-dir models \
-    --include &#39;h3/transformer/fl2va/transformer-core.ncnn.*&#39; \
-    --include &#39;h3/transformer/fl2va/fixed-build/modulations.ncnn.*&#39;</code></pre>
-<p>Keep the <code>fixed-build</code> files — the runtime validates the prepared bank against them.</p>
-<p>Run from the package root:</p>
+<p>Clone the repository and initialize its eight git submodules (libjpeg-turbo, libpng, libvpx, libwebm, libwebp, ncnn, opus, zlib-ng), then configure and build with CMake using <code>src/CMakeLists.txt</code>.</p>
+<pre data-lang="shell"><code>git clone https://github.com/moses-y/h3-ncnn-vulkan
+cd h3-ncnn-vulkan
+git submodule update --init --recursive
+cmake -S src -B build
+cmake --build build</code></pre>
+<p>Download model weights into <code>models/h3/</code> using the README&#39;s <code>hf download</code> command, place <code>models/</code> next to the binary, and run:</p>
 <pre data-lang="shell"><code>export PATH=&quot;$PWD:$PATH&quot;
 h3-ncnn-vulkan</code></pre>
+<p>Exact build flags and runtime arguments beyond <code>-m</code> are not documented in the provided files.</p>
 <h3 id="real-world-use">Real-World Use</h3>
-<p>A studio prototyping a keyframe-conditioned 56-frame clip with stereo audio on a 14 GiB RAM budget selects the FL2VA path and enables rough mode to trade fidelity for DiT throughput, then writes WebM for review. The README reports FL2VA mean step times of 16.68–20.55 s on an RX 9060 XT, so rough-mode level becomes a schedule decision rather than a model swap.</p>
+<p>A workstation generates an 832x480, 124-frame video with stereo audio under a 14 GiB RAM budget. The README reports roughly 39 seconds per DiT iteration on an RX 9060 XT using the 50-point schedule and BF16 modulation bank. The CLI reads text, first/last frames, or multimodal references and writes WebM or Matroska output.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<p>Static analysis produced <strong>37 findings (13 high, 24 medium, 0 low)</strong> across three kinds:</p>
-<ul><li><strong>High</strong> - deep nesting, 19 occurrences, maximum indentation depth 16 - <code>src/lora.cpp</code>, <code>src/main.cpp</code>, <code>src/memory_budget.cpp</code>; flatten with guard clauses and extracted blocks</li><li><strong>High</strong> - oversized files, 2 files; <code>src/shape_memory.cpp</code> reaches 2,370 code lines - <code>src/shape_memory.cpp</code>, <code>src/lora.cpp</code>; split by responsibility</li><li><strong>Med</strong> - high branching density, 16 files; 48 branch points over 144 lines - <code>src/allocation_layout.cpp</code>, <code>src/audio_io.cpp</code>, <code>src/image_io.cpp</code>; decompose decision-heavy logic</li></ul>
-<p>Audit findings:</p>
-<ul><li><strong>High</strong> - pin third-party GitHub Actions to a 40-character commit SHA, keeping <code># vN</code> comments - <code>.github/workflows</code> (<code>softprops/action-gh-release@v3</code>)</li><li><strong>High</strong> - add a test suite; 29 source files, no test files - repository-wide; one test per public entry point plus a CI step</li><li><strong>Low</strong> - set <code>timeout-minutes</code> on workflow jobs; two workflows declare none - <code>.github/workflows/CI.yml</code></li></ul>
-<p>Hygiene is otherwise reasonable: licence present, CI present, no committed secrets found; no lockfile and no Dockerfile.</p>
+<p>Static analysis found 37 findings (13 high, 24 medium, 0 low) across 3 kinds, based on source inspection rather than opinion:</p>
+<ul><li>High - Deep nesting up to 16 indentation levels in <code>src/lora.cpp</code>, <code>src/main.cpp</code>, and <code>src/memory_budget.cpp</code>; flatten with early returns and guard clauses.</li><li>High - Oversized files: <code>src/shape_memory.cpp</code> and <code>src/lora.cpp</code> at 2,370 code lines; split by responsibility.</li><li>Medium - High branching density: 48 branch points over 144 lines in <code>src/allocation_layout.cpp</code>, <code>src/audio_io.cpp</code>, and <code>src/image_io.cpp</code>; decompose decision logic.</li></ul>
+<p>SDLC observations from file structure:</p>
+<ul><li>High - No test suite exists; add tests per public entry point and a CI step to run them.</li><li>High - Third-party GitHub Actions are not pinned to commit SHAs in <code>.github/workflows</code>; pin <code>softprops/action-gh-release@v3</code> and similar to SHA.</li><li>Low - Workflow jobs in <code>.github/workflows/CI.yml</code> lack <code>timeout-minutes</code>, risking overlaps on scheduled runs.</li></ul>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>The fork delivers a credible standalone inference path with real memory engineering and documented GPU benchmarks, but it carries zero stars and an unverified fork lineage, so upstream <code>nihui/h3-ncnn-vulkan</code> (2,276 stars) remains the safer baseline for evaluation. With no tests and two oversized, deeply nested files, it suits experimentation on controlled hardware more than unattended production deployment.</p>
+<p>This is a dependency-free Vulkan port of MiniMax-H3 with real performance numbers, but it is untested, has deep nesting and oversized source files, and carries unpinned CI actions. Suitable for engineers willing to refactor and validate before production use.</p>
             </div>
 
             

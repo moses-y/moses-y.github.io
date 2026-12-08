@@ -1,13 +1,13 @@
 # Clusters, in prose
 
-> 47 groups covering 121 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
+> 47 groups covering 122 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
 >
 > **These groupings are INFERRED.** They come from cosine distance between neural embeddings, not from anything measured in a tree. Density is a stronger claim than the connected components this used previously - a bridge repository no longer welds two unrelated neighbourhoods together - but a group of 7 still means 7 closely related projects, not 7 copies of one. Read a large group as a thread to pull, never as a list of duplicates to delete.
 
 ## What the numbers say
 
-- 20 of the 47 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
-- 1 of the 121 clustered repositories (1%) have never been audited. Every keeper chosen over one of them is a provisional choice.
+- 19 of the 47 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
+- All 122 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
 - No group is entirely unaudited, so there is no group whose keeper is a guess about a guess.
 
 ## How to use this
@@ -32,15 +32,16 @@ Keeper: **cezar** (B, 79.8). Mean grade across the 7 audited members is 70.3. Ev
 | parallel-code | Web & Interfaces | TypeScript | C 62.6 | 254 |
 | orca | Web & Interfaces | TypeScript | C 61.6 | 6335 |
 
-### c003 - 4 repositories
+### c003 - 5 repositories
 
-Crosses a domain boundary: 3 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
+Crosses a domain boundary: 3 Systems & Infra, 2 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **hyprnote** (C, 61). Mean grade across the 4 audited members is 54.9. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **yogurt** (C, 63.6). Mean grade across the 5 audited members is 56.7. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **hyprnote** | Systems & Infra | Rust | C 61 | 3671 |
+| **yogurt** | Web & Interfaces | TypeScript | C 63.6 | 1473 |
+| hyprnote | Systems & Infra | Rust | C 61 | 3671 |
 | stenoai | Web & Interfaces | TypeScript | C- 58.4 | 62 |
 | murmure | Systems & Infra | Rust | C- 53.6 | 435 |
 | meetily | Systems & Infra | Rust | D 46.7 | 509 |
@@ -561,6 +562,17 @@ Keeper: **llama2.c** (C-, 58). Mean grade across the 2 audited members is 56.3. 
 | --- | --- | --- | --- | --- |
 | **llama2.c** | AI & Data | Python | C- 58 | 25 |
 | ktransformers | AI & Data | Python | C- 54.5 | 1570 |
+
+### c047 - 2 repositories
+
+All 2 in AI & Data.
+
+Keeper: **train-llm-from-scratch** (C-, 56.2). Mean grade across the 2 audited members is 49.5. Every member is audited, so the choice of keeper rests on evidence.
+
+| repository | domain | language | grade | files |
+| --- | --- | --- | --- | --- |
+| **train-llm-from-scratch** | AI & Data | Python | C- 56.2 | 186 |
+| minimind | AI & Data | Python | D 42.8 | 49 |
 
 ---
 

@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 25, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,29 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>open orange is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Cloudflare Workers bind applications to Cloudflare&#39;s metering and runtime limits. OpenOrange runs existing Workers and Durable Objects unchanged on AWS, GCP, Azure, or self-hosted servers, using <code>wrangler.jsonc</code> without code changes.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>It is a TypeScript monorepo managed with pnpm. <code>packages/runtime-node</code> implements the Workers runtime and bindings. <code>packages/cloudflare-conformance</code> holds conformance fixtures and probes. <code>examples/</code> contains runnable Workers such as <code>examples/hello-durable-object/src/index.ts</code>, which defines a <code>Greeter</code> Durable Object with <code>fetch</code>, <code>sayHello</code>, and <code>constructor</code>. The <code>orange</code> CLI replaces <code>wrangler dev</code> with <code>orange dev</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at entry points such as <code>run</code> in <code>examples/multi-worker/jobs/src/index.ts:13</code>, which reaches 399 functions, and <code>serve</code> in <code>packages/runtime-node/src/bindings/assets/handler.ts:41</code>, which reaches 412. A traced path <code>run -&gt; fetch</code> hits the network via <code>env.AUTH.fetch</code>, the filesystem via <code>sandbox.mkdir</code>, and the database via <code>env.DB.prepare(sql).bind(...params).all</code> in only a few hops. <code>serve</code> flows through <code>handleRequest</code> to <code>getResponseOrAssetIntent</code> and out via <code>requests.get</code>.</p>
+<p>The module graph shows <code>tests/harness/orange-dev</code> as a hub with 99 dependents, so changes there have wide blast radius. <code>packages/runtime-node/src/internal/rivetkit</code> and <code>packages/runtime-node/src/globals/http.ts</code> sit in import cycles. <code>isRecord</code> is the most-called internal symbol, referenced from 129 places, making it a high-risk change target.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Install with <code>pnpm add -g open-orange</code>. Requires Node.js 22+, pnpm, and Docker for deployment. A Worker project needs <code>wrangler.jsonc</code>, <code>wrangler.json</code>, or <code>wrangler.toml</code>. Run locally with <code>orange dev</code>. Deploy with:</p>
+<pre data-lang="sh"><code>orange login
+orange link --cluster &lt;cluster-name&gt;
+orange deploy</code></pre>
+<p>Configuration lives in the project&#39;s Wrangler file; no app code changes are required.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team running <code>examples/hello-durable-object/src/index.ts</code> can move a Durable Object off Cloudflare using <code>orange migrate</code>, which copies each object&#39;s SQLite database while traffic keeps serving. The same <code>fetch</code> handler runs on self-hosted infrastructure behind <code>orange dev</code> on port 8787.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis reports 311 findings across 5 kinds: 101 high, 208 medium, 2 low. Key results include deep nesting in 22 locations (<code>tests/harness/orange-dev.ts</code>, <code>packages/runtime-node/src/internal/rivetkit.ts</code>, <code>packages/runtime-node/src/globals/http.ts</code>), 18 import cycle members, 7 hub modules, 11 oversized files, and 2 files with high branching density (<code>packages/runtime-node/src/bindings/durable-objects/rpc/codec.ts</code>, <code>src/cli/issue-report.ts</code>). These are static-analysis results, not opinion.</p>
+<p>SDLC observations from file structure:</p>
+<ul><li>High - Committed secrets detected - repository hygiene</li><li>High - GitHub Actions not pinned to commit SHA - <code>.github/workflows</code> (<code>pnpm/action-setup@v4</code>)</li><li>Medium - No least-privilege <code>GITHUB_TOKEN</code> permissions - <code>.github/workflows/ci.yaml</code></li><li>Medium - Mutable container base image - <code>examples/sandbox/Dockerfile</code> (<code>docker.io/cloudflare/sandbox:0.4.18</code>)</li><li>Medium - No dependency vulnerability scan in CI - <code>.github/workflows</code></li><li>Medium - Generated build output committed to <code>src</code> (17 files)</li><li>Medium - <code>checkout</code> keeps credentials (<code>persist-credentials</code> not set) - <code>.github/workflows/ci.yaml</code></li><li>Low - No <code>timeout-minutes</code> on workflow jobs - <code>.github/workflows/release.yaml</code></li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>OpenOrange is a concrete escape hatch from Cloudflare Workers metering, with a real runtime and conformance suite. The code has measurable maintainability debt—cycles, hubs, and deep nesting—and the CI supply chain needs hardening before production self-hosting.</p>
             </div>
 
             

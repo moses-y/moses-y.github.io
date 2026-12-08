@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 5, 2026</span>
-                    <span>4 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Shell</span>
                     <span class="post-type">original</span>
                 </div>
@@ -82,32 +82,28 @@
             <div class="post-content numbered" id="post-content">
                 <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>AI tooling is distributed across many independent GitHub repositories, and classifying it by repository name produces unreliable results: a repo called &quot;X&quot; may or may not actually be a skill pack, MCP server, or plugin. <code>ai-atlas</code> solves discovery by classifying on repository <em>contents</em> and exposing the result as one browsable collection, with each member kept as a live Git submodule rather than a copied snapshot.</p>
+<p>AI tooling repositories are scattered across GitHub, and a repository&#39;s name does not reliably indicate whether it is a skill pack, MCP server, or plugin. Teams need a content-classified, field-organized mirror of these forks without manually tracking each project.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p>The root is a four-file control plane: <code>README.md</code>, <code>.gitmodules</code>, <code>scripts/sync-atlas.sh</code>, and <code>.github/workflows/sync.yml</code>. <code>.gitmodules</code> is the manifest for 191 member repositories; <code>scripts/sync-atlas.sh</code> refreshes membership; the workflow triggers that refresh daily.</p>
-<p>Members are grouped into fields — <code>skills</code> (97), <code>plugins</code> (89), <code>mcp</code> (23), <code>claude-code</code> (15), <code>memory</code> (12), <code>prompts</code> (8), <code>context-engineering</code> (6) — and a repository may appear in several fields when it genuinely is several things.</p>
-<p>Classification itself lives outside this repository. The README states that membership is detected by Glossa from repository contents, with the rules held in <code>src/fields.json</code> in the separate <code>moses-y/moses-y.github.io</code> project. This repo contains no classifier; it contains the resulting index and the sync mechanism. The README also distinguishes this content-based collection from the name-matched <code>skills-hub</code>.</p>
+<p><code>ai-atlas</code> is a monorepo of 191 git submodules grouped into field folders: skills (97), plugins (89), mcp (23), claude-code (15), memory (12), prompts (8), and context-engineering (6). Membership is determined by Glossa based on repository contents, not names, so a repository can appear under multiple fields. The registry lives in <code>.gitmodules</code>, and daily synchronization is handled by <code>scripts/sync-atlas.sh</code>, triggered through <code>.github/workflows/sync.yml</code>.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts at <code>.github/workflows/sync.yml</code>, which runs on a daily schedule and invokes <code>scripts/sync-atlas.sh</code>. That script is the only executable code in the repository. The measured analysis resolved <strong>0 internal modules, 0 import edges, and 0 modules inside circular dependencies</strong> across the single Shell file, so there is no internal call graph to trace: the script is a leaf whose effect is on the submodule manifest (<code>.gitmodules</code>) and the pinned gitlink tree, not on any application runtime.</p>
-<p>File-by-file responsibility:</p>
-<ul><li><code>.github/workflows/sync.yml</code> — scheduled trigger for the refresh.</li><li><code>scripts/sync-atlas.sh</code> — membership refresh and submodule pinning; widest blast radius in the repo, since one script governs registration and revision of all 191 members.</li><li><code>.gitmodules</code> — field/repository-to-URL and path mapping; the effective configuration file.</li><li><code>README.md</code> — generated catalogue plus clone instructions.</li></ul>
-<p>The second-widest dependency is external: <code>src/fields.json</code> in <code>moses-y/moses-y.github.io</code> drives membership decisions, so classification can change without a commit here. There are no cycles to reason about, but there is also no mapped helper-level path inside the script; the wiring below the workflow entry point has not been mapped in detail by the available analysis.</p>
+<p>Execution starts at <code>scripts/sync-atlas.sh</code>, the only shell file analyzed. It runs git submodule operations against the remotes listed in <code>.gitmodules</code>, touching the filesystem by initializing or updating submodule working trees and the network by fetching from upstream repositories. The static import graph shows 0 internal modules, 0 import edges, and 0 circular dependencies, meaning there is no internal code wiring to map beyond the shell script itself. <code>scripts/sync-atlas.sh</code> owns the widest blast radius: any change to it affects every submodule sync across all 191 members.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<p>Setup, using the README&#39;s documented commands:</p>
+<p>Clone the full collection with submodules:</p>
 <pre data-lang="bash"><code>git clone --recurse-submodules https://github.com/moses-y/ai-atlas</code></pre>
-<p>To initialise a single member:</p>
-<pre data-lang="bash"><code>git submodule update --init skills/agent-skills</code></pre>
-<p>Configuration is <code>.gitmodules</code>; no environment variables, keys, or credential files are documented in the repository. Running the sync locally is not documented with flags — inspect <code>scripts/sync-atlas.sh</code> for arguments before invoking it directly. The supported path is the scheduled GitHub Actions run.</p>
+<p>To initialize a single field or repository:</p>
+<pre data-lang="bash"><code>git submodule update --init &lt;field&gt;/&lt;repo&gt;</code></pre>
+<p>There is no <code>package.json</code>, <code>pyproject.toml</code>, <code>Dockerfile</code>, or <code>Makefile</code>, so no build step or package manager is involved. No environment variables or configuration files are documented in the repository. The entry point to run synchronization is <code>scripts/sync-atlas.sh</code>.</p>
 <h3 id="real-world-use">Real-World Use</h3>
-<p>An engineer needs a browser-automation skill and an MCP server, but does not know which of the 191 repositories are genuine instances of either. They initialise the relevant field path, inspect the member repository in place, and pin it in their own work:</p>
-<pre data-lang="bash"><code>git submodule update --init mcp/&lt;repo&gt;
-git -C mcp/&lt;repo&gt; log -1</code></pre>
-<p>The pinned gitlink gives a reproducible revision without vendoring code.</p>
+<p>A team evaluating agent skills and MCP servers locally clones the repository, then initializes only the folders they need:</p>
+<pre data-lang="bash"><code>git clone --recurse-submodules https://github.com/moses-y/ai-atlas
+cd ai-atlas
+git submodule update --init skills/agent-skills mcp/some-server</code></pre>
+<p>This provides an offline mirror of selected AI tooling forks without pulling all 191 submodules.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<p>Static analysis covered 1 of 1 code files (Shell 1) and found 0 internal modules, 0 import edges, and 0 circular dependencies. These are deterministic counts, not opinions. Repository hygiene: CI present, tests absent, licence absent, lockfile absent, Dockerfile absent, no committed secrets found.</p>
-<ul><li><strong>Medium</strong> - No test files detected, leaving the sync path unverified - repository-wide</li><li><strong>Medium</strong> - No <code>LICENSE</code> file, so usage and redistribution rights for the aggregate are unclear - root</li><li><strong>Low</strong> - No lockfile or equivalent manifest beyond Git&#39;s gitlink pointers, so there is no separate record of the reviewed 191-repository revision set - root</li><li><strong>Low</strong> - Classification rules live in an external repository, so membership can shift without a change here - <code>src/fields.json</code> in <code>moses-y/moses-y.github.io</code></li></ul>
+<p>Static analysis (not opinion) found:</p>
+<ul><li>0 internal modules, 0 import edges, 0 circular dependencies across 1 analyzed shell file</li><li>No test files detected (Medium/SDLC)</li><li>No LICENSE file (Medium/SDLC)</li><li>No Dockerfile or lockfile present</li><li>CI is present via <code>.github/workflows/sync.yml</code></li><li>No committed secrets found</li></ul>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>This is a small, well-scoped index with a clear separation between the catalogue and the classifier; the daily sync and submodule pinning make it practical for discovery without duplicating upstream code. The absence of a licence and of any verification for the sync path are the material gaps. Suitable as a reference index for engineers evaluating the collection, not as a vendored dependency.</p>
+<p>This is a submodule index and daily sync automation, not a library or application. It works well as a read-only, content-classified mirror of AI tooling forks, but the absence of tests, a license, and a lockfile means it should not be treated as extensible or production-grade infrastructure.</p>
             </div>
 
             

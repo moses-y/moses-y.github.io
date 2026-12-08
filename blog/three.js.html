@@ -60,7 +60,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 7, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">JavaScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,9 +79,38 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>three.js is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Browser 3D work otherwise means assembling a renderer, scene graph, math library, loader set, material system, and shading language separately, then wiring them into one build. This repository packages that work as a portfolio of five self-contained projects — <code>examples</code>, <code>editor</code>, <code>manual</code>, <code>tsl</code>, and <code>devtools</code> — over the shared library core in <code>src/</code> and the prebuilt bundles in <code>build/</code> (<code>three.module.js</code>, <code>three.webgpu.js</code>, <code>three.tsl.js</code>).</p>
+<h3 id="what-this-does">What This Does</h3>
+<p><code>examples/</code> (2,524 files) is the largest project: runnable demos plus <code>examples/jsm</code> addons — loaders such as <code>examples/jsm/loaders/TIFFLoader.js</code>, environments, and TSL lighting nodes. <code>editor/</code> (143 files) is a scene editor built on the command pattern (<code>editor/js/commands/SetGeometryCommand.js</code>, <code>SetMaterialCommand.js</code>) with undo/redo and JSON serialization. <code>manual/</code> (564 files) is documentation plus standalone tools; <code>tsl/</code> (18 files) is the node-based shading package; <code>devtools/</code> (16 files) is a browser extension that inspects three.js objects in a page.</p>
+<p>Recurring techniques: ES modules with tree-shakeable entry points (checked by <code>test/treeshake/index.js</code>), WebGL and WebGPU backends, node-graph shading in <code>src/nodes/</code>, and JSON round-tripping for editor state.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts in four mapped places. <code>init</code> at <code>test/treeshake/index.js:7</code> reaches 3 functions and is called from 2 places; <code>execute</code> at <code>editor/js/commands/AddObjectCommand.js:27</code> reaches 2 functions with no in-repo caller, so the editor&#39;s UI dispatch path is not statically resolved; <code>setup</code> at <code>examples/jsm/tsl/lighting/data/AmbientLightDataNode.js:59</code> reaches 1 function from 2 callers; <code>main</code> at <code>manual/examples/threejs-responsive.js:3</code> reaches 3 functions.</p>
+<p>The only traced external effect is filesystem: <code>main</code> → <code>readJSON</code> → <code>fs.readFileSync</code>, two hops from <code>manual/examples/threejs-responsive.js</code> into <code>manual/resources/tools/geo-picking/make-geo-picking-texture-ogc.js</code>. No database or network effects are mapped.</p>
+<p>The internal call graph has 110 resolved edges. <code>onChange</code> is called from 8 places and is owned by <code>editor/js/Sidebar.Material.BooleanProperty.js</code> (called from 7 other files); <code>parse</code> from 7 places, owned by <code>examples/jsm/loaders/TIFFLoader.js</code> (5 callers); <code>constructor</code> → <code>clone</code> fires 9 times. Rendering work concentrates in <code>src/renderers/webgl/WebGLIndexedBufferRenderer.js</code> (<code>setMode</code>, <code>setIndex</code>, <code>render</code>, <code>renderInstances</code>) and <code>src/renderers/webgl/WebGLShaderCache.js</code> (<code>update</code>, <code>remove</code>, stage lookups).</p>
+<p>Blast radius is set by three hubs: <code>src/nodes/tsl/TSLBase.js</code> (109 importers, 23 imports), <code>src/utils.js</code> (82 importers, 0 imports), <code>src/nodes/accessors/Position.js</code> (34 importers). The import graph reports 0 modules inside circular dependencies, so the risk is breadth, not cycles.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Setup uses npm with a committed lockfile:</p>
+<pre data-lang="sh"><code>git clone --depth=1 https://github.com/moses-y/three.js
+cd three.js
+npm ci</code></pre>
+<p>No Dockerfile exists. Build and test script names live in <code>package.json</code> and were not enumerated in this analysis pass; read that file before invoking them. No environment variables or API keys are declared in the structure.</p>
+<p>Running it: consume the library from <code>build/</code> (e.g. <code>build/three.module.js</code>) or <code>src/</code>; browser entry points are <code>editor/index.html</code>, <code>devtools/index.html</code>, and <code>docs/index.html</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>Use the library for the scene, and the editor for authoring:</p>
+<pre data-lang="js"><code>import * as THREE from &#39;./build/three.module.js&#39;;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);</code></pre>
+<p><code>editor/js/commands/SetGeometryCommand.js</code> and <code>SetMaterialCommand.js</code> provide the undo/redo model if you embed editing in a product; <code>examples/jsm/loaders/TIFFLoader.js</code> covers asset ingestion.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis produced 255 findings (40 high, 211 medium, 4 low) across three kinds:</p>
+<ul><li>High (clarity) — hub module x20; <code>src/nodes/tsl/TSLBase.js</code>, <code>src/utils.js</code>, <code>src/nodes/accessors/Position.js</code> concentrate dependents, so churn here is high-blast-radius.</li><li>High (cognitive load) — deep nesting x30; max indentation depth 7 in <code>src/objects/Mesh.js</code>, <code>src/math/Interpolant.js</code>, <code>src/loaders/FileLoader.js</code>.</li><li>Medium (cognitive load) — high branching density x10; 107 branch points over 251 lines in <code>src/nodes/core/NodeUtils.js</code>, <code>src/core/EventDispatcher.js</code>, <code>src/nodes/lighting/AnalyticLightNode.js</code>.</li><li>Low (dependency) — <code>@eslint/js</code> declared <code>^9.0.0</code>, one major behind 10.0.1.</li><li>Low (packaging) — no Dockerfile; container deployment is undefined.</li></ul>
+<p>Structure supports the rest: 475 test files, GitHub Actions CI, license, lockfile, no committed secrets. The import graph covered 1,500 of 1,770 JavaScript files, so the remaining files are outside the measured counts.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>This is a mature, well-tested 3D platform with unusually broad example, editor, manual, and tooling coverage, and its import graph is cycle-free. The cost of change is concentrated in a few hub modules and deeply nested core files, so modifications there need focused regression testing. Teams building browser 3D should adopt the library core and treat <code>examples/</code> as the integration reference rather than the editor as a product dependency.</p>
             </div>
 
             
