@@ -125,6 +125,11 @@
             gm.src = '/assets/js/glass-mode.js';
             document.body.appendChild(gm);
         }
+        if (!document.querySelector('script[src*="estate-backdrop.js"]')) {
+            const eb = document.createElement('script');
+            eb.src = '/assets/js/estate-backdrop.js';
+            document.body.appendChild(eb);
+        }
 
         // Mobile Menu
         const navToggle = document.getElementById('nav-toggle');
@@ -260,7 +265,7 @@
         const backToTop = document.getElementById('back-to-top');
 
         window.addEventListener('scroll', () => {
-            navbar && navbar.classList.toggle('scrolled', window.scrollY > 50);
+            navbar && navbar.classList.toggle('scrolled', window.scrollY > 8); // was 50: the hero badge slid under the clear bar from 38px
             backToTop && backToTop.classList.toggle('visible', window.scrollY > 500);
             highlightNav();
         });
@@ -400,77 +405,12 @@
             setNum('pl-axes', pipeline.axes);
         }
 
-        // Draws the estate behind the hero from the umap coordinates already in the
-        // index: 1295 points and their strongest similarity links. Deliberately 2D
-        // canvas rather than the 3D graph - same data, no WebGL, no second fetch.
+        // The estate map itself is drawn by estate-backdrop.js on every page
+        // but the Code Graph; this only labels the home page's link to it.
         function drawHeroMap(idx) {
-            const cv = document.getElementById('hero-map');
-            if (!cv || !idx || !idx.repos) return;
+            if (!idx || !idx.repos) return;
             const pts = idx.repos.filter(r => r.u);
             if (!pts.length) return;
-
-            const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const DOM_COLOR = {
-                'AI & Data': '#E0521F', 'Web & Interfaces': '#C08457',
-                'Systems & Infra': '#6d9e70', 'Mobile': '#D9A441'
-            };
-            const pos = new Map(pts.map(r => [r.i, r]));
-            // The strongest links only: 3187 faint lines is noise, not a picture.
-            const links = (idx.links || [])
-                .filter(l => l[2] >= 0.55 && pos.has(l[0]) && pos.has(l[1]))
-                .slice(0, 900);
-
-            let w = 0, h = 0, t = 0, raf = 0;
-            const ctx = cv.getContext('2d');
-            const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-
-            function size() {
-                const d = Math.min(2, window.devicePixelRatio || 1);
-                const b = cv.getBoundingClientRect();
-                w = b.width; h = b.height;
-                cv.width = Math.max(1, w * d); cv.height = Math.max(1, h * d);
-                ctx.setTransform(d, 0, 0, d, 0, 0);
-            }
-            // Fill the frame and keep the layout square so clusters stay recognisable.
-            const P = (r, drift) => {
-                const span = Math.max(w, h) * 1.05;
-                const ox = (w - span) / 2, oy = (h - span) / 2;
-                const wob = drift ? Math.sin(t / 90 + r.u[2] * 6) * 3 : 0;
-                return { x: ox + r.u[0] * span + wob, y: oy + r.u[1] * span - wob };
-            };
-
-            function frame() {
-                ctx.clearRect(0, 0, w, h);
-                ctx.strokeStyle = css('--accent') || '#C08457';
-                ctx.globalAlpha = 0.10; ctx.lineWidth = 0.6;
-                ctx.beginPath();
-                for (const l of links) {
-                    const a = P(pos.get(l[0]), !still), b = P(pos.get(l[1]), !still);
-                    ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-                }
-                ctx.stroke();
-                for (const r of pts) {
-                    const p = P(r, !still);
-                    ctx.globalAlpha = r.x ? 0.75 : 0.42;
-                    ctx.fillStyle = DOM_COLOR[r.g] || '#9C8B7D';
-                    const rad = 1 + Math.min(2.6, (r.f || 0) / 400);
-                    ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.284); ctx.fill();
-                }
-                ctx.globalAlpha = 1;
-                if (!still) { t += 1; raf = requestAnimationFrame(frame); }
-            }
-
-            size(); frame();
-            addEventListener('resize', () => { size(); if (still) frame(); });
-            // Nothing to animate while it is off-screen.
-            if (!still && 'IntersectionObserver' in window) {
-                new IntersectionObserver(es => {
-                    for (const e of es) {
-                        if (e.isIntersecting && !raf) { raf = requestAnimationFrame(frame); }
-                        else if (!e.isIntersecting && raf) { cancelAnimationFrame(raf); raf = 0; }
-                    }
-                }, { threshold: 0 }).observe(cv);
-            }
             const cta = document.querySelector('.hero-map-cta span');
             // "of N" because the two can differ: a repo the embedding service
             // refused has no position, and a bare 1,759 beside the hero's 1,760
