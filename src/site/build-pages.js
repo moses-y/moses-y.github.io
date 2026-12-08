@@ -119,12 +119,12 @@ ${NAV}
     </section>
 ${faqHtml}
     <section class="reveal">
-        <div class="container" style="text-align:center;">
+        <div class="container">
             <div class="section-header">
                 <span class="section-label">Related</span>
                 <h2 class="section-title">Explore related services</h2>
             </div>
-            <div class="timeline-tags" style="justify-content:center;">
+            <div class="timeline-tags">
                 ${related}
             </div>
         </div>
