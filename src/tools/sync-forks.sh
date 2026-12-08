@@ -52,6 +52,21 @@ while IFS= read -r repo; do
     skipped=$((skipped+1)); continue
   fi
 
+  # A fork runs its upstream's workflows on every sync, and 1,729 forks doing
+  # that queued 1,310 jobs ahead of this site's own on 2026-12-08: every
+  # account shares one runner pool. So Actions is turned off in a fork before
+  # it is synced; a new fork starts with it on. Needs Administration: write.
+  actions=$(gh api "/repos/$repo/actions/permissions" --jq '.enabled' 2>/dev/null)
+  if [ "$actions" = "true" ]; then
+    if [ "$DRY_RUN" = "1" ]; then
+      echo "DRY   $repo - would turn Actions off"
+    elif gh api -X PUT "/repos/$repo/actions/permissions" -F enabled=false >/dev/null 2>&1; then
+      echo "OFF   $repo - Actions turned off"
+    else
+      echo "WARN  $repo - could not turn Actions off (token needs Administration: write)"
+    fi
+  fi
+
   if [ "$DRY_RUN" = "1" ]; then
     echo "DRY   $repo ($branch) — would sync from upstream"
     continue
