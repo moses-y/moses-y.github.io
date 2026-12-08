@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,27 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>ktransformers is a Python project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Python or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Running LLM inference and fine-tuning across CPU-GPU heterogeneous hardware requires custom kernels and scheduling logic that most frameworks do not expose. KTransformers targets this gap with two user-facing capabilities: inference and supervised fine-tuning (SFT), both drawn from the <code>kt-kernel</code> source tree.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The repository is a portfolio, not a single codebase. It holds three projects: <code>archive/</code> (884 files), <code>kt-kernel/</code> (435 files), and <code>third_party/</code> (34 files). It also aggregates four git submodules: <code>custom_flashinfer</code>, <code>llama.cpp</code>, <code>pybind11</code>, and <code>sglang</code>. Primary language is Python, with C++ CUDA kernels under <code>archive/csrc/</code>. Key surface area includes model definitions (<code>archive/kt-sft/ktransformers/models/modeling_deepseek.py</code>), operator kernels (<code>archive/kt-sft/ktransformers/operators/experts.py</code>), and the serving entry point (<code>archive/kt-sft/ktransformers/server/main.py</code>).</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>archive/kt-sft/ktransformers/server/main.py:103</code>, which reaches 401 functions. <code>create_app</code> (line 29) reaches 44 functions; <code>mount_app_routes</code> (line 21) reaches 39. Traced paths show three effects: <code>main -&gt; open</code> writes to the filesystem via <code>manifest_path.open</code>; <code>run -&gt; _run_impl</code> shells out via <code>subprocess.run</code> in <code>archive/kt-sft/ktransformers/operators/flashinfer_wrapper.py:152</code>; and <code>mount_app_routes -&gt; post_db_creation_operations -&gt; create_default_assistant -&gt; db_count_assistants</code> queries the database via <code>db.query(Assistant).count</code>.</p>
+<p>Control concentrates in a few files. <code>archive/kt-sft/ktransformers/server/balance_serve/inference/query_manager.py</code> is called from 55 other files. <code>archive/kt-sft/ktransformers/operators/experts.py</code> defines 76 functions and 15 classes. The internal call graph has 4,943 resolved edges; <code>forward -&gt; to</code> appears 468 times and <code>main -&gt; print</code> 329 times. The module graph has no circular dependencies, but <code>ktransformers.py</code> is a hub: 15 modules import it, so changes there carry wide blast radius.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone the repo:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/ktransformers</code></pre>
+<p>Build with Docker using <code>archive/Dockerfile</code> or <code>archive/Makefile</code>, or install the Python package from <code>archive/kt-sft/pyproject.toml</code> via pip. The server entry point is <code>archive/kt-sft/ktransformers/server/main.py</code>. No environment variables or config file names are evidenced in the provided structure, so those steps are undocumented here.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team fine-tuning DeepSeek-V4-Flash with LoRA on consumer GPUs can load the model through <code>ktransformers.py</code>, route routed experts to CPU via <code>kt-kernel/python/experts_base.py</code>, and serve inference through <code>main.py</code>. The repo documents native MXFP4 and RAWINT4 expert support for DeepSeek-V4-Flash and Kimi K2.5 respectively.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 624 findings (222 high, 352 medium, 50 low), not opinion. High-severity issues include broad exception handling (11 instances) in <code>ktransformers.py</code>, <code>kt-kernel/python/sft/dist_utils.py</code>, and <code>kt-kernel/python/experts_base.py</code>; deep nesting (43 instances, max depth 7) in <code>kt-kernel/python/experts_base.py</code> and <code>archive/kt-sft/ktransformers/server/balance_serve/inference/sampling/penaltylib/orchestrator.py</code>; and oversized files (5 instances, e.g. 741-line <code>kt-kernel/python/experts_base.py</code>). <code>ktransformers.py</code> is a hub module with 15 dependents.</p>
+<p>SDLC observations from structure:</p>
+<ul><li>[High] Pin third-party GitHub Actions to commit SHAs in <code>.github/workflows</code> (currently uses <code>@v3</code> tags).</li><li>[High] Upgrade <code>transformers@4.51.3</code> (CVE-2026-4372 plus 25 more advisories).</li><li>[High] Commit a lockfile beside <code>archive/kt-sft/pyproject.toml</code>.</li><li>[Medium] Declare least-privilege <code>GITHUB_TOKEN</code> permissions in <code>.github/workflows/docker-image.yml</code>.</li><li>[Medium] Enable Dependabot or Renovate (10 manifests, no bot).</li><li>[Medium] Pin container base image by digest in <code>archive/.devcontainer/Dockerfile</code>.</li><li>[Medium] Gate PRs on dependency vulnerability scanning.</li><li>[Medium] Move large binaries (multiple PDFs over 5 MB in <code>doc/</code>) to Git LFS.</li><li>[Medium] Set <code>persist-credentials: false</code> on checkout in <code>.github/workflows/release-pypi.yml</code>.</li><li>[Medium] Add a non-root <code>USER</code> to the container image in <code>archive/.devcontainer/Dockerfile</code>.</li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>KTransformers is a functional research framework for CPU-GPU LLM inference and MoE fine-tuning, with real submodule integration and documented model support. The code shows production-readiness gaps: unpinned dependencies and actions, broad exception handling, deep nesting, and a hub module that raises change risk. Use it for experimentation or internal tooling; harden the supply chain and refactor hot paths before production serving.</p>
             </div>
 
             
