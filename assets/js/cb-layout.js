@@ -139,7 +139,10 @@
         ctx.font = font;
         c.width = Math.ceil(ctx.measureText(text).width) + 24; c.height = 76;
         ctx.font = font; ctx.fillStyle = color; ctx.textBaseline = 'middle';
+        // A dark halo, so a label reads over any part of the backdrop.
+        ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 14;
         ctx.fillText(text, 12, 40);
+        ctx.shadowBlur = 0; ctx.fillText(text, 12, 40);
         var tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
         // sizeAttenuation off: a constant size on screen. Sized in world units,

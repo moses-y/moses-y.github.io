@@ -103,7 +103,7 @@
             }
 
             var Graph = ForceGraph3D({ controlType: 'orbit' })(document.getElementById('graph'))
-                .backgroundColor('#06070f')
+                .backgroundColor('rgba(0,0,0,0)')
                 .graphData({ nodes: nodes, links: links })
                 .nodeLabel(hoverCard)
                 // Repos capped small so a 500-repo language is a cloud, not a ball.
