@@ -65,6 +65,8 @@ const POST_CSS = `        /* The palette is not declared here. It lives in asset
         }
         .listen-btn:hover, .listen-stop:hover { border-color: var(--accent, #4f7cff); color: var(--accent, #4f7cff); }
         .listen-stop { padding: 8px 12px; }
+        /* display: flex above would otherwise beat the hidden attribute. */
+        .listen-bar[hidden], .listen-bar [hidden] { display: none; }
         .listen-icon { font-size: 0.7rem; }
         .listen-progress { font-size: 0.75rem; color: var(--text-secondary, #9aa4bf); font-variant-numeric: tabular-nums; }
         .post-content p.speaking { background: color-mix(in srgb, var(--accent, #4f7cff) 12%, transparent); border-radius: 4px; }
