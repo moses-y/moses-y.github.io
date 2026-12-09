@@ -345,11 +345,11 @@ Keeper: **altersend** (C+, 69.9). Mean grade across the 2 audited members is 64.
 
 All 2 in AI & Data.
 
-Keeper: **livecc** (D, 45.6). Mean grade across the 2 audited members is 43.5. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **livecc** (D, 44.8). Mean grade across the 2 audited members is 43. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **livecc** | AI & Data | Python | D 45.6 | 95 |
+| **livecc** | AI & Data | Python | D 44.8 | 95 |
 | VideoAgent | AI & Data | Python | D 41.3 | 853 |
 
 ### c021 - 2 repositories
