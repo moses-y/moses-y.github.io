@@ -32,8 +32,6 @@ function loadExistingArticles() {
   return new Map();
 }
 
-
-// Strip markdown formatting from text for clean display
 const { looksLikeReasoning, isFallbackArticle } = require('../lib/lib-quality.js'), { factsFor } = require('../lib/lib-facts.js'), { detectSubProjects, isCollection } = require('../lib/lib-subprojects.js'), { ARTICLE_VERSION, articleIsCurrent, versionReport } = require('../lib/lib-article-version.js');
 // Extracted at the 450-line limit. This file was 1,466 lines and had become the
 // one every change was squeezed into: three edits this week were paid for by
@@ -47,7 +45,8 @@ const { fetchReadme, fetchRepoTree, fetchRepos, fetchRepoDetails,
 const { mapLimit } = require('../lib/lib-net.js');
 const { generateBlogArticle } = require('../lib/lib-article.js');
 const { deriveLanguage, domainOf, classifyArtifact, deriveCapabilities, enrichFork } = require('../lib/lib-classify.js');
-const { buildKnowledgeGraph, formatKnowledgeGraph } = require('../lib/lib-knowledge-graph.js');
+const { buildKnowledgeGraph, formatKnowledgeGraph, reconcileHealth } = require('../lib/lib-knowledge-graph.js');
+const HYGIENE = (() => { try { return JSON.parse(fs.readFileSync('data/hygiene.json', 'utf8')).repos || {}; } catch (e) { return {}; } })();
 const { buildEmbeddingText, loadEmbeddingsCache, saveEmbeddingsCache, generateEmbeddings,
   cosineSimilarity, computeUmapAndKnn } = require('../lib/lib-embeddings.js');
 
@@ -172,7 +171,7 @@ async function main() {
     const { repo, existing } = hasArticle[i];
     const detailed = detailsList[i] || { topics: existing.topics, parent: existing.parent };
 
-    let knowledgeGraph = existing.knowledgeGraph;
+    let knowledgeGraph = reconcileHealth(existing.knowledgeGraph, HYGIENE[existing.id]);
 
     // Generate knowledgeGraph if missing (respect batch limit)
     if (!knowledgeGraph && kgGeneratedCount < kgBatchLimit) {
@@ -188,8 +187,7 @@ async function main() {
       }
     }
 
-    // Strip markdown from summary if needed
-    // Left as stored. Flattening on every pass would strip the structure out of
+    // Summary left as stored. Flattening on every pass would strip the structure out of
     // articles written after markdown started being preserved, one run at a time,
     // so a table would survive generation and quietly disappear two hours later.
     const cleanSummary = existing.summary;
