@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>4 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -78,48 +78,25 @@
             </div>
 
             <div class="post-content numbered" id="post-content">
-                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real‑World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>Linux users need a native way to exchange files with Android devices that support Google’s Quick Share protocol. Existing solutions are either closed‑source, require manual pairing, or depend on heavyweight desktop environments.</p>
+<p>Packet is a Linux client for Google&#39;s Quick Share protocol. It sends and receives files over Wi-Fi LAN using mDNS, and requires Bluetooth to be enabled. It is a partial protocol implementation, so not all Quick Share features are covered.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p><code>packet</code> implements the Quick Share “Wi‑Fi LAN” mode in Rust and exposes a GTK 4 UI. The core logic lives in <code>src/</code> – e.g. <code>src/application.rs</code> creates the <code>PacketApplication</code>, <code>src/window.rs</code> builds the main window UI, and <code>src/widgets/*</code> render file cards and transfer dialogs. The client talks to Android via the protocol defined in <code>src/objects/send_transfer.rs</code> and <code>src/objects/receive_transfer.rs</code>.</p>
-<p>The repository also ships a Nautilus plugin (<code>data/resources/plugins/packet_nautilus.py.in</code>) and Flatpak metadata (<code>data/*.desktop.in</code>, <code>data/*.gschema.xml.in</code>) so the app can be distributed as a sandboxed package.</p>
+<p>The Rust application starts in <code>src/main.rs</code> and builds a GTK interface. <code>src/window.rs</code> owns the main window and defines 47 functions across 5 types. <code>src/application.rs</code> manages the application lifecycle (<code>activate</code>, <code>startup</code>, <code>shutdown</code>) and D-Bus registration. <code>src/dbus.rs</code> exposes <code>io.github.nozwock.Packet.Api</code> for device name and visibility. <code>src/plugins.rs</code> installs and removes the Nautilus context-menu plugin. <code>src/utils.rs</code> contains the only code path that reads or writes files.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts at <code>src/main.rs:29</code> in <code>fn main()</code>.</p>
-<ol><li><code>main</code> calls <code>tokio_runtime</code> (defined in the same file) to initialise the async runtime.</li><li>The runtime invokes <code>run</code> (<code>src/application.rs:319</code>), which calls the <code>activate</code> method of <code>PacketApplication</code>.</li><li><code>activate</code> (in <code>src/application.rs</code>) creates the main UI via <code>startup</code>, registers DBus services (<code>dbus_register</code>), and parses command‑line options (<code>handle_local_options</code>).</li></ol>
-<p><code>startup</code> (still in <code>src/application.rs</code>) wires the UI: it calls <code>setup_css</code>, <code>setup_gactions</code>, and <code>setup_accels</code>.</p>
-<ul><li><code>setup_gactions</code> registers actions that ultimately call <code>activate</code> (6 ×) and <code>main_window</code>.</li><li><code>main_window</code> (implemented in <code>src/window.rs</code>) constructs the top‑level GTK window, connects signals, and populates it with widgets defined in <code>src/widgets/*</code>.</li></ul>
-<p>Key functions with the widest impact:</p>
-<ul><li><code>tokio_runtime</code> – called from 7 locations, provides the async backbone.</li><li><code>as_client_unchecked</code> – also called from 7 places, bridges DBus messages to the client.</li><li><code>plugin_files</code> – referenced twice, resolves plugin installation paths.</li></ul>
-<p>File‑level responsibilities (ordered by call volume):</p>
-<ul><li><code>src/window.rs</code> – 47 functions, owns the GTK <code>class_init</code>, <code>instance_init</code>, signal handling, and window lifecycle.</li><li><code>src/utils.rs</code> – 13 functions, includes file‑system helpers (<code>xdg_data_dirs</code>, <code>spawn_notification</code>, <code>remove_notification</code>).</li><li><code>src/application.rs</code> – 15 functions, orchestrates activation, DBus registration, shutdown.</li></ul>
-<p>The only external effect is file I/O: <code>src/utils.rs</code> reads/writes configuration or notification files. No database or network sockets are visible in the static call graph; network handling resides in the protocol objects and is invoked from the UI callbacks.</p>
-<p>No circular imports are present; the internal import graph consists of a single module hierarchy.</p>
+<p>Execution begins at <code>main</code> in <code>src/main.rs:29</code>, which initializes <code>tokio_runtime</code>. <code>run</code> in <code>src/application.rs:319</code> is the secondary entry point. <code>startup</code> calls <code>setup_css</code>, <code>setup_gactions</code>, and <code>setup_accels</code>; <code>activate</code> calls <code>main_window</code>. The internal call graph has 85 resolved edges. <code>tokio_runtime</code> and <code>as_client_unchecked</code> are each called from 7 sites, making them high-blast-radius functions. <code>main_window</code> is called from 3 places. The module graph shows one internal module, zero import edges, and no cycles, so coupling is low but the wiring between UI and runtime is not fully mapped by the static analysis. Only one function touches the filesystem outside the process.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<pre data-lang="bash"><code># Clone the repo
-git clone https://github.com/moses-y/packet
-cd packet
-
-# Build with Meson (native)
-meson setup build_dir
-meson compile -C build_dir
-
-# Run from the build environment
-meson devenv -C build_dir packet</code></pre>
-<p>For Flatpak development (as documented in the README):</p>
-<pre data-lang="bash"><code>flatpak-builder --user flatpak_build_dir \
-    build-aux/io.github.nozwock.Packet.Devel.json
-flatpak-builder --run flatpak_build_dir \
-    build-aux/io.github.nozwock.Packet.Devel.json packet</code></pre>
-<p>Configuration files are generated from the <code>*.in</code> templates in <code>data/</code> during the build; no additional environment variables are required. The Nautilus plugin can be installed from the generated <code>.py</code> file after a Flatpak install.</p>
-<h3 id="real-world-use">Real‑World Use</h3>
-<p>A user on GNOME installs the Flatpak, enables “Static Port” in Preferences, and runs <code>packet</code>. When an Android phone broadcasts a Quick Share offer, the app receives the advertisement via the async runtime, displays the incoming file list in a <code>receive_transfer</code> widget, and writes the files to the user‑selected download directory (handled by <code>src/utils.rs::xdg_download_with_fallback</code>).</p>
+<p>Build configuration lives in <code>Cargo.toml</code> and <code>meson.build</code>, with <code>Cargo.lock</code> committed. Detailed build steps are in <code>CONTRIBUTING.md</code>; no install command is documented in the provided files. Runtime configuration uses Flatpak overrides or the D-Bus interface at object path <code>/io/github/nozwock/Packet</code>. To persist a downloads folder under Flatpak, grant filesystem access via Flatseal or <code>flatpak override</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A user sends a file from Linux to an Android device running Quick Share, or receives from another Packet instance. The Nautilus plugin adds a send action to the file manager, and external scripts can query or toggle device visibility over D-Bus.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<ul><li><strong>HIGH</strong> – Pin third‑party GitHub Actions to commit SHAs (<code>.github/workflows/*.yml</code>).</li><li><strong>HIGH</strong> – No test suite; 17 source files with zero tests.</li><li><strong>MEDIUM</strong> – GitHub token permissions not declared (<code>.github/workflows/ci.yml</code>).</li><li><strong>MEDIUM</strong> – Dependabot / Renovate missing; no automated vulnerability updates.</li><li><strong>MEDIUM</strong> – No dependency‑vulnerability scan in CI.</li><li><strong>LOW</strong> – Workflow jobs lack <code>timeout-minutes</code>.</li></ul>
-<p>Additional static findings:</p>
-<ul><li><strong>HIGH</strong> – Deep nesting (max depth 10) in <code>src/application.rs</code>, <code>src/widgets/receive_transfer.rs</code>, <code>src/widgets/recipient_card.rs</code>.</li><li><strong>HIGH</strong> – Oversized files (<code>src/window.rs</code>, <code>src/widgets/receive_transfer.rs</code> &gt; 2000 lines).</li><li><strong>MEDIUM</strong> – Repeated 6‑line code blocks across multiple widget files.</li><li><strong>LOW</strong> – Numerous TODO/FIXME markers in <code>src/widgets/receive_transfer.rs</code> and <code>src/window.rs</code>.</li></ul>
+<p>Static analysis found 11 measured findings across the repository:</p>
+<ul><li>High: Deep nesting (max indentation depth 10) in <code>src/application.rs</code>, <code>src/widgets/receive_transfer.rs</code>, and <code>src/widgets/recipient_card.rs</code>.</li><li>High: Oversized files—<code>src/window.rs</code> at 2,025 lines and <code>src/widgets/receive_transfer.rs</code>.</li><li>Medium: Six repeated 6-line code blocks across <code>src/application.rs</code>, <code>src/window.rs</code>, <code>src/widgets/file_card.rs</code>, <code>src/widgets/recipient_card.rs</code>, and others.</li><li>Low: 4 TODO/FIXME markers in <code>src/widgets/receive_transfer.rs</code> and 11 in <code>src/window.rs</code>.</li><li>No test files were detected repository-wide.</li></ul>
+<p>Additional SDLC issues from repository structure:</p>
+<ul><li>High: GitHub Actions in <code>.github/workflows</code> are not pinned to commit SHAs.</li><li>High: No test suite exists for 18 source files.</li><li>Medium: <code>GITHUB_TOKEN</code> permissions are undeclared in CI workflows.</li><li>Medium: No Dependabot or Renovate is configured.</li><li>Medium: No dependency vulnerability scan gates pull requests.</li><li>Low: Workflow jobs lack <code>timeout-minutes</code>.</li></ul>
+<p>The repository has a license, lockfile, and CI, but no committed secrets and no Dockerfile.</p>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p><code>packet</code> delivers a functional Quick Share client with a complete GTK UI and Flatpak packaging, but the codebase suffers from high cognitive load, large monolithic files, and a complete lack of automated testing. It is suitable for developers comfortable refactoring Rust/GTK code and who can add a test harness and CI hardening before relying on it in production.</p>
+<p>Packet is a working GTK Quick Share client with D-Bus and Nautilus integration, but it ships without tests and has large, deeply nested files that increase regression risk. It is suitable for contributors prepared to add test coverage and refactor <code>src/window.rs</code> and <code>src/application.rs</code>; it is not production-ready as-is.</p>
             </div>
 
             
@@ -136,9 +113,9 @@ flatpak-builder --run flatpak_build_dir \
                     </div>
                     <div class="an-card">
                         <span class="an-lab">Composition</span>
-                        <div class="an-score">124<span> files</span></div>
+                        <div class="an-score">129<span> files</span></div>
                         <ul class="an-bars">
-                            <li><span>Rust</span><i style="width:100%"></i><b>17</b></li><li><span>YAML</span><i style="width:35%"></i><b>6</b></li><li><span>Markdown</span><i style="width:12%"></i><b>2</b></li><li><span>JSON</span><i style="width:12%"></i><b>2</b></li><li><span>CSS</span><i style="width:12%"></i><b>2</b></li><li><span>TOML</span><i style="width:6%"></i><b>1</b></li>
+                            <li><span>Rust</span><i style="width:100%"></i><b>18</b></li><li><span>YAML</span><i style="width:33%"></i><b>6</b></li><li><span>Markdown</span><i style="width:17%"></i><b>3</b></li><li><span>Shell</span><i style="width:11%"></i><b>2</b></li><li><span>JSON</span><i style="width:11%"></i><b>2</b></li><li><span>CSS</span><i style="width:11%"></i><b>2</b></li>
                         </ul>
                         
                     </div>
