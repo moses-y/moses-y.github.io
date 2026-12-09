@@ -87,9 +87,8 @@
                 // are not here by design - the card never showed them.
                 let loadedFromDb = false;
                 try {
-                    const ires = await fetch('/data/index.json', { cache: 'no-cache' });
-                    if (ires.ok) {
-                        const idx = await ires.json();
+                    const idx = await IndexRecord.fetchIndex();
+                    if (idx) {
                         if (idx.repos?.length) {
                             allProjects = idx.repos.map(expandIndexRecord);
                             loadedFromDb = true;
@@ -133,8 +132,11 @@
                 // of pure relocation. 'recent' is still the default the sort
                 // control shows, so it has to actually be applied on first paint
                 // rather than inherited from however the data happened to arrive.
-                sortProjects();
+                // Sorting re-renders the grid, so it only runs where the grid is.
+                // Elsewhere it threw on the missing element, and the catch below
+                // then replaced the estate with GitHub's 30 latest repositories.
                 if (container) {
+                    sortProjects();
                     renderFeaturedProjects(allProjects);
                     renderCurrentPage();
                     if (controls) controls.style.display = 'flex';

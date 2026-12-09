@@ -71,12 +71,23 @@
      * was taken, because a silent 7 MB fallback is exactly the kind of
      * regression that survives for months.
      */
+    /*
+     * One download per page. The home page asked for this 1.4 MB file three
+     * times (stats, project cards, backdrop), each parsed on the main thread;
+     * every caller now shares the first request. Resolves to null on failure.
+     */
+    var indexPromise = null;
+    function fetchIndex() {
+        if (!indexPromise) {
+            indexPromise = fetch('/data/index.json', { cache: 'no-cache' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .catch(function () { return null; });
+        }
+        return indexPromise;
+    }
+
     function loadEstate() {
-        return fetch('data/index.json', { cache: 'no-cache' })
-            .then(function (r) {
-                if (!r.ok) throw new Error('index.json responded ' + r.status);
-                return r.json();
-            })
+        return fetchIndex()
             .then(function (idx) {
                 if (!idx || !Array.isArray(idx.repos) || !idx.repos.length) {
                     throw new Error('index.json carried no repositories');
@@ -101,5 +112,5 @@
             });
     }
 
-    global.IndexRecord = { expand: expandIndexRecord, loadEstate: loadEstate };
+    global.IndexRecord = { expand: expandIndexRecord, loadEstate: loadEstate, fetchIndex: fetchIndex };
 })(window);

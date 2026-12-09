@@ -59,6 +59,9 @@ const BUNDLES = [
     src: path.join('assets', 'js', 'site'),
     out: path.join('assets', 'js', 'site.js'),
     ext: '.js',
+    // The index decoder comes first: the partials call it, and six pages that
+    // load site.js without it silently fell back to the 58 MB forks.json.
+    prepend: [path.join('assets', 'js', 'index-record.js')],
     note: 'Concatenated, not separate scripts: these partials share one top-level scope.'
   },
   {
