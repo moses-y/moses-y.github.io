@@ -28,6 +28,14 @@
     function create(ctx) {
         var g = ctx.g, idOf = ctx.idOf, el = ctx.el;
         var cache = { key: null, route: [], via: {} };
+        var card = global.CBModCard ? global.CBModCard.create({ g: g, idOf: idOf, go: function (n) { ctx.go(n); } }) : null;
+        // A module gets its own view; these generic blocks make way for it.
+        var GENERIC = ['iDesc', 'iMeta', 'iLinks', 'iKin', 'iFindings', 'iStep'];
+        function moduleMode(on) {
+            GENERIC.forEach(function (k) { if (el[k]) el[k].style.display = on ? 'none' : ''; });
+            el.iMod.style.display = on ? '' : 'none';
+            if (!on) el.iMod.innerHTML = '';
+        }
 
         function repoOf(node) {
             if (!node) return null;
@@ -83,19 +91,23 @@
 
         function sync() {
             var focus = ctx.getFocus(), repo = repoOf(focus);
+            moduleMode(!!(focus && focus.parentRepo && focus.kind === 'module' && card));
+            if (focus && focus.parentRepo && focus.kind === 'module' && card) card.render(focus, el.iMod);
             if (!repo || !repo.structFile) { el.tour.style.display = 'none'; return; }
             el.tour.style.display = '';
             if (!focus.parentRepo) {
                 var n0 = repo.dived ? build(repo).route.length : 0;
-                el.tourCount.textContent = n0 ? n0 + ' modules' : '';
-                el.tourWhy.textContent = 'Down arrow, or Next, steps into this repository.';
+                el.tourCount.textContent = n0 ? n0 + ' modules' : 'Not grown yet';
+                el.tourFill.style.width = '0';
+                el.tourWhy.textContent = 'Down arrow, or the next button, steps into this repository.';
                 el.tourPrev.disabled = true; el.tourNext.disabled = false;
                 return;
             }
             var c = build(repo), n = c.route.length, at = c.route.indexOf(focus);
-            el.tourCount.textContent = (at + 1) + ' / ' + n;
+            el.tourCount.textContent = (at + 1) + ' of ' + n;
+            el.tourFill.style.width = (n ? ((at + 1) / n) * 100 : 0) + '%';
             el.tourWhy.textContent = (WHY[c.via[focus.id]] || '') +
-                (at === n - 1 ? ' Next steps out.' : at === 0 ? ' Prev steps out.' : '');
+                (at === n - 1 ? ' Next steps out.' : at === 0 ? ' Previous steps out.' : '');
             el.tourPrev.disabled = false; el.tourNext.disabled = false;
         }
 
