@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Go</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,34 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Save Any Telegram File to Anywhere 📂 (Alist, Disk, Webdav, S3, Rclone...) . Support restrict saving content and files beyond telegram.</p><p>This Go project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Telegram blocks saving files from chats with privacy restrictions enabled, and users have no unified way to forward Telegram media to Alist, S3, WebDAV, local disk, or Rclone without manual downloads and re-uploads.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>SaveAny-Bot is a Go service with a Vue web UI that receives Telegram files and forwards them to configured storage backends. The Telegram client lives in <code>client/bot/</code>, task creation is handled in <code>api/factory.go</code> through functions like <code>createAria2Task</code> and <code>createTGFilesTask</code>, and storage adapters sit under <code>config/storage/</code>. The frontend is in <code>web/ui/</code> and the API layer is under <code>api/</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>init</code> in <code>cmd/root.go:19</code>, which reaches 238 functions, or <code>Run</code> in <code>cmd/run.go:27</code>, called from 31 places. A traced path <code>Run -&gt; Init</code> reaches the network via <code>http.Get</code>, the filesystem via <code>gorm.Open</code>, and subprocesses via <code>cmd.Output</code>. Another path <code>init -&gt; Register -&gt; listenMediaMessageEvent -&gt; Execute -&gt; processBatch</code> touches the filesystem through <code>os.Open</code>.</p>
+<p>Control funnels through a small set of hubs. <code>client/bot/handlers/utils/dirutil/context.go</code> defines <code>WithContext</code> and <code>FromContext</code> and is called from 56 files. <code>config/viper.go</code> defines <code>C</code> and <code>GetStorageByName</code>, called from 38 files. <code>common/i18n/i18n.go</code> defines <code>T</code>, called from 37 files. Changing any of these has a wide blast radius. The internal call graph shows 1,495 resolved edges; <code>FromContext</code> is called from 81 distinct places and <code>T</code> from 66. No circular dependencies were detected.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone the repository:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/SaveAny-Bot</code></pre>
+<p>Build with Go or run the container. The README documents this Docker command verbatim:</p>
+<pre data-lang="bash"><code>docker run -d --name saveany-bot \
+    -p 28080:28080 \
+    -e SAVEANY_LISTEN=0.0.0.0:28080 \
+    -v ./data:/app/data \
+    -v ./downloads:/app/downloads \
+    -v ./cache:/app/cache \
+    ghcr.io/krau/saveany-bot:v1-beta</code></pre>
+<p>Configuration happens in the web console on first start; the generated admin password appears in container logs. No environment variable names beyond <code>SAVEANY_LISTEN</code> are evidenced in the provided structure.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A user sends a video to the bot. The handler in <code>client/bot/handlers/save.go</code> enqueues a task, <code>api/factory.go</code> routes it to the correct storage backend, and <code>cmd/watch/uploader.go</code> streams the file to an Alist or S3 endpoint while <code>api/progress.go</code> tracks task state.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 18 measured findings: 2 high, 16 medium. High-severity issues include deep nesting (max indentation depth 8) in <code>client/bot/handlers/ytdlp_test.go</code>, <code>api/handlers_test.go</code>, and <code>api/tgfiles.go</code>, and 236 duplicated 6-line blocks across 60 files including <code>api/tgfiles.go</code> and <code>common/utils/tgutil/resolve.go</code>. A medium finding flags 59 branch points over 153 lines in <code>core/tasks/directlinks/util.go</code>.</p>
+<p>The code health audit lists 10 further findings. High: GitHub Actions are not pinned to commit SHAs in <code>.github/workflows</code>; <code>github.com/gotd/td@0.143.0</code> carries advisory CVE-2026-54638; <code>docker-compose.yml</code> uses <code>network_mode: host</code> and privileged mode. Medium: no Dependabot or Renovate, mutable container base images (<code>node:26-alpine</code>, <code>golang:1.27-alpine</code>, <code>alpine:latest</code>), no dependency vulnerability scan in CI, <code>persist-credentials</code> not set to false on checkout, no non-root <code>USER</code> in the Dockerfile. Low: missing job <code>timeout-minutes</code> and absent <code>.editorconfig</code>, <code>.gitattributes</code>, and formatter config. Tests and CI are present, and no committed secrets were found.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>SaveAny-Bot is a functional, multi-backend Telegram archiver with real storage integrations and test coverage, but it ships with high-severity dependency and container security issues plus maintainability debt from deep nesting and duplicated code. It is suitable for self-hosted use after patching <code>gotd/td</code>, pinning workflow actions, and removing privileged host networking.</p>
             </div>
 
             
