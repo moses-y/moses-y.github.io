@@ -475,6 +475,7 @@
             // it, where it explains why the provenance rule exists. `p` is the
             // parent repository, present only on a fork.
             setNum('hero-repos', n);
+            setNum('findings-repos', n);
         }
 
         function setNum(id, value) {
@@ -548,6 +549,7 @@
             // the index does not load but the aggregate does.
             if (stats && !(forks && forks.forks && forks.forks.length)) {
                 setNum('hero-repos', stats.repos);
+                setNum('findings-repos', stats.repos);
             }
             renderStats();
         }
