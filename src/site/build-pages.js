@@ -370,7 +370,7 @@ ${NAV}
                 <div class="hero-badge"><span class="dot"></span> Case Studies</div>
                 <h1><span class="gradient-text">Outcomes, not adjectives</span></h1>
                 <p class="bio" style="max-width:680px;">Each one says the problem, what I decided, and what it changed. Clients are described by sector, for confidentiality; figures appear only where I can stand behind them.</p>
-                <p class="bio" style="max-width:680px;font-size:var(--t-small);">Research: <em>Context Handoff Intelligence for AI Agents</em>, a preprint showing that AI agents lose context when they hand work to each other.</p>
+                <p class="bio" style="max-width:680px;font-size:var(--t-small);">Research: <a href="/papers/context-handoff-intelligence.pdf" target="_blank" rel="noopener"><em>Context Handoff Intelligence</em></a>, a preprint measuring what AI agents lose when they hand work to each other.</p>
             </div>
         </div>
     </section>
