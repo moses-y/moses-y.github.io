@@ -195,10 +195,10 @@ const caseStudies = [
     title: 'Case Study: Trade Finance Document AI for a Pan-African Bank | Moses Yebei',
     h1: 'Document AI for trade finance, with bank data kept in the bank',
     keywords: 'trade finance document AI, letter of credit extraction, sanctions screening, self-hosted LLM, bank AI',
-    description: 'How a document intelligence fabric checks letters of credit and shipping documents for a pan-African bank operating in 20 countries, on a self-hosted model, with an analyst approving every decision.',
-    summary: 'For a pan-African bank operating in 20 countries, I build the document intelligence fabric behind its trade finance desk: extraction, validation and sanctions screening, on a model the bank hosts itself, with an analyst approving every decision.',
+    description: 'How a document intelligence fabric checks letters of credit and shipping documents for a pan-African bank operating in 21 countries, on a self-hosted model, with an analyst approving every decision.',
+    summary: 'For a pan-African bank operating in 21 countries, I build the document intelligence fabric behind its trade finance desk: extraction, validation and sanctions screening, on a model the bank hosts itself, with an analyst approving every decision.',
     metrics: [
-      { value: '20', label: 'Countries the bank operates in' },
+      { value: '21', label: 'African countries the bank operates in' },
       { value: '27B', label: 'Model, self-hosted on one GPU' },
       { value: '1M', label: 'Documents a year in the cost model' }
     ],
