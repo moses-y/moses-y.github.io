@@ -37,8 +37,8 @@ const GROUPS = [
     // Code Graph and Code Brain merged into one page (code-brain.html); the
     // semantic map's own kg-data.js / knowledge-graph.js no longer exist.
     name: 'code graph',
-    files: ['index-record.js', 'cb-dom.js', 'cb-data.js', 'cb-panel.js', 'cb-layout.js', 'cb-dive.js', 'graph-shell.js', 'graph-grade.js', 'kg-traverse.js', 'code-brain.js'],
-    provides: ['IndexRecord', 'CBDom', 'CBData', 'CBPanel', 'CBLayout', 'CBDive', 'GraphShell', 'GraphGrade', 'KGTraverse']
+    files: ['index-record.js', 'cb-dom.js', 'cb-data.js', 'cb-panel.js', 'cb-layout.js', 'cb-dive.js', 'cb-walk.js', 'graph-shell.js', 'graph-grade.js', 'kg-traverse.js', 'code-brain.js'],
+    provides: ['IndexRecord', 'CBDom', 'CBData', 'CBPanel', 'CBLayout', 'CBDive', 'CBWalk', 'GraphShell', 'GraphGrade', 'KGTraverse']
   }
 ];
 
