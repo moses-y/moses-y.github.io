@@ -157,8 +157,7 @@
 
         async function loadStats() {
             const [forks, stats] = await Promise.all([
-                fetch('/data/index.json', { cache: 'no-cache' })
-                    .then(r => r.ok ? r.json() : null)
+                IndexRecord.fetchIndex()
                     .then(i => { if (i) { renderFindings(i); drawHeroMap(i); } return i && i.repos ? { forks: i.repos.map(expandIndexRecord) } : null; })
                     .catch(() => null),
                 fetch('/stats.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)

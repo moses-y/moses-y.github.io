@@ -43,6 +43,18 @@
             // Heatmap only exists on the home page - skip elsewhere.
             if (!grid) return;
 
+            // The heatmap sits halfway down the page, so its third-party request
+            // waits until the section is about a screen away instead of
+            // holding the page's load event open for a second and a half.
+            if ('IntersectionObserver' in window) {
+                await new Promise(resolve => {
+                    const io = new IntersectionObserver(entries => {
+                        if (entries.some(e => e.isIntersecting)) { io.disconnect(); resolve(); }
+                    }, { rootMargin: '100% 0px' });
+                    io.observe(grid);
+                });
+            }
+
             let data;
             try {
                 const response = await fetch('https://github-contributions-api.jogruber.de/v4/moses-y');

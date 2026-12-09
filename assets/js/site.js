@@ -5,6 +5,106 @@
  *
  * Concatenated, not separate scripts: these partials share one top-level scope.
  */
+/* index-record */
+(function (global) {
+    'use strict';
+
+    /*
+     * A note on the fields this cannot restore, since a caller that needs one
+     * will otherwise find it silently absent:
+     *
+     *   summary  - the full article, several kilobytes per repository. It is the
+     *              reason forks.json is large, and no graph page renders it; the
+     *              panel uses it only as a description fallback, which currently
+     *              never fires because all 1,440 repositories have a description.
+     *   topics   - only ever a fallback for deriving a domain, and `g` carries
+     *              the domain already, recomputed on every index build.
+     *
+     * Both are returned empty rather than omitted, so a caller reading them gets
+     * a defined value instead of a property that does not exist.
+     */
+    function expandIndexRecord(r) {
+        const c = r.c || '00000';
+        return {
+            id: r.i, name: r.n, displayName: r.t,
+            description: r.d, summary: null,
+            url: 'https://github.com/moses-y/' + r.n,
+            language: r.l, domain: r.g, kind: r.k,
+            stars: r.s, type: r.y ? 'original' : 'fork',
+            image: r.m, readTime: r.r || 2, updatedAt: r.z,
+            parent: r.p ? { name: r.p.n, url: r.p.u, stars: r.p.s } : null,
+            topics: [], umap: r.u, hasArticle: !!r.a, findings: r.x,
+            v: r.v,     // audit severities; undefined (unaudited) is not 0 (clean)
+            fields: r.F || [], fieldUses: r.U || [],
+            knowledgeGraph: {
+                totalFiles: r.f,
+                // Present only for the repositories with no primary language,
+                // which are the only ones whose renderers consult it.
+                languages: r.L || null,
+                codeHealth: {
+                    hasTests: c[0] === '1', hasLicense: c[3] === '1',
+                    committedSecrets: c[4] === '1' ? 1 : 0
+                },
+                hasCI: c[1] === '1', hasDocker: c[2] === '1'
+            }
+        };
+    }
+
+    /*
+     * The estate, in the shape both graph pages already build against: they read
+     * exactly two fields off the payload, `forks` and `similarityLinks`, so the
+     * lean index only has to be dressed as those.
+     *
+     * forks.json is kept as the fallback rather than removed. It is the same data
+     * and it is what these pages read until now, so a missing or malformed index
+     * costs a slow page instead of a blank one - and the console says which path
+     * was taken, because a silent 7 MB fallback is exactly the kind of
+     * regression that survives for months.
+     */
+    /*
+     * One download per page. The home page asked for this 1.4 MB file three
+     * times (stats, project cards, backdrop), each parsed on the main thread;
+     * every caller now shares the first request. Resolves to null on failure.
+     */
+    var indexPromise = null;
+    function fetchIndex() {
+        if (!indexPromise) {
+            indexPromise = fetch('/data/index.json', { cache: 'no-cache' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .catch(function () { return null; });
+        }
+        return indexPromise;
+    }
+
+    function loadEstate() {
+        return fetchIndex()
+            .then(function (idx) {
+                if (!idx || !Array.isArray(idx.repos) || !idx.repos.length) {
+                    throw new Error('index.json carried no repositories');
+                }
+                return {
+                    forks: idx.repos.map(expandIndexRecord),
+                    fields: idx.fields || {},
+                    // Stored as [source, target, similarity] triples, because at
+                    // 3,444 links the key names cost more than the values.
+                    similarityLinks: (idx.links || []).map(function (l) {
+                        return { source: l[0], target: l[1], similarity: l[2] };
+                    })
+                };
+            })
+            .catch(function (e) {
+                console.warn('Lean index unavailable, falling back to forks.json:',
+                    e && e.message ? e.message : e);
+                return fetch('forks.json').then(function (r) {
+                    if (!r.ok) throw new Error('forks.json responded ' + r.status);
+                    return r.json();
+                });
+            });
+    }
+
+    global.IndexRecord = { expand: expandIndexRecord, loadEstate: loadEstate, fetchIndex: fetchIndex };
+})(window);
+
 /* nav */
         // Language colors
         const langColors = {
@@ -422,8 +522,7 @@
 
         async function loadStats() {
             const [forks, stats] = await Promise.all([
-                fetch('/data/index.json', { cache: 'no-cache' })
-                    .then(r => r.ok ? r.json() : null)
+                IndexRecord.fetchIndex()
                     .then(i => { if (i) { renderFindings(i); drawHeroMap(i); } return i && i.repos ? { forks: i.repos.map(expandIndexRecord) } : null; })
                     .catch(() => null),
                 fetch('/stats.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
@@ -790,9 +889,8 @@
                 // are not here by design - the card never showed them.
                 let loadedFromDb = false;
                 try {
-                    const ires = await fetch('/data/index.json', { cache: 'no-cache' });
-                    if (ires.ok) {
-                        const idx = await ires.json();
+                    const idx = await IndexRecord.fetchIndex();
+                    if (idx) {
                         if (idx.repos?.length) {
                             allProjects = idx.repos.map(expandIndexRecord);
                             loadedFromDb = true;
@@ -836,8 +934,11 @@
                 // of pure relocation. 'recent' is still the default the sort
                 // control shows, so it has to actually be applied on first paint
                 // rather than inherited from however the data happened to arrive.
-                sortProjects();
+                // Sorting re-renders the grid, so it only runs where the grid is.
+                // Elsewhere it threw on the missing element, and the catch below
+                // then replaced the estate with GitHub's 30 latest repositories.
                 if (container) {
+                    sortProjects();
                     renderFeaturedProjects(allProjects);
                     renderCurrentPage();
                     if (controls) controls.style.display = 'flex';
@@ -909,6 +1010,18 @@
             const yearsEl = document.getElementById('heatmap-years');
             // Heatmap only exists on the home page - skip elsewhere.
             if (!grid) return;
+
+            // The heatmap sits halfway down the page, so its third-party request
+            // waits until the section is about a screen away instead of
+            // holding the page's load event open for a second and a half.
+            if ('IntersectionObserver' in window) {
+                await new Promise(resolve => {
+                    const io = new IntersectionObserver(entries => {
+                        if (entries.some(e => e.isIntersecting)) { io.disconnect(); resolve(); }
+                    }, { rootMargin: '100% 0px' });
+                    io.observe(grid);
+                });
+            }
 
             let data;
             try {

@@ -44,7 +44,11 @@
     letThrough();
     new MutationObserver(letThrough).observe(root, { attributes: true, attributeFilter: ['data-glass', 'data-theme'] });
 
-    fetch('/data/index.json').then(function (r) { return r.ok ? r.json() : null; }).then(draw).catch(function () { /* no map */ });
+    // Shares the page's one copy of the index when site.js is loaded (it
+    // carries IndexRecord); the articles load this script alone.
+    (window.IndexRecord ? window.IndexRecord.fetchIndex()
+        : fetch('/data/index.json').then(function (r) { return r.ok ? r.json() : null; }))
+        .then(draw).catch(function () { /* no map */ });
 
     function draw(idx) {
         if (!idx || !idx.repos) return;
