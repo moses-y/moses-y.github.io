@@ -126,8 +126,45 @@ node scripts/dev.mjs</code></pre>
                 </div>
 
                 
+                <div class="an-block">
+                    <span class="an-lab">Architecture</span>
+                    <p class="an-note">Top-level areas of the codebase, sized by module count. Arrows show how many imports cross from one area into another.</p>
+                    <div class="mermaid">graph TD
+  g0[&quot;app&lt;br/&gt;24 modules&quot;]
+  g1[&quot;engine&lt;br/&gt;23 modules&quot;]
+  g2[&quot;site&lt;br/&gt;13 modules&quot;]
+  g3[&quot;scripts&lt;br/&gt;3 modules&quot;]
+  g4[&quot;demo&lt;br/&gt;2 modules&quot;]
+  g1 --&gt;|10| g0
+  g2 --&gt;|3| g1
+  g0 --&gt;|2| g1</div>
+                </div>
 
                 
+                <div class="an-block">
+                    <span class="an-lab">Module dependencies</span>
+                    <p class="an-note">The 10 most depended-upon modules of 65, from static import analysis. Red outline marks a module in an import cycle.</p>
+                    <div class="mermaid">graph LR
+  n0_engine_money[&quot;money&quot;]
+  n1_engine_parse[&quot;parse&quot;]
+  n2_engine_replay[&quot;replay&quot;]
+  n3_engine_fx[&quot;fx&quot;]
+  n4_app_ui_shell[&quot;shell&quot;]
+  n5_engine_fifo[&quot;fifo&quot;]
+  n6_engine_quickparse[&quot;quickparse&quot;]
+  n7_engine_summary[&quot;summary&quot;]
+  n8_engine_tax[&quot;tax&quot;]
+  n9_app_config[&quot;config&quot;]
+  n3_engine_fx --&gt; n0_engine_money
+  n1_engine_parse --&gt; n0_engine_money
+  n2_engine_replay --&gt; n0_engine_money
+  n2_engine_replay --&gt; n3_engine_fx
+  n7_engine_summary --&gt; n3_engine_fx
+  n7_engine_summary --&gt; n0_engine_money
+  n7_engine_summary --&gt; n1_engine_parse
+  n7_engine_summary --&gt; n5_engine_fifo
+  n8_engine_tax --&gt; n5_engine_fifo</div>
+                </div>
 
                 
 
@@ -205,9 +242,26 @@ node scripts/dev.mjs</code></pre>
                 progress.textContent = (i + 1) + ' / ' + paras.length;
                 var u = new SpeechSynthesisUtterance(paras[i].textContent);
                 u.rate = 1.0;
+                var started = false;
+                u.onstart = function () { started = true; };
                 u.onend = function () { if (playing) speak(i + 1); };
-                u.onerror = function () { reset(); };
+                u.onerror = function () { reset(); if (!started) noVoices(); };
                 window.speechSynthesis.speak(u);
+                // Browsers with no installed voices (Linux without speech-dispatcher,
+                // some privacy modes) accept speak() and then do nothing at all.
+                // If nothing has started in 2.5s, say so rather than sit silent.
+                if (i === idx && !heard) setTimeout(function () {
+                    if (playing && !started && !window.speechSynthesis.speaking) { reset(); noVoices(); }
+                }, 2500);
+                u.addEventListener('start', function () { heard = true; });
+            }
+
+            var heard = false;
+            function noVoices() {
+                progress.textContent = window.speechSynthesis.getVoices().length
+                    ? 'Your browser did not start speaking. Try another browser.'
+                    : 'No speech voices in this browser' + (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)
+                        ? ' (on Linux, install speech-dispatcher).' : '.');
             }
 
             function reset() {
