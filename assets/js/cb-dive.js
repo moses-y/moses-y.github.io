@@ -47,9 +47,10 @@
         }
 
         function diveInto(repoNode) {
-            if (repoNode.dived) { ctx.flyTo(repoNode, 90); return; }
+            if (repoNode.dived) { ctx.flyTo(repoNode, 90); return Promise.resolve(); }
             el.diveBtn.disabled = true; el.diveBtn.textContent = 'Loading…';
-            fetchStructure(repoNode)
+            // Returned so the walk can step into a repo and on to its first module.
+            return fetchStructure(repoNode)
                 .then(function (s) {
                     if (s.empty || !s.nodes || !s.nodes.length) { toast('No structure available for this repo yet.'); return; }
                     var pfx = repoNode.id + '::';

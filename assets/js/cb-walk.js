@@ -1,20 +1,26 @@
 /*
- * cb-walk.js - walking the whole structure of one repository.
+ * cb-walk.js - one walk from the estate into a repository and back out.
  *
  * "Walk to a neighbour" follows drawn edges, so inside a grown repository it
- * only reaches modules joined by an import. A module that imports nothing and
+ * only reached modules joined by an import. A module that imports nothing and
  * is imported by nothing (a script, an entry point, a config) has one edge,
  * its tether to the repository, and the walk stopped there at 1 / 1.
  *
- * This adds a second walk: one stable route through every module of the
- * repository the focus belongs to. The route follows imports wherever it can,
+ * The keys now make one continuous walk:
+ *   Left / Right  along: repo neighbours outside, the module route inside
+ *   Down          into the focused repository (grown first if needed)
+ *   Up            out of the repository, back to its node
+ * Passing either end of the route also steps out, so a walk never dead-ends.
+ *
+ * The route visits every module once and follows imports wherever it can,
  * so consecutive steps are usually connected:
  *   1. depth-first from the entry points (imported by nothing, importing
  *      something), widest first, along what each module imports;
  *   2. then whatever a cycle kept out of reach, most-imported first;
- *   3. then the unconnected modules, by path, so files in one folder are
- *      visited together.
- * Shift+Left / Shift+Right step along it; plain arrows still walk neighbours.
+ *   3. then the unconnected modules, by path, so a folder is visited together.
+ *
+ * While the focus is inside a repository, the whole repository stays lit and
+ * only the rest of the estate dims: a module is read against its siblings.
  */
 (function (global) {
     'use strict';
@@ -26,8 +32,9 @@
         function repoOf(node) {
             if (!node) return null;
             if (node.parentRepo) return g.nodeById[node.parentRepo] || null;
-            return node.kind === 'repo' && node.dived ? node : null;
+            return node.kind === 'repo' ? node : null;
         }
+        function inside() { var f = ctx.getFocus(); return !!(f && f.parentRepo); }
 
         function build(repo) {
             var members = g.nodes.filter(function (n) { return n.parentRepo === repo.id; });
@@ -71,40 +78,69 @@
             return cache;
         }
 
-        var WHY = { entry: 'entry point', 'import': 'imported by the previous', cycle: 'inside a cycle', alone: 'no imports either way' };
+        var WHY = { entry: 'Entry point.', 'import': 'Imported by the previous module.',
+            cycle: 'Reached through an import cycle.', alone: 'No imports either way.' };
 
         function sync() {
             var focus = ctx.getFocus(), repo = repoOf(focus);
-            if (!repo) { el.tour.style.display = 'none'; return; }
-            var c = build(repo), n = c.route.length;
-            if (!n) { el.tour.style.display = 'none'; return; }
-            var at = c.route.indexOf(focus);
+            if (!repo || !repo.structFile) { el.tour.style.display = 'none'; return; }
             el.tour.style.display = '';
-            el.tourCount.textContent = at < 0 ? '– / ' + n : (at + 1) + ' / ' + n;
-            el.tourWhy.textContent = at < 0 ? 'Next starts at the first entry point.' : WHY[c.via[focus.id]] || '';
-            el.tourPrev.disabled = at <= 0;
-            el.tourNext.disabled = at >= n - 1;
+            if (!focus.parentRepo) {
+                var n0 = repo.dived ? build(repo).route.length : 0;
+                el.tourCount.textContent = n0 ? n0 + ' modules' : '';
+                el.tourWhy.textContent = 'Down arrow, or Next, steps into this repository.';
+                el.tourPrev.disabled = true; el.tourNext.disabled = false;
+                return;
+            }
+            var c = build(repo), n = c.route.length, at = c.route.indexOf(focus);
+            el.tourCount.textContent = (at + 1) + ' / ' + n;
+            el.tourWhy.textContent = (WHY[c.via[focus.id]] || '') +
+                (at === n - 1 ? ' Next steps out.' : at === 0 ? ' Prev steps out.' : '');
+            el.tourPrev.disabled = false; el.tourNext.disabled = false;
         }
 
+        function enter() {
+            var focus = ctx.getFocus(), repo = repoOf(focus);
+            if (!repo || focus.parentRepo) return;
+            Promise.resolve(ctx.dive(repo)).then(function () {
+                var route = build(repo).route;
+                // Give the grown nodes a moment to leave the repo before flying.
+                if (route.length) setTimeout(function () { ctx.go(route[0]); }, 450);
+            });
+        }
+        function leave() {
+            var focus = ctx.getFocus();
+            if (focus && focus.parentRepo && g.nodeById[focus.parentRepo]) ctx.go(g.nodeById[focus.parentRepo]);
+        }
         function step(dir) {
             var focus = ctx.getFocus(), repo = repoOf(focus);
             if (!repo) return;
-            var route = build(repo).route, at = route.indexOf(focus);
-            var to = at < 0 ? (dir > 0 ? 0 : route.length - 1) : at + dir;
-            if (to >= 0 && to < route.length) ctx.go(route[to]);
+            if (!focus.parentRepo) { if (dir > 0) enter(); return; }
+            var route = build(repo).route, to = route.indexOf(focus) + dir;
+            if (to < 0 || to >= route.length) leave(); else ctx.go(route[to]);
+        }
+
+        // Keep the focused module's repository lit, not just its direct edges.
+        function widen(id, hiNodes, hiLinks, drawn, linkId) {
+            var f = id && g.nodeById[id], rid = f && f.parentRepo;
+            if (!rid) return;
+            hiNodes.add(rid);
+            g.nodes.forEach(function (n) { if (n.parentRepo === rid) hiNodes.add(n.id); });
+            drawn.forEach(function (l) { if (l._dive && hiNodes.has(idOf(l.source)) && hiNodes.has(idOf(l.target))) hiLinks.add(linkId(l)); });
         }
 
         el.tourPrev.addEventListener('click', function () { step(-1); });
         el.tourNext.addEventListener('click', function () { step(1); });
         document.addEventListener('keydown', function (e) {
-            if (!e.shiftKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
             var ae = document.activeElement;
-            if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
+            if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA')) return;
+            if (!ctx.getFocus()) return;
             e.preventDefault();
-            step(e.key === 'ArrowRight' ? 1 : -1);
+            if (e.key === 'ArrowDown') enter(); else leave();
         });
 
-        return { sync: sync, step: step };
+        return { sync: sync, step: step, inside: inside, widen: widen };
     }
 
     global.CBWalk = { create: create };
