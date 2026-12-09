@@ -170,11 +170,18 @@ ${NAV}
             <div class="hero-badge"><span class="dot"></span> ${p.tag}</div>
             <h1 style="font-size:clamp(2rem,5vw,3.2rem);margin:18px 0;">${esc(p.h1)}</h1>
             <p style="color:var(--text-secondary);margin-bottom:8px;">Published ${p.dateHuman} · by Moses Yebei</p>
+            <div class="listen-bar" id="listen-bar" data-audio="/audio/insights/${p.slug}" hidden>
+                <button type="button" class="listen-btn" id="listen-btn"><span class="listen-icon" aria-hidden="true">&#9654;</span> <span id="listen-label">Listen</span></button>
+                <button type="button" class="listen-stop" id="listen-stop" aria-label="Stop" hidden>&#9632;</button>
+                <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
+            </div>
         </div>
     </article>
     <section class="reveal">
         <div class="container blog-body" style="max-width:820px;line-height:1.8;color:var(--text-secondary);font-size:1.05rem;">
+<div class="post-narrated">
 ${p.body}
+</div>
             <div style="margin-top:var(--section-y);padding:28px;border-radius:var(--radius);background:var(--bg-card);border:1px solid var(--border);">
                 <h3 style="color:var(--text-primary);margin-bottom:10px;">${esc(p.ctaTitle)}</h3>
                 <p style="margin-bottom:18px;">${esc(p.ctaText)}</p>
@@ -185,6 +192,8 @@ ${p.body}
         </div>
     </section>
     </main>
+    <link rel="stylesheet" href="/assets/css/listen.css">
+    <script src="/assets/js/listen-audio.js" defer></script>
 ${FOOTER}`;
 }
 
