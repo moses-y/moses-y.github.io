@@ -340,4 +340,20 @@ function formatKnowledgeGraph(graph) {
   return sections.join('\n\n');
 }
 
-module.exports = { buildKnowledgeGraph, formatKnowledgeGraph };
+/*
+ * A stored graph is built once from the tree the repo had then, and reused on
+ * every later run. A repo that gained a licence afterwards kept "No LICENSE
+ * file" in its article for good: CodeWiki has been MIT for weeks. The hygiene
+ * audit re-reads the tree every 14 days and records the plain fact as `lic`;
+ * this brings the stored graph in line with it. Without a fresh fact the
+ * graph is returned unchanged.
+ */
+function reconcileHealth(kg, hyg) {
+  if (!kg || !kg.codeHealth || !hyg || typeof hyg.lic !== 'boolean') return kg;
+  if (kg.codeHealth.hasLicense === hyg.lic) return kg;
+  const issues = (kg.issues || []).filter(i => !/^No LICENSE file/.test(i.issue));
+  if (!hyg.lic) issues.push({ severity: 'Medium', kind: 'SDLC', issue: 'No LICENSE file - unclear usage/redistribution rights', where: 'root' });
+  return { ...kg, issues, codeHealth: { ...kg.codeHealth, hasLicense: hyg.lic } };
+}
+
+module.exports = { buildKnowledgeGraph, formatKnowledgeGraph, reconcileHealth };
