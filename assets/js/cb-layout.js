@@ -60,7 +60,46 @@
      * there is no centring force; either one flung grown modules thousands of
      * units away from their repo.
      */
+    /*
+     * The warm-up is the slow part of opening the graph: a 3D force layout of
+     * the whole estate on the main thread before the first frame, measured at
+     * 8.2 s headless (25 ms a tick). Two cuts:
+     *   - a returning visitor gets the finished layout back from
+     *     localStorage, keyed by the exact set of nodes, and skips warm-up;
+     *   - a first visit cools twice as fast: alpha after 150 ticks at 0.045
+     *     decay (0.001) is where 320 ticks at the default 0.0228 ended (0.0006).
+     */
+    var CACHE = 'cb-layout-v1';
+    function layoutKey(nodes) {
+        var ids = nodes.filter(function (n) { return !n.parentRepo; }).map(function (n) { return n.id; }).sort().join('|');
+        var h = 0;
+        for (var i = 0; i < ids.length; i++) h = (h * 31 + ids.charCodeAt(i)) | 0;
+        return ids.length + ':' + h;
+    }
+    function restoreLayout(nodes, key) {
+        try {
+            var c = JSON.parse(localStorage.getItem(CACHE) || 'null');
+            if (!c || c.k !== key) return false;
+            nodes.forEach(function (n) {
+                var p = c.p[n.id];
+                if (!p || n.parentRepo) return;
+                n.x = n.fx = p[0]; n.y = n.fy = p[1]; n.z = n.fz = p[2];
+            });
+            return true;
+        } catch (e) { return false; }
+    }
+    function saveLayout(nodes, key) {
+        var p = {};
+        nodes.forEach(function (n) {
+            if (n.treePos) p[n.id] = n.treePos.map(function (v) { return Math.round(v * 10) / 10; });
+        });
+        try { localStorage.setItem(CACHE, JSON.stringify({ k: key, p: p })); } catch (e) { /* full or private */ }
+    }
+
     function settle(Graph, nodes, nodeById, ready) {
+        var key = layoutKey(nodes);
+        var cached = restoreLayout(nodes, key);
+        Graph.warmupTicks(cached ? 0 : 150).d3AlphaDecay(cached ? 0.0228 : 0.045);
         function kindOf(x) { var n = typeof x === 'object' ? x : nodeById[x]; return n ? n.kind : ''; }
         Graph.d3Force('link')
             .distance(function (l) {
@@ -77,6 +116,7 @@
             if (done) return;
             done = true;
             captureTree(nodes);
+            if (!cached) saveLayout(nodes, key);
             place(nodes, 'treePos');
             Graph.d3Force('link')
                 .distance(function (l) { return l.kind === 'sim' ? 40 : l._dive ? 16 : 30; })
