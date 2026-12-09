@@ -245,20 +245,20 @@ const caseStudies = [
   },
   {
     slug: 'ediscovery-nlp-at-scale',
-    sector: 'Legal / e-discovery',
+    sector: 'E-discovery and voice discovery',
     title: 'Case Study: NLP Over 1M+ Litigation Documents | Moses Yebei',
     h1: 'Reading over a million litigation documents under court deadlines',
     keywords: 'e-discovery NLP case study, document classification, legal AI, NLP pipeline',
     description: 'How an NLP/ML pipeline read over a million litigation documents and gave lawyers the key facts in a form they could act on.',
-    summary: 'As technical lead at a US litigation-data firm, I built the NLP/ML pipeline behind high-stakes litigation delivery - turning a manual review bottleneck into an accurate, auditable, automated process.',
+    summary: 'As technical lead for e-discovery and voice discovery serving US law firms, I built the natural language processing and speech pipelines behind high-stakes litigation - turning a manual review bottleneck into an accurate, auditable, automated process.',
     metrics: [
       { value: '1M+', label: 'Documents processed' },
       { value: 'CEO', label: 'Reported to, on confidential matters' },
       { value: '-25%', label: 'Retrieval time' }
     ],
     challenge: 'High-stakes litigation meant millions of documents had to be classified and retrieved accurately and defensibly. Manual review did not scale, and errors carried real legal and financial risk under strict compliance regimes.',
-    approach: 'I architected an NLP/ML pipeline spanning Relativity, CloudNine Law, and Microsoft Purview, plus a speech-to-text pipeline for audio evidence. The design prioritized accuracy, auditability, and repeatability - aligning the AI roadmap with client needs alongside the CEO.',
-    outcome: 'The pipeline read over a million documents, with a speech-to-text pipeline beside it for audio evidence. Lawyers got the key facts in a form they could act on, retrieval time fell by about a quarter, and the process stayed defensible under compliance review.',
+    approach: 'I architected an NLP/ML pipeline spanning Relativity, CloudNine Law, and Microsoft Purview, plus a voice discovery pipeline that turned recorded audio into searchable evidence. The design prioritized accuracy, auditability, and repeatability - aligning the AI roadmap with client needs alongside the CEO.',
+    outcome: 'The pipeline read over a million documents, with voice discovery beside it for recorded audio. Lawyers got the key facts in a form they could act on, retrieval time fell by about a quarter, and the process stayed defensible under compliance review.',
     stack: ['Python / NLP', 'Relativity', 'CloudNine Law', 'MS Purview', 'Speech-to-Text']
   },
   {
