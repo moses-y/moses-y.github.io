@@ -265,12 +265,12 @@ Keeper: **continue** (C+, 67.5). Mean grade across the 3 audited members is 59.8
 
 All 3 in Web & Interfaces.
 
-Keeper: **BeautySmart** (C+, 65.9). Mean grade across the 3 audited members is 52.9. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **BeautySmart** (C, 64.8). Mean grade across the 3 audited members is 52.2. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **BeautySmart** | Web & Interfaces | PHP | C+ 65.9 | 6221 |
-| Multi-Beauty-Salon-Web-Application-In-ReactJS-Firebase | Web & Interfaces | JavaScript | D 49 | 23896 |
+| **BeautySmart** | Web & Interfaces | PHP | C 64.8 | 6221 |
+| Multi-Beauty-Salon-Web-Application-In-ReactJS-Firebase | Web & Interfaces | JavaScript | D 47.9 | 23896 |
 | Salon-Management-System | Web & Interfaces | PHP | D 43.8 | 170 |
 
 ### c010 - 3 repositories
