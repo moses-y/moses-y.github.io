@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,27 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Use Claude Code as the foundation for coding infrastructure, allowing you to decide how to interact with the model while enjoying updates from Anthropic.</p><p>This TypeScript project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Developers using multiple coding agents—Claude Code, Codex, Grok CLI, Kimi CLI, and others—must maintain separate model configurations for each client. Switching providers or models requires editing every agent&#39;s config individually, and there is no single local endpoint for routing, failover, or observability across requests.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>Claude Code Router is a local model gateway and control plane. It exposes one stable local endpoint that compatible API clients connect to, while routing, retries, credential pools, key rotation, and fallback models are managed centrally. The repository is a collection of four self-contained projects, not one codebase: <code>packages/</code> (584 files, including the CLI, core gateway, server, shared, and UI), <code>extension/</code>, <code>cdn/</code>, and <code>examples/</code>. Entry points live in <code>packages/cli/src/cli.ts</code>, <code>packages/core/src/contracts/app.ts</code>, <code>packages/core/src/entrypoints/server.ts</code>, and provider presets under <code>packages/core/src/providers/presets/anthropic/index.ts</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>packages/cli/src/cli.ts:99</code>, which reaches 104 functions and is itself called once. From there, <code>readConfigFile</code> reads the filesystem via <code>fs.readFile</code>, and <code>run</code> in <code>packages/cli/src/utils/index.ts:186</code> reaches 38 functions and calls <code>getServer</code> to list presets from disk. The server entry point is <code>start</code> in <code>packages/core/src/server.ts:198</code>, reaching 25 functions; its traced path goes <code>start -&gt; registerNamespace -&gt; initialize -&gt; registerDefaultTransformersInternal</code> to reach model inference. File effects include <code>saveConfigAndRestart</code> in <code>packages/ui/src/App.tsx:81</code> calling <code>restartService</code> with <code>fs.unlink</code>.</p>
+<p>Central functions carry wide blast radius. <code>cn</code> is called from 41 places; <code>delete</code> from 15; <code>post</code> from 14; <code>getPresetDir</code> from 10. <code>packages/ui/src/lib/api.ts</code> is called from 20 files and defines <code>setBaseUrl</code>, <code>setApiKey</code>, <code>createHeaders</code>, and more. <code>packages/cli/src/utils/index.ts</code> defines <code>interpolateEnvVars</code>, <code>ensureDir</code>, <code>initDir</code>, <code>createReadline</code>, and <code>question</code>, and is called from 14 files.</p>
+<p>The module graph shows four modules inside circular dependencies, including <code>packages/core/src/types/llm.ts</code> and <code>packages/core/src/types/transformer.ts</code>, each imported by 17 modules. Changing these hubs is high-risk because churn ripples outward. <code>packages/core/src/transformer/index</code> imports 21 modules and is imported by none, making it a terminal sink with instability 1.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>The repo uses pnpm and has a <code>Dockerfile</code> plus <code>docker-compose.yml</code>, but no install command is documented in the provided structure. Clone with:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/claude-code-router</code></pre>
+<p>Configuration belongs to config files read by <code>packages/core/src/services/config.ts</code>, which defines <code>loadConfig</code>, <code>loadJsonConfig</code>, <code>loadEnvConfig</code>, and <code>loadEnvironmentVariables</code>. The CLI entry point is <code>packages/cli/src/cli.ts</code>. No specific environment variable names or required keys are evidenced in the provided data, so exact runtime configuration steps are not mapped here.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team runs Claude Code, Codex, and Grok CLI against one local CCR endpoint. Operators define routing rules and fallback providers in CCR&#39;s config, and agents send requests to that endpoint instead of managing individual API keys in each client. When a primary provider fails, CCR retries through credential pools and falls back to ordered models without agent-side changes.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis reports 59 findings across 12 high, 47 medium, and 0 low severities. High-severity soundness issues include four import cycle members in <code>packages/core/src/types/llm.ts</code>, <code>packages/core/src/types/transformer.ts</code>, and <code>packages/cli/src/utils/index.ts</code>. Deep nesting appears 29 times, with max indentation depth 8 in <code>packages/core/src/utils/gemini.util.ts</code>, <code>packages/core/src/transformer/anthropic.transformer.ts</code>, and <code>packages/core/src/transformer/openai.responses.transformer.ts</code>. Duplicated code covers 624 repeated 6-line blocks across 55 files, including <code>packages/cli/src/cli.ts</code> and <code>packages/cli/src/utils/index.ts</code>. Empty catch blocks exist in <code>packages/core/src/plugins/token-speed.ts</code> and <code>packages/core/src/transformer/tooluse.transformer.ts</code>.</p>
+<p>SDLC observations from structure: committed secrets detected (flagged as YES), tests present (209 files), CI present via GitHub Actions, Dockerfile present, licence present, lockfile present.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>CCR solves a real operational problem—centralizing model routing across heterogeneous coding agents—but the codebase carries measurable health debt: circular type hubs, deep nesting, and widespread duplication. It is worth using only if the team is prepared to refactor the gateway core before depending on it in production.</p>
             </div>
 
             
