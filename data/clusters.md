@@ -356,12 +356,12 @@ Keeper: **livecc** (D, 44.8). Mean grade across the 2 audited members is 43. Eve
 
 All 2 in AI & Data.
 
-Keeper: **graph_maker** (C, 61.7). Mean grade across the 2 audited members is 58.8. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **graph_maker** (C, 61.7). Mean grade across the 2 audited members is 59.7. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **graph_maker** | AI & Data | Jupyter Notebook | C 61.7 | 16 |
-| knowledge_graph | AI & Data | Jupyter Notebook | C- 55.9 | 42 |
+| knowledge_graph | AI & Data | Jupyter Notebook | C- 57.6 | 42 |
 
 ### c022 - 2 repositories
 
