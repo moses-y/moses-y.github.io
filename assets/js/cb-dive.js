@@ -98,6 +98,7 @@
                     ctx.redraw();
                     ctx.refresh();
                     repoNode.dived = true;
+                    if (ctx.onChange) ctx.onChange();
                     repoNode.communities = nComm;
                     if (s.findings) {
                         repoNode.findings = s.findings; repoNode.totals = s.totals; repoNode.scope = s.scope;
@@ -136,6 +137,7 @@
             ctx.redraw();
             el.collapseBtn.style.display = 'none'; el.diveBtn.style.display = ''; el.diveBtn.textContent = 'Grow structure';
             ctx.computeHighlight(repoNode.id);
+            if (ctx.onChange) ctx.onChange();
         }
 
         el.diveBtn.addEventListener('click', function () { var f = ctx.getFocus(); if (f && f.kind === 'repo') diveInto(f); });

@@ -313,7 +313,7 @@
                 var nbs = currentFocus ? neighborsOf(currentFocus.id) : [];
                 el.nCount.textContent = nbs.length ? (neighborIdx + 1) + ' / ' + nbs.length : '–';
                 el.prev.disabled = nbs.length < 2;
-                el.next.disabled = nbs.length < 1;
+                el.next.disabled = nbs.length < 1; if (walk) walk.sync();
             }
             function stepNeighbor(dir) {
                 if (!currentFocus) return;
@@ -349,10 +349,10 @@
                 g: g, el: el, toast: toast, structColor: structColor, idOf: idOf, linkId: linkId,
                 highlightNodes: highlightNodes, highlightLinks: highlightLinks,
                 redraw: redraw, refresh: refresh, computeHighlight: computeHighlight, flyTo: flyTo,
-                getFocus: function () { return currentFocus; },
+                getFocus: function () { return currentFocus; }, onChange: function () { if (walk) walk.sync(); },
                 renderFindings: function (n) { renderFindings(n); }
             });
-            var diveInto = dive.diveInto, collapse = dive.collapse;
+            var diveInto = dive.diveInto, collapse = dive.collapse, walk = CBWalk.create({ g: g, el: el, idOf: idOf, go: onNodeClick, getFocus: function () { return currentFocus; } });
 
             // ---- reader: shared with Projects via assets/js/reader.js ----------
             function openReader(repo, node) {
@@ -394,8 +394,8 @@
                 // dialog the reader cannot see would be a surprise.
                 if (e.key === 'Escape' && readerOpen()) return;   // reader.js handles it
                 if (e.key === 'Escape') { clearFocus(); doReset(); }
-                else if (e.key === 'ArrowRight') stepNeighbor(1);
-                else if (e.key === 'ArrowLeft') stepNeighbor(-1);
+                else if (e.key === 'ArrowRight' && !e.shiftKey) stepNeighbor(1);
+                else if (e.key === 'ArrowLeft' && !e.shiftKey) stepNeighbor(-1);
             });
 
             function locate(term) {
