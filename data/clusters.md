@@ -253,13 +253,13 @@ Keeper: **openskills** (B+, 82.7). Mean grade across the 6 audited members is 69
 
 All 3 in Web & Interfaces.
 
-Keeper: **continue** (C+, 67.5). Mean grade across the 3 audited members is 60.4. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **continue** (C+, 67.5). Mean grade across the 3 audited members is 59.8. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **continue** | Web & Interfaces | TypeScript | C+ 67.5 | 3058 |
 | oh-my-openagent | Web & Interfaces | TypeScript | C 60.8 | 6746 |
-| opencode | Web & Interfaces | TypeScript | C- 53 | 2755 |
+| opencode | Web & Interfaces | TypeScript | C- 51 | 2755 |
 
 ### c008 - 3 repositories
 
@@ -301,11 +301,11 @@ Keeper: **OpenHands** (B-, 71.6). Mean grade across the 3 audited members is 58.
 
 All 2 in AI & Data.
 
-Keeper: **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** (C-, 50.5). Mean grade across the 2 audited members is 49. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** (C-, 50.4). Mean grade across the 2 audited members is 48.9. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** | AI & Data | Jupyter Notebook | C- 50.5 | 2 |
+| **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** | AI & Data | Jupyter Notebook | C- 50.4 | 2 |
 | ObjectCountingYOLOv8DeepSORT | AI & Data | Jupyter Notebook | D 47.4 | 2 |
 
 ### c016 - 2 repositories
