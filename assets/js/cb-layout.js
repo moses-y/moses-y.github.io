@@ -28,6 +28,15 @@
         .then(function (m) { THREE = m; })
         .catch(function (e) { console.warn('three unavailable, hubs drawn as spheres', e); });
 
+    // The layout computed at build time (src/stages/build-layout.js), fetched
+    // alongside the data so it costs no extra wait. Missing or stale, the
+    // page lays out in the browser as before.
+    var built = null;
+    ready = Promise.all([ready, fetch('data/graph-layout.json')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { built = j; })
+        .catch(function () { /* lay out in the browser */ })]);
+
     // UMAP positions, available before the tree has settled.
     // Also counts repos per language hub, which decides which get a label.
     function computeSemantic(nodes, nodeById) {
@@ -63,7 +72,8 @@
     /*
      * The warm-up is the slow part of opening the graph: a 3D force layout of
      * the whole estate on the main thread before the first frame, measured at
-     * 8.2 s headless (25 ms a tick). Two cuts:
+     * 8.2 s headless (25 ms a tick). First choice is the layout built by
+     * src/stages/build-layout.js, for every visitor. Missing or stale, two cuts:
      *   - a returning visitor gets the finished layout back from
      *     localStorage, keyed by the exact set of nodes, and skips warm-up;
      *   - a first visit cools twice as fast: alpha after 150 ticks at 0.045
@@ -78,7 +88,7 @@
     }
     function restoreLayout(nodes, key) {
         try {
-            var c = JSON.parse(localStorage.getItem(CACHE) || 'null');
+            var c = built && built.k === key ? built : JSON.parse(localStorage.getItem(CACHE) || 'null');
             if (!c || c.k !== key) return false;
             nodes.forEach(function (n) {
                 var p = c.p[n.id];
