@@ -91,6 +91,7 @@
 
         function sync() {
             var focus = ctx.getFocus(), repo = repoOf(focus);
+            if (typeof syncPad === 'function') syncPad();
             moduleMode(!!(focus && focus.parentRepo && focus.kind === 'module' && card));
             if (focus && focus.parentRepo && focus.kind === 'module' && card) {
                 card.render(focus, el.iMod);
@@ -144,6 +145,43 @@
             drawn.forEach(function (l) { if (l._dive && hiNodes.has(idOf(l.source)) && hiNodes.has(idOf(l.target))) hiLinks.add(linkId(l)); });
         }
 
+
+        // ---- the pad: the four arrow keys as on-screen controls ----------
+        // It sends the same key events the keyboard does, so the pad and the
+        // keys can never disagree about what a direction means.
+        var KEYS = { up: 'ArrowUp', left: 'ArrowLeft', right: 'ArrowRight', down: 'ArrowDown' };
+        var TIP = { up: 'Step out (Up arrow)', left: 'Previous (Left arrow)', right: 'Next (Right arrow)', down: 'Step into the repository (Down arrow)' };
+        var GLYPH = { up: '▲', left: '◀', right: '▶', down: '▼' };
+        var pad = document.createElement('div');
+        pad.className = 'dpad'; pad.setAttribute('role', 'group'); pad.setAttribute('aria-label', 'Walk the graph');
+        Object.keys(KEYS).forEach(function (d) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'dpad-' + d; b.title = TIP[d]; b.setAttribute('aria-label', TIP[d]);
+            b.textContent = GLYPH[d];
+            b.addEventListener('click', function () {
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: KEYS[d], bubbles: true }));
+            });
+            pad.appendChild(b);
+        });
+        var hub = document.createElement('span'); hub.className = 'dpad-hub'; pad.appendChild(hub);
+        el.info.parentNode.appendChild(pad);
+        var btn = function (d) { return pad.querySelector('.dpad-' + d); };
+        function syncPad() {
+            var f = ctx.getFocus(), inRepo = !!(f && f.parentRepo);
+            btn('up').disabled = !inRepo;
+            btn('down').disabled = !(f && f.kind === 'repo' && f.structFile);
+            btn('left').disabled = btn('right').disabled = !f;
+            hub.textContent = !f ? '' : inRepo ? 'in' : f.kind === 'repo' ? 'repo' : '';
+            pad.classList.toggle('idle', !f);
+        }
+        document.addEventListener('keydown', function (e) {
+            var d = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down' }[e.key];
+            if (!d) return;
+            var b = btn(d); b.classList.add('hit');
+            setTimeout(function () { b.classList.remove('hit'); }, 140);
+            setTimeout(syncPad, 0);
+        });
+
         el.tourPrev.addEventListener('click', function () { step(-1); });
         el.tourNext.addEventListener('click', function () { step(1); });
         document.addEventListener('keydown', function (e) {
@@ -155,6 +193,7 @@
             if (e.key === 'ArrowDown') enter(); else leave();
         });
 
+        syncPad();
         return { sync: sync, step: step, inside: inside, widen: widen };
     }
 
