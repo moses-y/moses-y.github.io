@@ -77,4 +77,70 @@ const neverInvents = {
   ctaLabel: 'See how I can help'
 };
 
-module.exports = { essays: [neverInvents] };
+const estate = {
+  slug: 'what-1760-codebases-taught-me',
+  title: 'What 1,760 Codebases Taught Me About Software Health | Moses Yebei',
+  h1: 'What 1,760 codebases taught me about software health',
+  tag: 'Essay',
+  date: '2026-12-09',
+  dateHuman: 'December 9, 2026',
+  keywords: 'software supply chain, GitHub Actions security, CI hardening, dependency management, open source code health',
+  description: 'A deterministic audit of 1,763 open-source repositories: three quarters of the findings are in the supply chain and the CI pipeline, not the code.',
+  body: [
+    P('Glossa audits every repository it reads with 62 deterministic checks, and grades each one on eight weighted axes. The current run covers 1,763 repositories and produced 9,901 findings. No model is involved in any of it: every finding is a rule that matched, with the file and the evidence attached, and the raw results are published as <a href="/data/hygiene.json">data/hygiene.json</a>.'),
+    P('One caveat before any numbers. This is not a random sample of open source. 1,738 of these repositories are forks of AI and machine learning projects I chose to follow, and 26 are my own. Popular, actively maintained projects are over-represented, so if anything the picture below is kinder than the median repository on GitHub.'),
+    h2('The grades: most projects are middling, almost none are excellent'),
+    P('The mean grade is 61.5 out of 100. Seven repositories reach the A band. 1,188 sit in the C band, and 202 grade D or F. The distribution matters less than where the points are lost, and that was the first surprise.'),
+    h2('Three quarters of the problems are not in the code'),
+    P('Of the 9,901 findings, 7,460 (75%) are supply-chain findings: how dependencies arrive, how builds run, and what the pipeline trusts. Hygiene inside the code accounts for 962. Committed secrets, for all the attention they get, account for 287.'),
+    P('The two most common findings are both about dependencies:'),
+    ul([
+      '<strong>1,060 repositories have no automated dependency updates.</strong> No Dependabot or Renovate configuration, so every upgrade waits for a person to notice it is needed.',
+      '<strong>995 have no vulnerability gate.</strong> Nothing in the pipeline fails a build that introduces a dependency with a known advisory.',
+      '<strong>186 pin a dependency to a version with a known vulnerability,</strong> and 72 of those are pinned to a critical one.'
+    ]),
+    P('Pinning is good practice; it makes builds reproducible. Pinning without a process that moves the pins turns a reproducible build into a reproducible vulnerability.'),
+    h2('CI is a liability as often as it is a guard'),
+    P('Most of these projects run GitHub Actions, and most of the pipelines have at least one property an attacker or an outage can use:'),
+    ul([
+      '<strong>1,055 repositories have a workflow job with no timeout.</strong> A wedged step runs to the six-hour platform default.',
+      '<strong>704 check out code with credentials persisted.</strong> The token stays in <code>.git/config</code> for every later step, so any install script in the job can read a credential that can push.',
+      '<strong>700 use third-party actions pinned to a tag, not a commit.</strong> A tag can be moved; whoever controls it controls the job.',
+      '<strong>533 have no <code>permissions</code> block,</strong> so the job token gets the repository default, which is often write.',
+      '<strong>241 have CI that never runs a test.</strong> A green check that never executed an assertion is worse than no check, because reviewers trust it.'
+    ]),
+    P('None of these are exotic. Each one is a single line of YAML: <code>timeout-minutes</code>, <code>persist-credentials: false</code>, a commit SHA instead of a tag, <code>permissions: contents: read</code>. They persist because nothing fails when they are missing.'),
+    h2('Secrets: rarer than expected, worse when present'),
+    P('132 repositories have at least one secrets finding. 108 commit a <code>.env</code> file, 25 commit values that look real rather than placeholders, and 14 repositories commit a private key. In 35, the <code>.gitignore</code> lists the very file that is tracked: someone knew it should not be committed, and it was committed anyway, typically because the ignore rule was added after the file was first committed. And 91 of the 132 have no secret scanning in CI, so nothing would have stopped the commit.'),
+    h2('Tests and the shape of machine learning code'),
+    P('259 repositories have no tests at all, and 295 have no CI. Machine learning projects show their own pattern: 493 commit large binaries, usually model weights or datasets, straight into Git rather than Git LFS or external storage. It is the ML equivalent of committing build output, and it makes every clone pay for every checkpoint ever trained.'),
+    h2('Containers'),
+    P('Where there is a Dockerfile, it is usually unpinned and privileged. 604 repositories build from a base image referenced by a moving tag, and 382 run their container as root. The first makes the build non-reproducible; the second means any compromise of the application is a compromise of the container.'),
+    h2('What zero findings means'),
+    P('131 repositories have no findings at all. That is not the same as 131 healthy projects. Several checks only apply when there is something to check: a repository with no workflows cannot have an unpinned action. Glossa marks repositories that were only partly analysed as <em>partial</em>, and a clean result on a small repository says less than a clean result on a large one. A finding count is evidence, not a verdict.'),
+    h2('Method, and its limits'),
+    ul([
+      '<strong>Every check is deterministic.</strong> The same tree produces the same findings, and each finding carries its file and evidence.',
+      '<strong>Rules are versioned.</strong> When a check is corrected, every result produced by the old version is re-audited, so a fixed false positive does not stay published.',
+      '<strong>Forks inherit their upstream.</strong> A finding in a fork is usually a finding in the project it was forked from.',
+      '<strong>Counts are per repository</strong> unless stated, so one repository with ten unpinned actions counts once.'
+    ]),
+    h2('Five fixes worth more than the rest combined'),
+    P('If a team took one afternoon from this, it should be these. Together they address the five most common findings, and none needs a change to application code:'),
+    ol([
+      '<strong>Turn on automated dependency updates</strong> (Dependabot or Renovate), with a vulnerability gate that fails the build.',
+      '<strong>Set <code>timeout-minutes</code> on every job.</strong>',
+      '<strong>Check out with <code>persist-credentials: false</code></strong> unless the job pushes.',
+      '<strong>Pin third-party actions to a commit SHA,</strong> and let the update bot move the pins.',
+      '<strong>Declare <code>permissions</code> explicitly,</strong> starting from read-only.'
+    ]),
+    P('The broader lesson is the one Glossa keeps teaching me. The code is rarely where a project is weakest. The weakness is in everything around the code that nobody reviews because it never fails. Browse the findings yourself in the <a href="/projects.html?view=audits">audits</a>, or read how the checks work in <a href="/insights/why-my-model-never-invents-a-number.html">Why my model never invents a number</a>.')
+  ].join('\n\n'),
+  faqs: [],
+  ctaTitle: 'Want this audit run on your own repositories?',
+  ctaText: 'I review delivery pipelines, supply chain and AI systems for teams that need them to hold up under scrutiny.',
+  ctaHref: '/services.html',
+  ctaLabel: 'See how I can help'
+};
+
+module.exports = { essays: [estate, neverInvents] };
