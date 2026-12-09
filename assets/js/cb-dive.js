@@ -59,7 +59,7 @@
                     s.nodes.forEach(function (n) {
                         var val = n.kind === 'dir' ? 1.6 : n.kind === 'module' ? Math.max(1.5, Math.min(9, 1.5 + (n.ca + n.ce) / 4)) : 2.2;
                         var node = { id: pfx + n.id, kind: n.kind, name: n.name, full: n.full || n.name, lang: n.lang,
-                            ca: n.ca, ce: n.ce, inst: n.inst, parentRepo: repoNode.id, val: val };
+                            ca: n.ca, ce: n.ce, inst: n.inst, size: n.size, parentRepo: repoNode.id, val: val };
                         node.color = ctx.structColor(node);
                         newNodes.push(node); g.addNode(node);
                     });

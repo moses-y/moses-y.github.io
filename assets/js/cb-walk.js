@@ -29,6 +29,7 @@
         var g = ctx.g, idOf = ctx.idOf, el = ctx.el;
         var cache = { key: null, route: [], via: {} };
         var card = global.CBModCard ? global.CBModCard.create({ g: g, idOf: idOf, go: function (n) { ctx.go(n); } }) : null;
+        var treeCard = global.CBTreeCard ? global.CBTreeCard.create({ g: g, idOf: idOf, go: function (n) { ctx.go(n); } }) : null;
         // A module gets its own view; these generic blocks make way for it.
         var GENERIC = ['iDesc', 'iMeta', 'iLinks', 'iKin', 'iFindings', 'iStep'];
         function moduleMode(on) {
@@ -95,10 +96,12 @@
         function sync() {
             var focus = ctx.getFocus(), repo = repoOf(focus);
             if (typeof syncPad === 'function') syncPad();
-            moduleMode(!!(focus && focus.parentRepo && focus.kind === 'module' && card));
-            if (focus && focus.parentRepo && focus.kind === 'module' && card) {
-                card.render(focus, el.iMod);
-                el.iKind.textContent = 'Module' + (focus.lang ? ' · ' + focus.lang : '');
+            // Modules, folders and files inside a grown repo each get their own view.
+            var view = focus && focus.parentRepo ? (focus.kind === 'module' ? card : treeCard) : null;
+            moduleMode(!!view);
+            if (view) {
+                view.render(focus, el.iMod);
+                el.iKind.textContent = { module: 'Module', dir: 'Folder', file: 'File' }[focus.kind] + (focus.kind !== 'dir' && focus.lang ? ' · ' + focus.lang : '');
             }
             if (!repo || !repo.structFile) { el.tour.style.display = 'none'; return; }
             el.tour.style.display = '';
@@ -115,7 +118,7 @@
             el.tourLabel.textContent = 'Tour all ' + n.toLocaleString('en-US') + noun(c.route);
             el.tourCount.textContent = 'Stop ' + (at + 1).toLocaleString('en-US') + ' of ' + n.toLocaleString('en-US');
             el.tourFill.style.width = (n ? ((at + 1) / n) * 100 : 0) + '%';
-            el.tourWhy.textContent = (WHY[c.via[focus.id]] || '') +
+            el.tourWhy.textContent = (focus.kind === 'module' ? WHY[c.via[focus.id]] || '' : focus.kind === 'dir' ? 'Folder, then what it contains.' : 'Next file in its folder.') +
                 (at === n - 1 ? ' Next steps out.' : at === 0 ? ' Previous steps out.' : '');
             el.tourPrev.disabled = false; el.tourNext.disabled = false;
         }
