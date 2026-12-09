@@ -89,13 +89,13 @@ Keeper: **open-second-brain** (A-, 85.5). Mean grade across the 4 audited member
 
 Crosses a domain boundary: 2 Web & Interfaces, 1 Agent Skills & Plugins. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **n8n** (B-, 70.1). Mean grade across the 3 audited members is 62.9. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **n8n** (B-, 70.1). Mean grade across the 3 audited members is 62.8. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **n8n** | Web & Interfaces | TypeScript | B- 70.1 | 17556 |
 | n8n-as-code | Agent Skills & Plugins | TypeScript | C- 59.6 | 357 |
-| VibeWorkflowPlatform | Web & Interfaces | TypeScript | C- 58.9 | 2203 |
+| VibeWorkflowPlatform | Web & Interfaces | TypeScript | C- 58.8 | 2203 |
 
 ### c012 - 3 repositories
 
@@ -283,7 +283,7 @@ Keeper: **FinRL** (C+, 65). Mean grade across the 3 audited members is 52.6. Eve
 | --- | --- | --- | --- | --- |
 | **FinRL** | AI & Data | Jupyter Notebook | C+ 65 | 195 |
 | tensortrade | AI & Data | Python | C- 53.1 | 153 |
-| TradeMaster | AI & Data | Python | F 39.8 | 776 |
+| TradeMaster | AI & Data | Python | F 39.7 | 776 |
 
 ### c011 - 3 repositories
 
