@@ -26,6 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 const hygiene = require('../lib/lib-hygiene.js');
+const { hasRootLicense } = require('../checks/checks-quality.js');
 require('../checks/checks-hygiene.js');            // registers the checks
 const runtime = require('../checks/checks-runtime.js');
 const { mapLimit } = require('../lib/lib-net.js');
@@ -183,6 +184,9 @@ async function main() {
     // A result produced by older rules is not trusted: fixed false positives
     // would otherwise stay published until the recheck window expired.
     if ((prev.v || 1) !== hygiene.CHECKS_VERSION) return true;
+    // Records from before `lic` existed are re-read, so the licence fact the
+    // articles rely on is refreshed within a few runs rather than 14 days.
+    if (typeof prev.lic !== 'boolean') return true;
     return !prev.audited || Date.parse(prev.audited) < cutoff;
   });
 
@@ -232,6 +236,10 @@ async function main() {
       v: hygiene.CHECKS_VERSION,
       audited: new Date().toISOString(),
       truncated: tree.truncated,
+      // The plain fact, from this run's tree. The knowledge graph's own copy is
+      // computed once and never refreshed, so it goes stale when a repo gains
+      // a licence; update-forks reconciles it against this.
+      lic: hasRootLicense(ctx),
       files: tree.files.length,
       totals: hygiene.summarise(found),
       findings: found
