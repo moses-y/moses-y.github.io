@@ -80,28 +80,31 @@
             <div class="post-content numbered" id="post-content">
                 <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>Opening folders and searching files on macOS requires switching between Finder, Spotlight, and terminal tools. Coding agents cannot query the same local index the user sees, so file context stays split between the desktop and the IDE.</p>
+<p>Opening folders and searching files on macOS requires switching between Spotlight, Finder, and terminal tools. Coding agents cannot easily search the local disk through the same index used by the desktop UI, and most file managers do not expose an MCP server for agent-driven file operations.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p>Monodrive is a Rust file manager built with GPUI for macOS and Linux. The GUI entry point is <code>crates/monodrive/src/main.rs</code>, which opens a window focused on a search field. Core logic lives in <code>crates/monodrive-core/</code>, split into platform-specific modules under <code>crates/monodrive-core/src/disk/macos.rs</code> and <code>crates/monodrive-core/src/disk/linux.rs</code>. It indexes the disk using fsearch and exposes the same index to coding agents through an MCP server, started with <code>cargo run -p monodrive -- mcp</code>.</p>
-<p>Benchmarks live in <code>crates/monodrive-bench/</code> with suites for launch, frames, search, and storage. The app vendors its own GPUI forks in <code>vendor/gpui-pre-apple/</code> and <code>vendor/gpui-pre-linux/</code>.</p>
+<p>Monodrive is a file manager for macOS and Linux built with GPUI and Rust. The desktop UI entry point is <code>crates/monodrive/src/main.rs</code>, while shared logic sits in <code>crates/monodrive-core/src/lib.rs</code>. It indexes the disk using fsearch and exposes an MCP server so coding agents can search files through the same index as the GUI. The benchmark crate at <code>crates/monodrive-bench/src/main.rs</code> measures launch, frame, and storage performance against defined budgets.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts at <code>crates/monodrive/src/main.rs</code> for the GUI and at the <code>mcp</code> subcommand for the server. The GUI routes search input into <code>crates/monodrive-core/src/search/</code>, which reads the fsearch index. File operations such as rename and organize flow through <code>crates/monodrive-core/src/ops/rename.rs</code> and <code>crates/monodrive-core/src/ops/organize.rs</code>. The MCP surface is defined in <code>crates/monodrive-core/src/mcp/contract.rs</code> and implemented across <code>crates/monodrive-core/src/mcp/tools/</code>.</p>
-<p>The internal call graph between these modules has not been mapped for this repository, so I cannot confirm which functions are hubs or whether cycles exist. Code outside itself touches the fsearch index at <code>~/Library/Application Support/FSearch</code> on macOS and <code>~/.local/share/fsearch</code> on Linux, plus the local filesystem via platform-specific disk and volumes modules.</p>
+<p>The repository lists entry points in <code>crates/monodrive/src/main.rs</code>, <code>crates/monodrive/src/lib.rs</code>, and <code>crates/monodrive-core/src/lib.rs</code>. The internal call graph has not been mapped for this repository, so the exact chain from entry point to filesystem or network effect is not documented here. Platform-specific work is split across files such as <code>crates/monodrive-core/src/disk/macos.rs</code>, <code>crates/monodrive-core/src/search/typing.rs</code>, and <code>crates/monodrive-core/src/mcp/server.rs</code>, but function-level routing between them is absent from the provided structure.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<pre data-lang="sh"><code>git clone https://github.com/moses-y/monodrive
-cd monodrive
-cargo run -p monodrive              # open window on home folder
-cargo run -p monodrive -- ~/Work    # open a specific folder
-cargo run -p monodrive -- mcp       # run MCP server on stdio</code></pre>
-<p>Build first with <code>cargo build -p monodrive</code>. On macOS, grant Full Disk Access to the binary so fsearch can index protected folders. On Linux, the README documents an install script at <code>https://monodrive.app/install.sh</code> and <code>scripts/install-linux</code> for building from source. No environment variables or config files are listed in the repository structure.</p>
+<p>Clone the repository:</p>
+<pre data-lang="sh"><code>git clone https://github.com/moses-y/monodrive</code></pre>
+<p>Build and run the GUI:</p>
+<pre data-lang="sh"><code>cargo run -p monodrive
+cargo run -p monodrive -- ~/Work</code></pre>
+<p>Run the MCP server on stdio:</p>
+<pre data-lang="sh"><code>cargo run -p monodrive -- mcp</code></pre>
+<p>Register with Claude Code:</p>
+<pre data-lang="sh"><code>cargo build -p monodrive
+claude mcp add monodrive -- &quot;$PWD/target/debug/monodrive&quot; mcp</code></pre>
+<p>On Linux, install from the release script:</p>
+<pre data-lang="sh"><code>curl -fsSL https://monodrive.app/install.sh | sh</code></pre>
+<p>No environment variables or config files are documented. On macOS, grant Full Disk Access to the binary so fsearch can index protected folders; the index lives in <code>~/Library/Application Support/FSearch</code>. On Linux it lives in <code>~/.local/share/fsearch</code>.</p>
 <h3 id="real-world-use">Real-World Use</h3>
-<p>A developer adds Monodrive as an MCP server in Claude Code:</p>
-<pre data-lang="sh"><code>claude mcp add monodrive -- &quot;$PWD/target/debug/monodrive&quot; mcp</code></pre>
-<p>The agent can then search the local disk through Monodrive&#39;s index instead of Spotlight, while the user browses the same folders in the GPUI window.</p>
+<p>A developer opens <code>~/Work</code> in Monodrive, searches for a log file, and opens it. Meanwhile, a coding agent connected via MCP queries the same fsearch index to locate source files without launching Spotlight or walking the directory tree manually.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<p>No structural red flags were detected: tests, CI, license, and lockfile are present where expected. The repository contains 46 test files and 26 documentation files. This is based on static structure, not a measured defect analysis; deep code analysis has not run for this repo yet.</p>
+<p>Deep static analysis has not run for this repository yet. Structural indicators are present: 46 test files, GitHub Actions workflows in <code>.github/workflows/</code>, <code>Cargo.lock</code>, and an MIT <code>LICENSE</code>. No license, lockfile, or test gaps are visible from the file structure.</p>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>Monodrive is a small, focused Rust/GPUI file manager with a genuine MCP integration for coding agents. Its value is narrow: local disk search and file browsing on macOS/Linux. The vendored GPUI forks and platform-specific modules mean porting or extending it requires touching <code>vendor/</code> and multiple <code>macos.rs</code>/<code>linux.rs</code> pairs, which is the main maintenance trade-off.</p>
+<p>Monodrive is a small, Rust-native file manager with an unusual MCP server angle and a real benchmark suite. It is pre-1.0, forked from a project with 67 stars, and unproven at this fork. Suitable for early adopters on macOS or Linux who want a GPUI-based file manager and agent-accessible file index; not yet a drop-in replacement for a mainstream file manager.</p>
             </div>
 
             
