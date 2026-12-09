@@ -190,6 +190,42 @@ const services = [
 
 const caseStudies = [
   {
+    slug: 'trade-finance-document-ai',
+    sector: 'Banking / trade finance',
+    title: 'Case Study: Trade Finance Document AI for a Pan-African Bank | Moses Yebei',
+    h1: 'Document AI for trade finance, with bank data kept in the bank',
+    keywords: 'trade finance document AI, letter of credit extraction, sanctions screening, self-hosted LLM, bank AI',
+    description: 'How a document intelligence fabric checks letters of credit and shipping documents for a pan-African bank operating in 20 countries, on a self-hosted model, with an analyst approving every decision.',
+    summary: 'For a pan-African bank operating in 20 countries, I build the document intelligence fabric behind its trade finance desk: extraction, validation and sanctions screening, on a model the bank hosts itself, with an analyst approving every decision.',
+    metrics: [
+      { value: '20', label: 'Countries the bank operates in' },
+      { value: '27B', label: 'Model, self-hosted on one GPU' },
+      { value: '1M', label: 'Documents a year in the cost model' }
+    ],
+    challenge: 'Trade finance analysts were checking letters of credit and shipping documents by hand, against rules, sanctions lists and the bank\'s Eximbills records. Any AI had to work under bank audit controls, and the documents could not leave the bank.',
+    approach: 'I built Python services for letter of credit extraction and validation, sanctions screening and Eximbills checks, with a review gate on every decision and audit logging. I chose to self-host a 27B parameter model on one 48GB GPU so bank data stays under bank control, and built the capacity and cost model at a million documents a year.',
+    outcome: 'The cost model settled the bank\'s build or buy decision. Analysts now review flagged items instead of reading every page, and every automated step leaves an audit record.',
+    stack: ['Python', 'Self-hosted LLM (vLLM)', 'Document extraction', 'Sanctions screening', 'Human in the loop', 'Audit logging']
+  },
+  {
+    slug: 'finance-audit-automation',
+    sector: 'Finance and audit',
+    title: 'Case Study: Invoice Processing from 15 Days to Under an Hour | Moses Yebei',
+    h1: 'Invoice processing from 15 days to under an hour',
+    keywords: 'finance automation case study, invoice processing AI, audit automation, AI agents with guardrails',
+    description: 'How a finance and audit automation programme took invoice processing from about 15 days to under one hour, with approval steps and audit records.',
+    summary: 'At Techno Brain I lead a finance and audit improvement programme. Invoice processing went from about 15 days to under one hour, and the same approach now runs management reporting and payslip distribution.',
+    metrics: [
+      { value: '15 days', label: 'Invoice processing before' },
+      { value: '< 1 hour', label: 'Invoice processing after' },
+      { value: '12', label: 'Countries in the tender pipeline' }
+    ],
+    challenge: 'Invoices moved through finance by hand and took about 15 days. Management reporting and payslips ran the same way, and business development was finding tenders late, across a dozen countries and the UN portals.',
+    approach: 'I coordinated finance, audit and sales, and built automation with approval steps and an audit record for every automated step. I also built a tender pipeline that crawls procurement portals in 12 countries and UN portals, scores each notice and routes it to the right team, with a quality gate before anything reaches people.',
+    outcome: 'Invoice processing went from about 15 days to under one hour. The same approach now runs management reporting and payslip distribution, and bid teams get relevant tenders routed to them as they are published.',
+    stack: ['Python', 'Azure OpenAI', 'Crawl4AI', 'Approval workflows', 'Azure DevOps']
+  },
+  {
     slug: 'knowledge-graph-agents',
     sector: 'Developer tooling / AI platform',
     title: 'Case Study: Knowledge-Graph Multi-Agent Platform | Moses Yebei',
@@ -210,37 +246,36 @@ const caseStudies = [
   {
     slug: 'ediscovery-nlp-at-scale',
     sector: 'Legal / e-discovery',
-    title: 'Case Study: NLP Over 1M+ Legal Documents at 99% | Moses Yebei',
-    h1: 'Reviewing 1M+ litigation documents at 99% accuracy',
+    title: 'Case Study: NLP Over 1M+ Litigation Documents | Moses Yebei',
+    h1: 'Reading over a million litigation documents under court deadlines',
     keywords: 'e-discovery NLP case study, document classification, legal AI, NLP pipeline',
-    description: 'How an NLP/ML pipeline processed over a million litigation documents at 99% accuracy, cutting retrieval time and lifting process efficiency.',
+    description: 'How an NLP/ML pipeline read over a million litigation documents and gave lawyers the key facts in a form they could act on.',
     summary: 'As technical lead at a US litigation-data firm, I built the NLP/ML pipeline behind high-stakes litigation delivery - turning a manual review bottleneck into an accurate, auditable, automated process.',
     metrics: [
       { value: '1M+', label: 'Documents processed' },
-      { value: '99%', label: 'Classification accuracy' },
+      { value: 'CEO', label: 'Reported to, on confidential matters' },
       { value: '-25%', label: 'Retrieval time' }
     ],
     challenge: 'High-stakes litigation meant millions of documents had to be classified and retrieved accurately and defensibly. Manual review did not scale, and errors carried real legal and financial risk under strict compliance regimes.',
     approach: 'I architected an NLP/ML pipeline spanning Relativity, CloudNine Law, and Microsoft Purview, plus a speech-to-text pipeline for audio evidence. The design prioritized accuracy, auditability, and repeatability - aligning the AI roadmap with client needs alongside the CEO.',
-    outcome: 'The pipeline processed 1M+ documents at 99% accuracy and speech-to-text at 99% accuracy, improved process efficiency ~30%, and cut retrieval time ~25% - while staying defensible under compliance review.',
+    outcome: 'The pipeline read over a million documents, with a speech-to-text pipeline beside it for audio evidence. Lawyers got the key facts in a form they could act on, retrieval time fell by about a quarter, and the process stayed defensible under compliance review.',
     stack: ['Python / NLP', 'Relativity', 'CloudNine Law', 'MS Purview', 'Speech-to-Text']
   },
   {
     slug: 'fintech-fraud-detection',
     sector: 'Fintech / banking',
-    title: 'Case Study: Cutting Bank Fraud 75% with ML | Moses Yebei',
-    h1: 'Cutting fraudulent transactions by 75% for a bank',
+    title: 'Case Study: Fraud Detection for a Bank | Moses Yebei',
+    h1: 'A fraud model a bank\'s teams could act on',
     keywords: 'fraud detection case study, machine learning fintech, predictive modeling',
-    description: 'How a machine-learning fraud-detection model reduced fraudulent transactions by 75% and lifted operational efficiency across client engagements.',
-    summary: 'Consulting independently across fintech and banking, I built a fraud-detection model that sharply cut losses - one of a series of predictive systems delivered for measurable business outcomes.',
+    description: 'How a machine-learning fraud-detection model cut fraudulent transactions for a bank, with dashboards and training so non-technical teams could use it.',
+    summary: 'Consulting independently across fintech and banking, I built a fraud-detection model that cut fraudulent transactions for a bank, one of a series of risk models for banks, fintechs and microfinance institutions.',
     metrics: [
-      { value: '-75%', label: 'Fraudulent transactions' },
-      { value: '+60%', label: 'Lead engagement (chatbots)' },
-      { value: '+40%', label: 'Operational efficiency' }
+      { value: '3', label: 'Kinds of lender: banks, fintechs, microfinance' },
+      { value: '2021-23', label: 'Independent engagements' }
     ],
     challenge: 'A banking client was losing money to fraudulent transactions that rule-based checks kept missing, while non-technical teams needed insight they could actually act on.',
     approach: 'I built a machine-learning fraud-detection model tuned to the client\'s transaction patterns, paired it with real-time analytics dashboards, and ran hands-on training so non-technical staff could use and trust the outputs.',
-    outcome: 'Fraudulent transactions dropped 75%. Across the wider engagement, AI chatbots lifted lead engagement 60% and predictive solutions improved operational efficiency up to 40%.',
+    outcome: 'Fraudulent transactions fell, and the teams who had to act on the model could read its output and trust it. The same approach carried into risk models for other lenders.',
     stack: ['Python', 'scikit-learn', 'XGBoost', 'Dashboards', 'A/B Testing']
   }
 ];
