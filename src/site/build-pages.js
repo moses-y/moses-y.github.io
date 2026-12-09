@@ -247,7 +247,8 @@ ${block('Outcome', 'The result', c.outcome)}
 ${FOOTER}`;
 }
 
-const { services, caseStudies, posts } = require('./lib-site-content.js');
+const { services, caseStudies } = require('./lib-site-content.js');
+const posts = [...require('./content-essays.js').essays, ...require('./lib-site-content.js').posts];
 
 /* Services hub ----------------------------------------------------------- */
 function servicesHub() {
