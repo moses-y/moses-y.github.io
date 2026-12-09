@@ -1,21 +1,22 @@
 /*
- * cb-walker.js - a paraglider that flies the graph with you.
+ * cb-walker.js - a stick figure that walks and jumps the graph with you.
  *
  * Stepping with the arrows or the pad moved the camera and the highlight, but
  * the step itself was invisible: you were somewhere, then somewhere else. The
- * glider makes the hop something you can watch. Each time the focus changes
- * it glides from where it is to the node you arrived at, on a curved path
- * that rises and settles, banking into the turn and flaring to land. At rest
- * it hangs above the focused node, swaying under the canopy.
+ * figure makes it something you can watch, and how it moves says what kind
+ * of step it was:
+ *   walk   between modules (or files) of the same repository: a level path,
+ *          stride count set by the distance;
+ *   jump   everywhere else - repo to repo, across languages and domains, and
+ *          into or out of a repository. Higher the further apart the two
+ *          places are in the hierarchy: a neighbour in the same language is a
+ *          hop, another domain is a leap. Crouch, take off, tuck, land, absorb.
+ * At rest it stands on the focused node, breathing.
  *
- * Smoothness comes from three choices:
- *   - a new step starts from wherever the glider is, mid-air included, so a
- *     quick run of steps bends the path instead of snapping back to a node;
- *   - flight time follows screen distance (0.9 to 1.8 s), so short hops are
- *     quick and long ones are not a blur;
- *   - position eases on a sine curve and bank follows velocity, both
- *     smoothed frame to frame, so nothing changes direction instantly.
- * Stepping into or out of a repository climbs higher: it is a change of level.
+ * Smoothness: a new step starts from wherever the figure is, mid-air
+ * included, so a quick run of steps bends the path rather than snapping back;
+ * timing follows on-screen distance; position eases on a sine curve; facing
+ * only flips on real horizontal movement.
  *
  * It is an SVG overlay, not a 3D object: a figure that turned edge-on as the
  * camera orbited would be unreadable. Its path is in world space, projected
@@ -37,113 +38,121 @@
         return e;
     }
 
+    // How far apart two places are in the hierarchy, as a jump height in px.
+    // 0 means the same repository: walk.
+    function leap(a, b) {
+        if (a.parentRepo && b.parentRepo && a.parentRepo === b.parentRepo) return 0;
+        if (!!a.parentRepo !== !!b.parentRepo) return 58;                  // into or out of a repo
+        var da = a.domain, db = b.domain, la = a.language || a.lang, lb = b.language || b.lang;
+        if (da && db && da !== db) return 84;                               // another domain
+        if (la && lb && la !== lb) return 64;                               // another language
+        return 44;                                                          // a neighbour
+    }
+
     function create(Graph, stage, getFocus) {
-        // Drawn around the pilot's harness at the origin; the canopy rides above.
-        // Seen from in front and a little below, like a glider passing overhead.
-        // The harness carabiners are the origin; the wing rides 52 above.
-        var svg = make('svg', { 'class': 'walker', width: 84, height: 96, viewBox: '-42 -66 84 96', 'aria-hidden': 'true' });
-        var defs = make('defs', {}, svg);
-        var uid = 'pg' + Math.random().toString(36).slice(2, 7);
-        var grad = make('linearGradient', { id: uid, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-        make('stop', { offset: '0', 'class': 'wing-hi' }, grad);
-        make('stop', { offset: '1', 'class': 'wing-lo' }, grad);
-        var shadow = make('ellipse', { cx: 0, cy: 26, rx: 11, ry: 2.8, 'class': 'walker-shadow' }, svg);
-        var rig = make('g', {}, svg);
-        // Suspension lines first, so the wing and pilot draw over their ends:
-        // ten attachment points along the underside, gathered onto two risers.
-        var attach = [-34, -26, -18, -10, -3, 3, 10, 18, 26, 34];
-        var lineD = attach.map(function (x) {
-            var y = -50 + Math.pow(Math.abs(x) / 36, 2) * 14, riser = x < 0 ? -4 : 4;
-            return 'M ' + x + ' ' + y + ' L ' + riser + ' -6';
-        }).join(' ');
-        make('path', { 'class': 'lines', d: lineD }, rig);
-        // The wing: an arched ram-air canopy with real thickness, curled tips.
-        make('path', { 'class': 'canopy', fill: 'url(#' + uid + ')',
-            d: 'M -38 -34 C -36 -52, -20 -60, 0 -60 C 20 -60, 36 -52, 38 -34 ' +
-               'C 36 -40, 30 -48, 0 -49 C -30 -48, -36 -40, -38 -34 Z' }, rig);
-        // Cell walls, following the arch.
-        make('path', { 'class': 'cells', d: [-28, -20, -12, -4, 4, 12, 20, 28].map(function (x) {
-            var top = -60 + Math.pow(Math.abs(x) / 38, 2) * 22, bot = -49 + Math.pow(Math.abs(x) / 38, 2) * 12;
-            return 'M ' + x + ' ' + top + ' L ' + (x * 1.02) + ' ' + bot;
-        }).join(' ') }, rig);
-        // Leading-edge intakes, a darker band along the front of the wing.
-        make('path', { 'class': 'intakes', d: 'M -33 -42 C -26 -52, 26 -52, 33 -42' }, rig);
-        // Risers and brake lines down to the pilot's hands.
-        make('path', { 'class': 'risers', d: 'M -4 -6 L -5 1 M 4 -6 L 5 1' }, rig);
-        var brakes = make('path', { 'class': 'brakes', d: '' }, rig);
-        // The pilot, seated in a pod harness, helmet on.
-        var pilot = make('g', {}, rig);
-        make('path', { 'class': 'harness', d: 'M -6 2 C -8 10, -6 18, 0 22 C 6 18, 8 10, 6 2 Z' }, pilot);
-        make('path', { 'class': 'torso', d: 'M -4 1 C -4 -3, 4 -3, 4 1' }, pilot);
-        make('circle', { 'class': 'helmet', cx: 0, cy: -6.5, r: 4.2 }, pilot);
-        make('path', { 'class': 'visor', d: 'M -3 -6 C -1.5 -4.6, 1.5 -4.6, 3 -6' }, pilot);
-        var arms = make('path', { 'class': 'arms', d: '' }, pilot);
-        function hands(pull) {
-            // Hands at the risers in flight; pulled down to the hips to flare.
-            var hy = -3 + pull * 9, hx = 7 - pull * 1.5;
-            arms.setAttribute('d', 'M -4 0 L ' + -hx + ' ' + hy + ' M 4 0 L ' + hx + ' ' + hy);
-            brakes.setAttribute('d', 'M -36 -35 L ' + -hx + ' ' + hy + ' M 36 -35 L ' + hx + ' ' + hy);
-        }
-        hands(0);
+        // A 24 x 44 figure at 1.2x, feet at the origin, drawn upward.
+        var svg = make('svg', { 'class': 'walker', width: 48, height: 64, viewBox: '-20 -48 40 54', 'aria-hidden': 'true' });
+        var shadow = make('ellipse', { cx: 0, cy: 2, rx: 9, ry: 2.5, 'class': 'walker-shadow' }, svg);
+        var fig = make('g', {}, svg);
+        var legs = make('path', {}, fig), body = make('line', {}, fig), arms = make('path', {}, fig);
+        var head = make('circle', { r: 5 }, fig);
         stage.appendChild(svg);
 
-        var flight = null, lastNode = null, pos = null, bank = 0, prevScreen = null;
+        /*
+         * One pose from four numbers:
+         *   swing   stride phase, -1..1 (walking)
+         *   crouch  knee bend, 0..1 (before take-off, on landing)
+         *   tuck    legs drawn up in the air, 0..1
+         *   reach   arms raised, 0..1
+         */
+        function pose(swing, crouch, tuck, reach) {
+            var drop = crouch * 7;
+            var hipY = -18 + drop, neckY = -32 + drop;
+            body.setAttribute('x1', 0); body.setAttribute('y1', neckY); body.setAttribute('x2', 0); body.setAttribute('y2', hipY);
+            head.setAttribute('cx', 0); head.setAttribute('cy', neckY - 5);
+            function leg(side) {
+                var stride = side * swing * 6;
+                var footX = stride * (1 - tuck) + side * (2 + crouch * 3), footY = 0 - tuck * 9;
+                var kneeX = (footX * 0.5) + side * (crouch * 4 + tuck * 3) + Math.max(0, side * swing) * 2;
+                var kneeY = (hipY + footY) / 2 - tuck * 3;
+                return 'M 0 ' + hipY + ' L ' + kneeX + ' ' + kneeY + ' L ' + footX + ' ' + footY;
+            }
+            legs.setAttribute('d', leg(1) + ' ' + leg(-1));
+            var shY = neckY + 3;
+            function arm(side) {
+                var a = side * swing * 0.7 * (1 - reach);
+                var hx = Math.sin(a) * 10 + side * (2 + reach * 6), hy = shY + Math.cos(a) * 10 * (1 - reach * 1.9);
+                var ex = hx * 0.55 + side * 1.5, ey = (shY + hy) / 2 + 1;
+                return 'M 0 ' + shY + ' L ' + ex + ' ' + ey + ' L ' + hx + ' ' + hy;
+            }
+            arms.setAttribute('d', arm(1) + ' ' + arm(-1));
+        }
+        pose(0, 0, 0, 0);
+
+        var move = null, lastNode = null, pos = null, facing = 1;
 
         function world(n) { return { x: n.x || 0, y: n.y || 0, z: n.z || 0 }; }
         function screen(p) { return Graph.graph2ScreenCoords(p.x, p.y, p.z); }
         function lerp(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }; }
+        var smooth = function (k) { return 0.5 - Math.cos(Math.PI * k) / 2; };
 
         function frame(now) {
             requestAnimationFrame(frame);
             var f = getFocus();
-            if (!f) { svg.style.opacity = 0; flight = null; lastNode = null; pos = null; return; }
+            if (!f) { svg.style.opacity = 0; move = null; lastNode = null; pos = null; return; }
 
             if (f !== lastNode) {
-                var level = lastNode && (!!lastNode.parentRepo !== !!f.parentRepo);
+                var height = lastNode ? leap(lastNode, f) : 0;
                 lastNode = f;
                 if (pos && !reduced) {
-                    var a = screen(pos), b = screen(world(f));
-                    var px = Math.hypot(b.x - a.x, b.y - a.y);
-                    flight = { from: pos, to: f, start: now,
-                        ms: Math.max(900, Math.min(1800, 700 + px * 2.2)),
-                        rise: Math.min(90, 26 + px * 0.18) * (level ? 1.4 : 1) };
-                } else { flight = null; pos = world(f); }
+                    var a = screen(pos), b = screen(world(f)), px = Math.hypot(b.x - a.x, b.y - a.y);
+                    if (Math.abs(b.x - a.x) > 3) facing = b.x >= a.x ? 1 : -1;
+                    move = height
+                        ? { jump: true, from: pos, to: f, start: now, h: height + Math.min(40, px * 0.08),
+                            ms: Math.max(750, Math.min(1500, 600 + px * 1.6)) }
+                        : { jump: false, from: pos, to: f, start: now,
+                            ms: Math.max(700, Math.min(2000, px * 9)), strides: Math.max(2, Math.round(px / 16)) };
+                } else { move = null; pos = world(f); }
             }
 
-            var arc = 0, flare = 0;
-            if (flight) {
-                var k = Math.min(1, (now - flight.start) / flight.ms);
-                var e = 0.5 - Math.cos(Math.PI * k) / 2;          // ease in and out, no corners
-                pos = lerp(flight.from, world(flight.to), e);
-                arc = Math.sin(Math.PI * Math.pow(k, 0.85)) * flight.rise;
-                flare = k > 0.8 ? (k - 0.8) / 0.2 : 0;             // nose up to land
-                if (k >= 1) flight = null;
+            var arc = 0, swing = 0, crouch = 0, tuck = 0, reach = 0, squash = 1;
+            if (move) {
+                var k = Math.min(1, (now - move.start) / move.ms);
+                if (move.jump) {
+                    // 0-0.18 crouch, 0.18-0.85 flight, 0.85-1 land and absorb.
+                    var air = Math.max(0, Math.min(1, (k - 0.18) / 0.67));
+                    pos = lerp(move.from, world(move.to), smooth(air));
+                    arc = Math.sin(Math.PI * air) * move.h;
+                    if (k < 0.18) { crouch = smooth(k / 0.18); reach = crouch * 0.2; }
+                    else if (k < 0.85) { tuck = Math.sin(Math.PI * air) * 0.9; reach = 0.6 + Math.sin(Math.PI * air) * 0.4; }
+                    else { var l = (k - 0.85) / 0.15; crouch = Math.sin(Math.PI * l) * 0.8; reach = (1 - l) * 0.4; }
+                    squash = 1 - crouch * 0.08 + tuck * 0.04;
+                } else {
+                    pos = lerp(move.from, world(move.to), smooth(k));
+                    var gait = Math.sin(k * Math.PI * move.strides);
+                    swing = gait * Math.min(1, Math.sin(Math.PI * k) * 2.2);       // starts and ends standing
+                    arc = Math.abs(gait) * 1.4;                                      // a little bob per step
+                }
+                if (k >= 1) move = null;
             } else {
                 pos = world(f);
+                crouch = (Math.sin(now / 700) + 1) * 0.04;                           // breathing
             }
+            pose(swing, crouch, tuck, reach);
 
             var s = screen(pos);
-            var off = !isFinite(s.x) || s.x < -60 || s.y < -90 || s.x > stage.clientWidth + 60 || s.y > stage.clientHeight + 90;
+            var off = !isFinite(s.x) || s.x < -40 || s.y < -80 || s.x > stage.clientWidth + 40 || s.y > stage.clientHeight + 80;
             svg.style.opacity = off ? 0 : 1;
-
-            // Bank into the direction of travel, smoothed so it never snaps.
-            var vx = prevScreen ? s.x - prevScreen.x : 0;
-            prevScreen = { x: s.x, y: s.y };
-            var targetBank = flight ? Math.max(-18, Math.min(18, vx * 1.6)) : 0;
-            bank += (targetBank - bank) * 0.12;
-
-            var sway = Math.sin(now / 900) * 3, hover = 16 + (flight ? 0 : Math.sin(now / 650) * 2.5);
-            svg.style.transform = 'translate(' + (s.x - 42) + 'px,' + (s.y - 92 - hover - arc) + 'px)';
-            rig.setAttribute('transform', 'rotate(' + (bank + (flight ? 0 : sway) - flare * 6) + ' 0 -50)');
-            hands(flare);
-            var height = arc + hover - 16;
-            shadow.setAttribute('cy', 26 + height);
-            shadow.setAttribute('rx', Math.max(4, 10 - height / 12));
-            shadow.style.opacity = Math.max(0.15, 1 - height / 110);
+            // Feet 12px above the node's centre, so it stands on the sphere.
+            svg.style.transform = 'translate(' + (s.x - 24) + 'px,' + (s.y - 57.6 - 12 - arc) + 'px)';
+            fig.setAttribute('transform', 'scale(' + facing + ',' + squash + ')');
+            shadow.setAttribute('cy', 2 + arc / 1.2);
+            shadow.setAttribute('rx', Math.max(3, 9 - arc / 12));
+            shadow.style.opacity = Math.max(0.15, 1 - arc / 120);
         }
         requestAnimationFrame(frame);
         return {};
     }
 
-    global.CBWalker = { create: create };
+    global.CBWalker = { create: create, leap: leap };
 })(window);
