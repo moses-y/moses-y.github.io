@@ -89,6 +89,9 @@
         var WHY = { entry: 'Entry point.', 'import': 'Imported by the previous module.',
             cycle: 'Reached through an import cycle.', alone: 'No imports either way.' };
 
+        // Module graphs tour modules; repos without one tour their file tree.
+        function noun(route) { return route[0] && route[0].kind === 'module' ? ' modules' : ' files and folders'; }
+
         function sync() {
             var focus = ctx.getFocus(), repo = repoOf(focus);
             if (typeof syncPad === 'function') syncPad();
@@ -101,14 +104,16 @@
             el.tour.style.display = '';
             if (!focus.parentRepo) {
                 var n0 = repo.dived ? build(repo).route.length : 0;
-                el.tourCount.textContent = n0 ? n0 + ' modules' : 'Not grown yet';
+                el.tourLabel.textContent = n0 ? 'Tour all ' + n0.toLocaleString('en-US') + noun(build(repo).route) : 'Tour the repository';
+                el.tourCount.textContent = n0 ? 'Not started' : 'Not grown yet';
                 el.tourFill.style.width = '0';
                 el.tourWhy.textContent = 'Down arrow, or the next button, steps into this repository.';
                 el.tourPrev.disabled = true; el.tourNext.disabled = false;
                 return;
             }
             var c = build(repo), n = c.route.length, at = c.route.indexOf(focus);
-            el.tourCount.textContent = (at + 1) + ' of ' + n;
+            el.tourLabel.textContent = 'Tour all ' + n.toLocaleString('en-US') + noun(c.route);
+            el.tourCount.textContent = 'Stop ' + (at + 1).toLocaleString('en-US') + ' of ' + n.toLocaleString('en-US');
             el.tourFill.style.width = (n ? ((at + 1) / n) * 100 : 0) + '%';
             el.tourWhy.textContent = (WHY[c.via[focus.id]] || '') +
                 (at === n - 1 ? ' Next steps out.' : at === 0 ? ' Previous steps out.' : '');

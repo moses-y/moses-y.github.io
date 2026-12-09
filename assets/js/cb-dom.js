@@ -131,6 +131,7 @@
         tourCount: document.getElementById('tour-count'),
         tourWhy: document.getElementById('tour-why'),
         tourFill: document.getElementById('tour-fill'),
+        tourLabel: document.getElementById('tour-label'),
         iMod: document.getElementById('i-mod'),
         iStep: document.getElementById('i-step'),
         reset: document.getElementById('reset'),
