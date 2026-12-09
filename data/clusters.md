@@ -76,11 +76,11 @@ Keeper: **Lead-Generation** (C, 61.1). Mean grade across the 4 audited members i
 
 Crosses a domain boundary: 3 AI & Data, 1 Agent Skills & Plugins. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **forgetful** (B-, 73.5). Mean grade across the 4 audited members is 66.5. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **forgetful** (B-, 73.7). Mean grade across the 4 audited members is 66.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **forgetful** | AI & Data | Python | B- 73.5 | 379 |
+| **forgetful** | AI & Data | Python | B- 73.7 | 379 |
 | mcp-memory-service | Agent Skills & Plugins | Python | C+ 66.3 | 1147 |
 | MemMachine | AI & Data | Python | C 63.7 | 706 |
 | MARM-Systems | AI & Data | Python | C 62.4 | 124 |
