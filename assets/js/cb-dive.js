@@ -47,9 +47,10 @@
         }
 
         function diveInto(repoNode) {
-            if (repoNode.dived) { ctx.flyTo(repoNode, 90); return; }
+            if (repoNode.dived) { ctx.flyTo(repoNode, 90); return Promise.resolve(); }
             el.diveBtn.disabled = true; el.diveBtn.textContent = 'Loading…';
-            fetchStructure(repoNode)
+            // Returned so the walk can step into a repo and on to its first module.
+            return fetchStructure(repoNode)
                 .then(function (s) {
                     if (s.empty || !s.nodes || !s.nodes.length) { toast('No structure available for this repo yet.'); return; }
                     var pfx = repoNode.id + '::';
@@ -98,6 +99,7 @@
                     ctx.redraw();
                     ctx.refresh();
                     repoNode.dived = true;
+                    if (ctx.onChange) ctx.onChange();
                     repoNode.communities = nComm;
                     if (s.findings) {
                         repoNode.findings = s.findings; repoNode.totals = s.totals; repoNode.scope = s.scope;
@@ -136,6 +138,7 @@
             ctx.redraw();
             el.collapseBtn.style.display = 'none'; el.diveBtn.style.display = ''; el.diveBtn.textContent = 'Grow structure';
             ctx.computeHighlight(repoNode.id);
+            if (ctx.onChange) ctx.onChange();
         }
 
         el.diveBtn.addEventListener('click', function () { var f = ctx.getFocus(); if (f && f.kind === 'repo') diveInto(f); });
