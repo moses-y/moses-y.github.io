@@ -1,0 +1,49 @@
+# Narrate the insights articles with NVIDIA Magpie TTS.
+#
+# When an article changes, src/tools/narrate.py voices it again with the
+# project key and commits audio/insights/<slug>.mp3 and .json. Unchanged
+# articles are skipped by a hash of their text, so a run with nothing new
+# calls no API and commits nothing.
+name: Narrate articles
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Voice every article again, even unchanged ones'
+        type: boolean
+        default: false
+  push:
+    branches: [master]
+    paths:
+      - insights/**
+      - src/tools/narrate.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: narrate
+  cancel-in-progress: false
+
+jobs:
+  narrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Narrate changed articles
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: uv run src/tools/narrate.py ${{ inputs.force && '--force' || '' }}
+      - name: Commit audio
+        run: |
+          git add audio/insights
+          if git diff --cached --quiet; then echo "No audio changed."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Narration: voice changed insights articles"
+          # The fork pipeline also pushes to master; take its commits first.
+          git pull --rebase origin master
+          git push
