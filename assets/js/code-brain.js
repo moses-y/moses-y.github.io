@@ -240,7 +240,7 @@
                         var s = idOf(l.source), t = idOf(l.target);
                         if (s === id || t === id) { highlightLinks.add(linkId(l)); highlightNodes.add(s === id ? t : s); }
                     });
-                }
+                } if (walk) walk.widen(id, highlightNodes, highlightLinks, drawnLinks(), linkId);
                 refresh();
             }
             function refresh() {
@@ -298,7 +298,7 @@
                 var out = [], seen = {};
                 drawnLinks().forEach(function (l) {
                     var s = idOf(l.source), t = idOf(l.target), o = s === id ? t : t === id ? s : null;
-                    if (o && !seen[o] && nodeById[o] && nodeVis(o) && nodeById[o].kind !== 'root') { seen[o] = 1; out.push(nodeById[o]); }
+                    if (o && !seen[o] && nodeById[o] && nodeVis(o) && nodeById[o].kind !== 'root' && nodeById[o].parentRepo !== id) { seen[o] = 1; out.push(nodeById[o]); }
                 });
                 // Walk what the panel lists: the closest repos by meaning, whatever
                 // the edge slider is set to, then the tree neighbours.
@@ -352,7 +352,7 @@
                 getFocus: function () { return currentFocus; }, onChange: function () { if (walk) walk.sync(); },
                 renderFindings: function (n) { renderFindings(n); }
             });
-            var diveInto = dive.diveInto, collapse = dive.collapse, walk = CBWalk.create({ g: g, el: el, idOf: idOf, go: onNodeClick, getFocus: function () { return currentFocus; } });
+            var diveInto = dive.diveInto, collapse = dive.collapse, walk = CBWalk.create({ g: g, el: el, idOf: idOf, go: onNodeClick, dive: diveInto, getFocus: function () { return currentFocus; } });
 
             // ---- reader: shared with Projects via assets/js/reader.js ----------
             function openReader(repo, node) {
@@ -394,8 +394,8 @@
                 // dialog the reader cannot see would be a surprise.
                 if (e.key === 'Escape' && readerOpen()) return;   // reader.js handles it
                 if (e.key === 'Escape') { clearFocus(); doReset(); }
-                else if (e.key === 'ArrowRight' && !e.shiftKey) stepNeighbor(1);
-                else if (e.key === 'ArrowLeft' && !e.shiftKey) stepNeighbor(-1);
+                else if (e.key === 'ArrowRight') { if (walk && walk.inside()) walk.step(1); else stepNeighbor(1); }
+                else if (e.key === 'ArrowLeft') { if (walk && walk.inside()) walk.step(-1); else stepNeighbor(-1); }
             });
 
             function locate(term) {
