@@ -350,7 +350,7 @@ function caseStudiesHub() {
                 </div>`).join('\n');
   return `${head({
     title: 'Case Studies - Shipped AI Systems & Outcomes | Moses Yebei',
-    description: 'Real AI engagements with quantified outcomes - knowledge-graph agents, e-discovery NLP at 99%, and a fraud model that cut losses 75%.',
+    description: 'Shipped AI engagements: trade finance document AI for a pan-African bank, finance automation, knowledge-graph agents, e-discovery NLP and fraud detection.',
     canonical,
     keywords: 'AI case studies, machine learning results, knowledge graph, fraud detection, NLP e-discovery',
     jsonld: {
@@ -369,7 +369,8 @@ ${NAV}
             <div class="hero-content">
                 <div class="hero-badge"><span class="dot"></span> Case Studies</div>
                 <h1><span class="gradient-text">Outcomes, not adjectives</span></h1>
-                <p class="bio" style="max-width:680px;">A few engagements where the numbers did the talking - from knowledge-graph agents in production to fraud losses cut by three quarters.</p>
+                <p class="bio" style="max-width:680px;">Each one says the problem, what I decided, and what it changed. Clients are described by sector, for confidentiality; figures appear only where I can stand behind them.</p>
+                <p class="bio" style="max-width:680px;font-size:var(--t-small);">Research: <a href="/papers/context-handoff-intelligence.pdf" target="_blank" rel="noopener"><em>Context Handoff Intelligence</em></a>, a preprint measuring what AI agents lose when they hand work to each other.</p>
             </div>
         </div>
     </section>
