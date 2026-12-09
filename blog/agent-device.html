@@ -252,9 +252,26 @@ agent-device close</code></pre>
                 progress.textContent = (i + 1) + ' / ' + paras.length;
                 var u = new SpeechSynthesisUtterance(paras[i].textContent);
                 u.rate = 1.0;
+                var started = false;
+                u.onstart = function () { started = true; };
                 u.onend = function () { if (playing) speak(i + 1); };
-                u.onerror = function () { reset(); };
+                u.onerror = function () { reset(); if (!started) noVoices(); };
                 window.speechSynthesis.speak(u);
+                // Browsers with no installed voices (Linux without speech-dispatcher,
+                // some privacy modes) accept speak() and then do nothing at all.
+                // If nothing has started in 2.5s, say so rather than sit silent.
+                if (i === idx && !heard) setTimeout(function () {
+                    if (playing && !started && !window.speechSynthesis.speaking) { reset(); noVoices(); }
+                }, 2500);
+                u.addEventListener('start', function () { heard = true; });
+            }
+
+            var heard = false;
+            function noVoices() {
+                progress.textContent = window.speechSynthesis.getVoices().length
+                    ? 'Your browser did not start speaking. Try another browser.'
+                    : 'No speech voices in this browser' + (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)
+                        ? ' (on Linux, install speech-dispatcher).' : '.');
             }
 
             function reset() {
