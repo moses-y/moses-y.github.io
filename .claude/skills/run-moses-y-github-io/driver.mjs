@@ -40,7 +40,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const chrome = spawn(CHROME, [
   '--headless=new', `--remote-debugging-port=${PORT}`, '--no-sandbox',
   '--disable-gpu', '--disable-dev-shm-usage', '--hide-scrollbars',
-  '--window-size=1440,900', 'about:blank'
+  `--window-size=${process.env.WINDOW || '1440,900'}`, 'about:blank'
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 
 let chromeErr = '';
