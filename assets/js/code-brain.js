@@ -175,7 +175,7 @@
                 });
             })();
 
-            var controls = Graph.controls(); CBView.create(Graph, el.info);
+            var controls = Graph.controls(); CBView.create(Graph, el.info); CBWalker.create(Graph, el.info.parentNode, function () { return currentFocus; });
             controls.enableRotate = controls.enableZoom = controls.enablePan = true;
             controls.rotateSpeed = 0.9; controls.zoomSpeed = 1.1;
             // A slow idle spin shows off the depth; it stops at the first touch.
