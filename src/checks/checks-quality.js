@@ -77,6 +77,14 @@ register({
   }
 });
 
+// Anchored, unlike the old substring test, which matched docs/licensing.md
+// and every vendored third-party licence text. Exported so the audit can
+// record the plain fact as well as the finding.
+function hasRootLicense(ctx) {
+  return !!(ctx.find(/^(LICEN[CS]E|COPYING|COPYRIGHT|UNLICENSE)([-.][A-Za-z0-9]+)?(\.(md|txt|rst))?$/i).length ||
+    ctx.find(/^LICENSES\//i).length);
+}
+
 register({
   id: 'no-license',
   title: 'Add a LICENSE; redistribution rights are undefined',
@@ -86,11 +94,7 @@ register({
   why: 'With no licence the default is all rights reserved, so this code cannot legally be reused, which matters most for the owner\'s own work carried into client engagements.',
   fix: 'Add MIT or Apache-2.0 at the repository root.',
   run(ctx) {
-    // Anchored, unlike the old substring test, which matched docs/licensing.md
-    // and every vendored third-party licence text.
-    const has = ctx.find(/^(LICEN[CS]E|COPYING|COPYRIGHT|UNLICENSE)([-.][A-Za-z0-9]+)?(\.(md|txt|rst))?$/i).length ||
-      ctx.find(/^LICENSES\//i).length;
-    if (has) return null;
+    if (hasRootLicense(ctx)) return null;
     if (sourceFiles(ctx).length < 5) return null;
     return { where: '', evidence: 'no licence file at the repository root', n: 1 };
   }
@@ -311,3 +315,5 @@ register({
     return { where: '', evidence: nbs.length + ' notebooks, no dependency manifest anywhere', n: nbs.length };
   }
 });
+
+module.exports = { hasRootLicense };
