@@ -92,7 +92,10 @@
         function sync() {
             var focus = ctx.getFocus(), repo = repoOf(focus);
             moduleMode(!!(focus && focus.parentRepo && focus.kind === 'module' && card));
-            if (focus && focus.parentRepo && focus.kind === 'module' && card) card.render(focus, el.iMod);
+            if (focus && focus.parentRepo && focus.kind === 'module' && card) {
+                card.render(focus, el.iMod);
+                el.iKind.textContent = 'Module' + (focus.lang ? ' · ' + focus.lang : '');
+            }
             if (!repo || !repo.structFile) { el.tour.style.display = 'none'; return; }
             el.tour.style.display = '';
             if (!focus.parentRepo) {

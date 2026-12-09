@@ -57,7 +57,7 @@
 
         function render(node, host) {
             var repo = g.nodeById[node.parentRepo] || {}, e = edges(node);
-            var inst = Math.max(0, Math.min(1, node.inst || 0));
+            var inst = Math.max(0, Math.min(1, node.inst || 0)), linked = (node.ca || 0) + (node.ce || 0) > 0;
             host.innerHTML =
                 '<div class="mc-where"><button type="button" data-go="' + esc(repo.id) + '">' + esc(repo.name || 'repository') + '</button>' +
                 '<span>/</span><code title="' + esc(node.full) + '">' + esc(node.full || node.name) + '</code></div>' +
@@ -65,8 +65,8 @@
                 '<div class="mc-grid">' +
                 '<div><b>' + (node.ca || 0) + '</b><span>imported by</span></div>' +
                 '<div><b>' + (node.ce || 0) + '</b><span>imports</span></div>' +
-                '<div title="Imports divided by all connections. 0 is depended on, 1 depends on others."><b>' + inst.toFixed(2) + '</b>' +
-                '<span class="mc-bar"><i style="width:' + Math.round(inst * 100) + '%"></i></span><span>instability</span></div>' +
+                '<div title="Imports divided by all connections. 0 is depended on, 1 depends on others."><b>' + (linked ? inst.toFixed(2) : '–') + '</b>' +
+                '<span class="mc-bar"><i style="width:' + (linked ? Math.round(inst * 100) : 0) + '%"></i></span><span>instability</span></div>' +
                 '<div><b><i class="mc-dot" style="background:' + esc(node.color || '#888') + '"></i>' + (node.community != null ? node.community + 1 : '-') + '</b><span>community</span></div>' +
                 '</div>' +
                 list('Imported by', e.importers) + list('Imports', e.imports);
