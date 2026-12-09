@@ -20,11 +20,11 @@ Each group names a keeper: the highest-graded member, breaking ties on stars and
 
 Crosses a domain boundary: 6 Web & Interfaces, 1 AI & Data. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **cezar** (B, 79.8). Mean grade across the 7 audited members is 70.3. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **cezar** (B+, 82.5). Mean grade across the 7 audited members is 70.7. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **cezar** | Web & Interfaces | TypeScript | B 79.8 | 1915 |
+| **cezar** | Web & Interfaces | TypeScript | B+ 82.5 | 1915 |
 | agent-orchestrator | Web & Interfaces | TypeScript | B 79.7 | 315 |
 | paseo | Web & Interfaces | TypeScript | B- 71.6 | 1647 |
 | manaflow | Web & Interfaces | TypeScript | B- 70 | 1730 |
@@ -226,12 +226,12 @@ Keeper: **AIUsage** (C+, 66.4). Mean grade across the 2 audited members is 66. E
 
 Crosses a domain boundary: 1 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **free-for-dev** (C+, 68.1). Mean grade across the 2 audited members is 65.3. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **free-for-dev** (C+, 68.1). Mean grade across the 2 audited members is 65.2. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **free-for-dev** | Web & Interfaces | HTML | C+ 68.1 | 10 |
-| free-for-devs | Systems & Infra |  | C 62.4 | 3 |
+| free-for-devs | Systems & Infra |  | C 62.3 | 3 |
 
 ## Groups inside a single domain
 
@@ -531,4 +531,4 @@ Keeper: **train-llm-from-scratch** (C-, 56.2). Mean grade across the 2 audited m
 
 ---
 
-Generated from data/clusters.json built 2026-12-08. Regenerate with `node src/stages/build-relations.js`.
+Generated from data/clusters.json built 2026-12-09. Regenerate with `node src/stages/build-relations.js`.
