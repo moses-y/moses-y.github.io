@@ -107,7 +107,7 @@ Keeper: **mcp-memory-service** (C, 64.7). Mean grade across the 3 audited member
 | --- | --- | --- | --- | --- |
 | **mcp-memory-service** | Agent Skills & Plugins | Python | C 64.7 | 1147 |
 | MemMachine | AI & Data | Python | C 63.7 | 706 |
-| MARM-Systems | AI & Data | Python | C 62.4 | 124 |
+| MARM-Systems | AI & Data | Python | C 62.3 | 124 |
 
 ### c013 - 3 repositories
 
