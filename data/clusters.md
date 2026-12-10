@@ -76,12 +76,12 @@ Keeper: **Lead-Generation** (C, 61.1). Mean grade across the 4 audited members i
 
 Crosses a domain boundary: 2 Agent Skills & Plugins, 2 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **open-second-brain** (A-, 85.5). Mean grade across the 4 audited members is 77.8. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **open-second-brain** (A-, 85.5). Mean grade across the 4 audited members is 77.7. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **open-second-brain** | Web & Interfaces | TypeScript | A- 85.5 | 2597 |
-| MegaMemory | Web & Interfaces | TypeScript | B 78.5 | 44 |
+| MegaMemory | Web & Interfaces | TypeScript | B 78.4 | 44 |
 | obsidian-mind | Agent Skills & Plugins | TypeScript | B 75.5 | 187 |
 | agentmemory | Agent Skills & Plugins | TypeScript | B- 71.5 | 208 |
 
@@ -356,11 +356,11 @@ Keeper: **livecc** (D, 44.8). Mean grade across the 2 audited members is 43. Eve
 
 All 2 in AI & Data.
 
-Keeper: **graph_maker** (C, 61.7). Mean grade across the 2 audited members is 59.7. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **graph_maker** (C, 61.6). Mean grade across the 2 audited members is 59.6. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **graph_maker** | AI & Data | Jupyter Notebook | C 61.7 | 16 |
+| **graph_maker** | AI & Data | Jupyter Notebook | C 61.6 | 16 |
 | knowledge_graph | AI & Data | Jupyter Notebook | C- 57.6 | 42 |
 
 ### c022 - 2 repositories
