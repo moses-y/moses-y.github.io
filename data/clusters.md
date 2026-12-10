@@ -20,13 +20,13 @@ Each group names a keeper: the highest-graded member, breaking ties on stars and
 
 Crosses a domain boundary: 6 Web & Interfaces, 1 AI & Data. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **cezar** (B+, 82.5). Mean grade across the 7 audited members is 70.7. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **cezar** (B+, 82.5). Mean grade across the 7 audited members is 71.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **cezar** | Web & Interfaces | TypeScript | B+ 82.5 | 1915 |
 | agent-orchestrator | Web & Interfaces | TypeScript | B 79.7 | 315 |
-| paseo | Web & Interfaces | TypeScript | B- 71.6 | 1647 |
+| paseo | Web & Interfaces | TypeScript | B 77.6 | 1647 |
 | manaflow | Web & Interfaces | TypeScript | B- 70 | 1730 |
 | mco | AI & Data | Python | C+ 66.7 | 568 |
 | parallel-code | Web & Interfaces | TypeScript | C 62.6 | 254 |
