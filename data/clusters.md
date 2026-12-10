@@ -101,11 +101,11 @@ Keeper: **n8n** (B-, 70.1). Mean grade across the 3 audited members is 62.8. Eve
 
 Crosses a domain boundary: 2 AI & Data, 1 Agent Skills & Plugins. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **mcp-memory-service** (C+, 66.3). Mean grade across the 3 audited members is 64.1. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **mcp-memory-service** (C, 64.7). Mean grade across the 3 audited members is 63.6. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **mcp-memory-service** | Agent Skills & Plugins | Python | C+ 66.3 | 1147 |
+| **mcp-memory-service** | Agent Skills & Plugins | Python | C 64.7 | 1147 |
 | MemMachine | AI & Data | Python | C 63.7 | 706 |
 | MARM-Systems | AI & Data | Python | C 62.4 | 124 |
 
