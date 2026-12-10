@@ -466,12 +466,12 @@ Keeper: **atomic-mail-agentic** (B-, 71). Mean grade across the 2 audited member
 
 All 2 in Systems & Infra.
 
-Keeper: **monocode** (C+, 65.7). Mean grade across the 2 audited members is 64. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **monocode** (C+, 65.7). Mean grade across the 2 audited members is 63.2. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **monocode** | Systems & Infra | Rust | C+ 65.7 | 1090 |
-| jcode | Systems & Infra | Rust | C 62.2 | 1352 |
+| jcode | Systems & Infra | Rust | C 60.7 | 1352 |
 
 ### c037 - 2 repositories
 
