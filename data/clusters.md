@@ -50,14 +50,14 @@ Keeper: **yogurt** (C+, 68.9). Mean grade across the 5 audited members is 58.8. 
 
 Crosses a domain boundary: 3 Mobile, 1 AI & Data. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **FluidVoice** (C, 62). Mean grade across the 4 audited members is 54.9. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **FluidVoice** (C, 62). Mean grade across the 4 audited members is 54. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **FluidVoice** | Mobile | Swift | C 62 | 186 |
 | VoiceInk | Mobile | Swift | C- 57.4 | 231 |
 | pindrop | Mobile | Swift | C- 54.5 | 569 |
-| lipflow | AI & Data | Python | D 45.5 | 87 |
+| lipflow | AI & Data | Python | D 42.2 | 87 |
 
 ### c005 - 4 repositories
 
