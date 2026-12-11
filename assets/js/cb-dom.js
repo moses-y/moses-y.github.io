@@ -62,7 +62,7 @@
         'C/C++ Header': 'Systems', 'Objective-C': 'Mobile',
         'Terraform': 'DevOps & Tooling', 'HCL': 'DevOps & Tooling', 'YAML': 'DevOps & Tooling',
         'Nix': 'DevOps & Tooling', 'Perl': 'DevOps & Tooling',
-        'Scala': 'Backend & Services', 'Haskell': 'Backend & Services',
+        'Scala': 'Backend & Services', 'Haskell': 'Backend & Services', 'Lean': 'Backend & Services',
         'Julia': 'AI / ML & Data', 'Solidity': 'Systems',
         'Protocol Buffers': 'DevOps & Tooling',
         'Cuda': 'AI / ML & Data', 'MQL5': 'AI / ML & Data', 'Fluent': 'Web & UI',
