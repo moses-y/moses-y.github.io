@@ -238,7 +238,7 @@ Keeper: **free-for-dev** (C+, 68.1). Mean grade across the 2 audited members is 
 
 All 6 in Agent Skills & Plugins.
 
-Keeper: **openskills** (B+, 82.7). Mean grade across the 6 audited members is 69.5. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **openskills** (B+, 82.7). Mean grade across the 6 audited members is 69. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
@@ -246,7 +246,7 @@ Keeper: **openskills** (B+, 82.7). Mean grade across the 6 audited members is 69
 | skills | Agent Skills & Plugins | TypeScript | B 79.8 | 67 |
 | mercury-agent-skills | Agent Skills & Plugins | JavaScript | B 75.3 | 151 |
 | brooklyn-skills | Agent Skills & Plugins | JavaScript | B- 71.1 | 24 |
-| Remotion-skills | Agent Skills & Plugins | TypeScript | C- 55.9 | 267 |
+| Remotion-skills | Agent Skills & Plugins | TypeScript | C- 52.9 | 267 |
 | agent-skills | Agent Skills & Plugins | JavaScript | C- 52.1 | 56 |
 
 ### c007 - 3 repositories
