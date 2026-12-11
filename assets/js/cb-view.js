@@ -17,34 +17,47 @@
  *
  * The offset follows the inspector: it eases in when the panel opens, out
  * when it closes or collapses to its header, and is recomputed on resize.
- * On a narrow stage, where the panel covers most of it, no offset is applied.
+ *
+ * On a phone the panel is a bottom sheet (code-brain.css), so the offset is
+ * vertical instead: the scene centres in the strip above the sheet. The
+ * sheet's height is also published as --sheet-h on the stage, so the pad can
+ * sit just above it rather than under it.
  */
 (function (global) {
     'use strict';
 
     function create(Graph, info) {
-        var current = 0, target = 0, raf = 0;
+        var stage = info.parentNode;
+        var cur = { x: 0, y: 0 }, target = { x: 0, y: 0 }, raf = 0;
+
+        // A sheet when the panel spans most of the stage's width.
+        function isSheet() { return info.offsetWidth > Graph.width() * 0.6; }
 
         function wanted() {
-            if (!info.classList.contains('open') || info.classList.contains('collapsed')) return 0;
-            var w = Graph.width(), cover = info.offsetWidth + 18;
-            if (cover > w * 0.5) return 0;      // narrow stage: the panel is a sheet, not a column
-            return Math.round(cover / 2);
+            var open = info.classList.contains('open');
+            var sheetH = open && isSheet() ? info.offsetHeight : 0;
+            stage.style.setProperty('--sheet-h', sheetH + 'px');
+            if (!open || info.classList.contains('collapsed')) return { x: 0, y: 0 };
+            if (sheetH) return { x: 0, y: Math.round(sheetH / 2) };
+            var cover = info.offsetWidth + 18;
+            if (cover > Graph.width() * 0.5) return { x: 0, y: 0 };
+            return { x: Math.round(cover / 2), y: 0 };
         }
 
-        function apply(x) {
+        function apply(o) {
             var cam = Graph.camera(), w = Graph.width(), h = Graph.height();
             if (!cam || !w || !h) return;
-            if (Math.abs(x) < 0.5) { if (cam.view && cam.view.enabled) cam.clearViewOffset(); }
-            else cam.setViewOffset(w, h, x, 0, w, h);
+            if (Math.abs(o.x) < 0.5 && Math.abs(o.y) < 0.5) { if (cam.view && cam.view.enabled) cam.clearViewOffset(); }
+            else cam.setViewOffset(w, h, o.x, o.y, w, h);
             cam.updateProjectionMatrix();
         }
 
         function tick() {
-            current += (target - current) * 0.18;
-            if (Math.abs(target - current) < 0.5) current = target;
-            apply(current);
-            raf = current === target ? 0 : requestAnimationFrame(tick);
+            cur.x += (target.x - cur.x) * 0.18; cur.y += (target.y - cur.y) * 0.18;
+            var done = Math.abs(target.x - cur.x) < 0.5 && Math.abs(target.y - cur.y) < 0.5;
+            if (done) cur = { x: target.x, y: target.y };
+            apply(cur);
+            raf = done ? 0 : requestAnimationFrame(tick);
         }
 
         function update() {
@@ -55,7 +68,9 @@
         new MutationObserver(update).observe(info, { attributes: true, attributeFilter: ['class'] });
         // The library resets the projection when the canvas is resized, which
         // drops the offset; re-apply it after the resize has been handled.
-        if (global.ResizeObserver) new ResizeObserver(function () { setTimeout(function () { apply(current); update(); }, 0); }).observe(Graph.renderer().domElement.parentNode);
+        if (global.ResizeObserver) new ResizeObserver(function () { setTimeout(function () { apply(cur); update(); }, 0); }).observe(Graph.renderer().domElement.parentNode);
+        // The sheet's height changes with its content, not only its class.
+        if (global.ResizeObserver) new ResizeObserver(update).observe(info);
         update();
         return { update: update };
     }
