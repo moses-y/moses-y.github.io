@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,30 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>rowboat is a TypeScript project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with TypeScript or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Rowboats is an open-source AI coworker platform where multiple agents collaborate in one group chat. Teams need a single interface to spin up agents, assign them to shared spaces, and let them hand off work while humans approve new agents before they join the conversation.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>It is a TypeScript monorepo managed with pnpm, built on React and Express. The core runtime lives in <code>apps/harbor/packages/agent-runtime/src/runtime/runtime.ts</code>, the wire protocol in <code>apps/harbor/packages/protocol/src/index.ts</code>, and the HTTP server in <code>apps/harbor/packages/server/src/index.ts</code>. Key entry points include <code>apps/harbor/packages/agent-runtime/src/index.ts</code> and connector entry points such as <code>apps/harbor/packages/server/src/connectors/agent37/index.ts</code> and <code>apps/harbor/packages/server/src/connectors/attio/index.ts</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>execute</code> in <code>apps/rowboat/src/application/use-cases/api-keys/create-api-key.use-case.ts:40</code>, which reaches 29 functions and performs both a cryptographic operation and an outbound network call. <code>bootstrap</code> in <code>apps/x/apps/renderer/src/main.tsx:12</code> reaches one function. <code>start</code> in <code>apps/rowboat/app/api/copilot-stream-response/[streamId]/route.ts:18</code> reaches two functions.</p>
+<p>Traced paths to side effects:</p>
+<ul><li><code>execute -&gt; create</code> writes files via <code>fs.writeFile</code></li><li><code>init -&gt; identify -&gt; getInstallationId</code> reads files via <code>fs.readFileSync</code></li><li><code>handleSubmit -&gt; updateUserEmail -&gt; loadUserConfig</code> reads files via <code>fs.readFileSync</code></li></ul>
+<p>High-traffic files: <code>apps/rowboat/lib/utils.ts</code> defines <code>cn</code>, called from 38 files. <code>apps/cli/src/agents/repo.ts</code> defines <code>list</code>, <code>parseAgentMd</code>, <code>fetch</code>, <code>create</code>, <code>update</code>, and <code>delete</code>, and is called from 17 files. <code>apps/rowboat/app/actions/auth.actions.ts</code> defines <code>authCheck</code> and <code>updateUserEmail</code>, called from 12 files.</p>
+<p>The import graph contains 908 internal modules, 1000 edges, and 32 modules in circular dependencies. <code>apps/x/packages/core/src/config/config.ts</code> is a hub with 52 dependents and instability 0, meaning changes here have wide blast radius. <code>apps/x/packages/core/src/di/container.ts</code> participates in an import cycle with instability 0.55. <code>apps/x/packages/core/src/application/lib/builtin-tools.ts</code> is 1434 lines with max indentation depth 10.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/rowboat</code></pre>
+<p>The repo uses pnpm and has Dockerfiles at <code>apps/harbor/Dockerfile</code> and <code>apps/harbor/images/hermes-maritime/Dockerfile</code>, plus <code>package.json</code> files across <code>apps/harbor/packages/*</code>. No install, build, or start commands are documented in the provided structure, so exact commands must be inferred rather than copied. Required environment variables and config file locations are not named in the evidence.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A support team spins up a QA agent and a support agent in one group chat. The QA agent tests every PR; the support agent handles launch-day tickets. A human approves new agent creation before it joins the chat, matching the workflow described in the README.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 239 findings: 117 high, 121 medium, 1 low.</p>
+<ul><li>High (clarity) - Hub module with 52 dependents - <code>apps/x/packages/core/src/config/config.ts</code></li><li>High (soundness) - Import cycle member - <code>apps/x/packages/core/src/di/container.ts</code> and <code>apps/cli/src/di/container.ts</code></li><li>High (cognitive_load) - Deep nesting, max depth 10 - <code>apps/x/packages/core/src/application/lib/builtin-tools.ts</code></li><li>High (cognitive_load) - Oversized file, 1434 lines - <code>apps/x/packages/core/src/application/lib/builtin-tools.ts</code></li><li>Medium (cognitive_load) - High branching density, 13 branches over 41 lines - <code>apps/x/packages/core/src/agents/utils.ts</code></li></ul>
+<p>SDLC observations from file structure:</p>
+<ul><li>High - Committed secrets detected - <code>apps/harbor/packages/server/test/message-secrets.test.ts</code>, <code>apps/x/apps/renderer/src/components/spaces/message-secrets.test.tsx</code>, <code>apps/x/apps/renderer/src/components/spaces/message-secrets.tsx</code></li><li>Med - GitHub Actions not pinned to commit SHA - <code>.github/workflows</code></li><li>Med - No Dependabot or Renovate configured - 14 manifests, no update bot</li><li>Med - Container base image not pinned by digest - <code>apps/harbor/Dockerfile</code> uses <code>node:22-slim</code></li><li>Med - No non-root USER in Dockerfile - <code>apps/harbor/Dockerfile</code></li><li>Med - Large binaries in repository - <code>assets/readme-spaces/spaces-hero.gif</code> (9.8MB), <code>demo.webp</code> (9.6MB), <code>demo.gif</code> (7.2MB)</li><li>Low - No job timeout-minutes - <code>.github/workflows/electron-build.yml</code></li><li>Low - Missing convention files - <code>.editorconfig</code>, <code>.gitattributes</code>, formatter config</li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>Rowboats is a functioning multi-agent collaboration codebase with a defined runtime and protocol layer, but the import graph has cycles and a high-blast-radius config hub. The security findings—committed secrets and unpinned CI actions—are the most urgent to fix before production use. It suits teams willing to harden CI/CD and refactor the core module graph.</p>
             </div>
 
             
