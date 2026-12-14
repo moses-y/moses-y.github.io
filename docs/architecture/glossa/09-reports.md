@@ -1,0 +1,5 @@
+# ADR 09: Read-only architecture reviews
+
+Compare two commits with `node src/checks/glossa-report.js BASE HEAD`. The default is the first parent versus HEAD. GitHub's PR merge checkout has the base revision as first parent; push runs compare the latest commit with its first parent. The CI job needs two generations, not a full checkout. Use `node src/checks/glossa-report.js --history 10` in a full clone for chronological JSON Lines along the first-parent chain. Choose commits containing the Glossa entry points. Older revisions missing those files are unsupported.
+
+Metrics are observations. Growth alone does not fail a PR. Static contracts and real-graph invariants remain enforced separately. Impact unions both revisions and excludes changed files from caller counts. Direct and indirect callers are disjoint. Use the Actions job summary rather than a writable PR comment. The run artifact stores the two snapshots and affected paths for 30 days. Git history is the durable source, not an extra database or a bot committing reports back into master.
