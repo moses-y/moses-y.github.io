@@ -184,7 +184,11 @@
 
     // ---- labels for domain and language hubs --------------------------------
     // Every label drawn so far, so a theme change can repaint them in place.
-    var LABELS = [];
+    var LABELS = [], hubsHidden = false;
+    function hideHubs(hidden) {
+        hubsHidden = hidden;
+        LABELS.forEach(function (item) { item.sprite.visible = !hidden; });
+    }
     function paint(c, text, color) {
         var ctx = c.getContext('2d'), font = '600 56px Inter, system-ui, sans-serif';
         var light = document.documentElement.getAttribute('data-theme') === 'light';
@@ -207,11 +211,12 @@
         c.width = Math.ceil(ctx.measureText(text).width) + 24; c.height = 76;
         paint(c, text, color);
         var tex = new THREE.CanvasTexture(c);
-        LABELS.push({ c: c, text: text, color: color, tex: tex });
         tex.colorSpace = THREE.SRGBColorSpace;
         // sizeAttenuation off: a constant size on screen. Sized in world units,
         // labels were unreadable from afar and filled the view up close.
         var spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, sizeAttenuation: false }));
+        spr.visible = !hubsHidden;
+        LABELS.push({ c: c, text: text, color: color, tex: tex, sprite: spr });
         spr.scale.set(height * c.width / c.height, height, 1);
         return spr;
     }
@@ -235,5 +240,5 @@
     }
 
     global.CBLayout = { ready: ready, computeSemantic: computeSemantic, captureTree: captureTree, settle: settle,
-        place: place, morph: morph, hubLabel: hubLabel };
+        place: place, morph: morph, hubLabel: hubLabel, hideHubs: hideHubs };
 })(window);
