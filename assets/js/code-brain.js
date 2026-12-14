@@ -10,10 +10,9 @@
     (function () {
         'use strict';
 
-    var langColor = CBDom.langColor, domainColor = CBDom.domainColor,
-        domainOf = CBDom.domainOf, primaryLanguage = CBDom.primaryLanguage;
+    var langColor = CBDom.langColor, domainColor = CBDom.domainColor, idOf = CBDom.idOf;
     // One definition of the highlight colour, in cb-dom.
-    var ACCENT = CBDom.ACCENT, ACCENT3 = CBDom.ACCENT3, structColor = CBDom.structColor;
+    var ACCENT3 = CBDom.ACCENT3, structColor = CBDom.structColor;
     // Element map, palettes and text helpers: cb-dom.js.
     var el = CBDom.el, toast = CBDom.toast;
     CBData.useDom(CBDom);
@@ -40,10 +39,9 @@
             // Assembled in cb-data.js: pure, and the bulk of what build() did.
             var g = CBData.assembleGraph(data);
             var forks = g.forks, nodes = g.nodes, links = g.links,
-                adjacency = g.adjacency, nodeById = g.nodeById,
-                addNode = g.addNode, addLink = g.addLink,
-                domainIds = g.domainIds, langIds = g.langIds,
-                langCounts = g.langCounts, domainCounts = g.domainCounts,
+                nodeById = g.nodeById,
+                domainIds = g.domainIds,
+                langCounts = g.langCounts,
                 totalFiles = g.totalFiles;
             // The rail lives in cb-data.js, driving the same onNodeClick as the canvas.
             deckSync = CBData.renderDeck(g, function (n) { onNodeClick(n); },
@@ -186,7 +184,6 @@
             var spinning = true;
             controls.addEventListener('start', function () { if (spinning) { controls.autoRotate = false; spinning = false; } });
 
-            function idOf(x) { return typeof x === 'object' ? x.id : x; }
             // Fit the camera to the repositories, not to hubs pushed out to the edges.
             function isRepoShown(n) { return n.kind === 'repo' && n._vis !== false; }
             function nodeVis(id) { var n = nodeById[id]; return !n || nodeShown(n); }

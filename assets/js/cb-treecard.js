@@ -17,7 +17,7 @@
 (function (global) {
     'use strict';
 
-    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var esc = global.CBDom.esc;
     var plural = function (n, one, many) { return n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many); };
     function bytes(n) {
         if (!n) return '-';
@@ -142,5 +142,5 @@
         return { render: render };
     }
 
-    global.CBTreeCard = { create: create, fileRole: fileRole };
+    global.CBTreeCard = { create: create };
 })(window);

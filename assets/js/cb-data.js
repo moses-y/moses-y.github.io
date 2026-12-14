@@ -101,19 +101,7 @@
      * only way to keep that link once the code lives in another file.
      */
     function renderDeck(g, onNodeClick, getFocus, openReader) {
-        /*
-         * Everything the deck reads out of the assembled graph, named locally so the
-         * moved code below is character-for-character what it was inside the
-         * closure. Bound in full rather than the three a grep of the first screen
-         * suggested: the drill-down reads domainCounts a hundred lines further
-         * down, and a partial binding just moves the ReferenceError deeper into
-         * the interaction where it is harder to find.
-         */
-        var forks = g.forks, nodes = g.nodes, links = g.links;
-        var adjacency = g.adjacency, nodeById = g.nodeById;
-        var domainIds = g.domainIds, langIds = g.langIds;
-        var langCounts = g.langCounts, domainCounts = g.domainCounts;
-        var totalFiles = g.totalFiles;
+        var nodes = g.nodes, nodeById = g.nodeById;
 
         // ---- Drill deck -------------------------------------------------
         // The rail follows the graph's own hierarchy (domain -> language ->

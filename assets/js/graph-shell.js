@@ -115,13 +115,13 @@
 
         // A browser with storage disabled must still get a working button.
         var saved = false;
-        try { saved = localStorage.getItem(KEY) === '1'; } catch (e) {}
+        try { saved = localStorage.getItem(KEY) === '1'; } catch {}
         apply(saved);
 
         btn.addEventListener('click', function () {
             var off = !plate.classList.contains('rail-off');
             apply(off);
-            try { localStorage.setItem(KEY, off ? '1' : '0'); } catch (e) {}
+            try { localStorage.setItem(KEY, off ? '1' : '0'); } catch {}
         });
     }
 
@@ -154,6 +154,6 @@
     }
 
     global.GraphShell = {
-        fitToContainer: fitToContainer, fit: fit, flyTo: flyTo, initRailToggle: initRailToggle
+        fitToContainer: fitToContainer, fit: fit, flyTo: flyTo
     };
 })(window);

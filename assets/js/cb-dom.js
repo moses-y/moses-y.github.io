@@ -23,7 +23,7 @@
         'Svelte': '#ff3e00', 'Astro': '#ff5d01', 'SQL': '#e38c00', 'Markdown': '#6a737d',
         'JSON': '#8a93ad', 'YAML': '#cb171e', 'TOML': '#9c4221'
     };
-    var ACCENT = '#4f7cff', ACCENT3 = '#34e0c4';
+    var ACCENT3 = '#34e0c4';
     function langColor(l) { return LANG_COLORS[l] || '#8a93ad'; }
 
     // Domains - the "capability" framing: what the code does, not just its language.
@@ -157,7 +157,7 @@
         clearTimeout(el.toast._t); el.toast._t = setTimeout(function () { el.toast.classList.remove('show'); }, 2200);
     }
 
-    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
     // A link endpoint is either an id or the node itself, depending on whether the
     // force layout has resolved it yet.
@@ -197,7 +197,7 @@
     global.CBDom = {
         el: el, toast: toast, esc: esc,
         langColor: langColor, domainColor: domainColor,
-        ACCENT: ACCENT, ACCENT3: ACCENT3,
+        ACCENT3: ACCENT3,
         idOf: idOf, firstSentences: firstSentences, structColor: structColor,
         domainOf: domainOf, primaryLanguage: primaryLanguage
     };
