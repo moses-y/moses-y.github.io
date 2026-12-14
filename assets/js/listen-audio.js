@@ -56,9 +56,10 @@
             else audio.pause();
         });
         stopBtn.addEventListener('click', function () { audio.pause(); audio.currentTime = 0; setState('idle'); progress.textContent = clock(meta.duration || 0) + ' · natural voice'; });
+        audio.addEventListener('playing', function () { window.estateCount?.('play'); });
         audio.addEventListener('play', function () { setState('playing'); });
         audio.addEventListener('pause', function () { if (audio.currentTime > 0 && !audio.ended) setState('paused'); });
-        audio.addEventListener('ended', function () { setState('idle'); progress.textContent = clock(meta.duration || 0) + ' · natural voice'; });
+        audio.addEventListener('ended', function () { window.estateCount?.('finished'); setState('idle'); progress.textContent = clock(meta.duration || 0) + ' · natural voice'; });
         audio.addEventListener('timeupdate', function () {
             var t = audio.currentTime, i = 0;
             while (i + 1 < starts.length && starts[i + 1] <= t) i++;
@@ -78,11 +79,11 @@
                 : 'No speech voices in this browser' + (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? ' (on Linux, install speech-dispatcher).' : '.');
         }
         function speak(i) {
-            if (i >= blocks.length) { stop(); return; }
+            if (i >= blocks.length) { window.estateCount?.('finished'); stop(); return; }
             idx = i; mark(i);
             progress.textContent = (i + 1) + ' / ' + blocks.length;
             var u = new SpeechSynthesisUtterance(blocks[i].textContent);
-            u.onstart = function () { heard = true; };
+            u.onstart = function () { window.estateCount?.('play'); heard = true; };
             u.onend = function () { if (playing) speak(i + 1); };
             u.onerror = function () { if (!heard) { stop(); none(); } };
             synth.speak(u);

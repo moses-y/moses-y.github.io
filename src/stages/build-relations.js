@@ -121,6 +121,7 @@ function writeLlmsTxt(index, gradesFile, manifest, sample) {
     '',
     '## Notes',
     '',
+    '- Agent access is independent of browser analytics. No JavaScript, tracking callback or registration is required to read these files.',
     '- Domains: ' + ranked + '.',
     '- Two edge types relate repositories, and they differ in how much they can be trusted. "stack" is EXTRACTED: IDF-weighted overlap of dependencies both repositories declare in a manifest, and each edge names the packages it was drawn from, so it can be checked and disagreed with. It answers "built the way you build things". "semantic" is INFERRED: cosine distance between embeddings, with no evidence attached beyond the number itself. It answers "probably solves the same problem". A pair scoring on both is the strongest signal that one repository is a usable starting point for the other, because the extracted edge corroborates the inferred one.',
     '- Clusters in clusters.json are built from semantic edges only, so they inherit that provenance: they are INFERRED. Method is ' + CLUSTER_METHOD + ': a group is a set of repositories linked more densely to each other than to the rest of the estate. That is a stronger claim than the connected components this previously used, which chained through bridge repositories, but it is still a claim about an embedding and not about code. A large group is a set of closely related projects, not a set of duplicates.',
