@@ -1,13 +1,13 @@
 # Clusters, in prose
 
-> 44 groups covering 114 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
+> 44 groups covering 113 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
 >
 > **These groupings are INFERRED.** They come from cosine distance between neural embeddings, not from anything measured in a tree. Density is a stronger claim than the connected components this used previously - a bridge repository no longer welds two unrelated neighbourhoods together - but a group of 7 still means 7 closely related projects, not 7 copies of one. Read a large group as a thread to pull, never as a list of duplicates to delete.
 
 ## What the numbers say
 
-- 18 of the 44 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
-- All 114 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
+- 19 of the 44 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
+- All 113 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
 - No group is entirely unaudited, so there is no group whose keeper is a guess about a guess.
 
 ## How to use this
@@ -85,7 +85,7 @@ Keeper: **open-second-brain** (A-, 85.5). Mean grade across the 4 audited member
 | obsidian-mind | Agent Skills & Plugins | TypeScript | B 75.5 | 187 |
 | agentmemory | Agent Skills & Plugins | TypeScript | B- 71.5 | 208 |
 
-### c009 - 3 repositories
+### c008 - 3 repositories
 
 Crosses a domain boundary: 2 Web & Interfaces, 1 Agent Skills & Plugins. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
@@ -97,7 +97,7 @@ Keeper: **n8n** (B-, 70.1). Mean grade across the 3 audited members is 62.8. Eve
 | n8n-as-code | Agent Skills & Plugins | TypeScript | C- 59.6 | 357 |
 | VibeWorkflowPlatform | Web & Interfaces | TypeScript | C- 58.8 | 2203 |
 
-### c012 - 3 repositories
+### c011 - 3 repositories
 
 Crosses a domain boundary: 2 AI & Data, 1 Agent Skills & Plugins. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
@@ -109,7 +109,7 @@ Keeper: **mcp-memory-service** (C, 64.7). Mean grade across the 3 audited member
 | MemMachine | AI & Data | Python | C 63.7 | 706 |
 | MARM-Systems | AI & Data | Python | C 62.3 | 124 |
 
-### c013 - 3 repositories
+### c012 - 3 repositories
 
 Crosses a domain boundary: 1 AI & Data, 1 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
@@ -121,7 +121,7 @@ Keeper: **winpodx** (C, 62). Mean grade across the 3 audited members is 57.7. Ev
 | winboat | Web & Interfaces | TypeScript | C- 57.8 | 121 |
 | winapps | Systems & Infra | Shell | C- 53.2 | 245 |
 
-### c014 - 3 repositories
+### c013 - 3 repositories
 
 Crosses a domain boundary: 2 Systems & Infra, 1 AI & Data. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
@@ -132,6 +132,17 @@ Keeper: **free-my-tv** (C, 61.1). Mean grade across the 3 audited members is 57.
 | **free-my-tv** | Systems & Infra | Java | C 61.1 | 106 |
 | cleanyourtv | AI & Data | Python | C- 57.3 | 327 |
 | unbloat-android-tv | Systems & Infra | Java | C- 54.4 | 44 |
+
+### c017 - 2 repositories
+
+Crosses a domain boundary: 1 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
+
+Keeper: **oh-my-openagent** (C, 60.8). Mean grade across the 2 audited members is 55.9. Every member is audited, so the choice of keeper rests on evidence.
+
+| repository | domain | language | grade | files |
+| --- | --- | --- | --- | --- |
+| **oh-my-openagent** | Web & Interfaces | TypeScript | C 60.8 | 6746 |
+| opencode | Systems & Infra | Rust | C- 51 | 2755 |
 
 ### c018 - 2 repositories
 
@@ -253,18 +264,6 @@ Keeper: **openskills** (B+, 82.7). Mean grade across the 6 audited members is 69
 
 All 3 in Web & Interfaces.
 
-Keeper: **continue** (C+, 67.5). Mean grade across the 3 audited members is 59.8. Every member is audited, so the choice of keeper rests on evidence.
-
-| repository | domain | language | grade | files |
-| --- | --- | --- | --- | --- |
-| **continue** | Web & Interfaces | TypeScript | C+ 67.5 | 3058 |
-| oh-my-openagent | Web & Interfaces | TypeScript | C 60.8 | 6746 |
-| opencode | Web & Interfaces | TypeScript | C- 51 | 2755 |
-
-### c008 - 3 repositories
-
-All 3 in Web & Interfaces.
-
 Keeper: **BeautySmart** (C, 64.8). Mean grade across the 3 audited members is 52.2. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
@@ -273,7 +272,7 @@ Keeper: **BeautySmart** (C, 64.8). Mean grade across the 3 audited members is 52
 | Multi-Beauty-Salon-Web-Application-In-ReactJS-Firebase | Web & Interfaces | JavaScript | D 47.9 | 23896 |
 | Salon-Management-System | Web & Interfaces | PHP | D 43.8 | 170 |
 
-### c010 - 3 repositories
+### c009 - 3 repositories
 
 All 3 in AI & Data.
 
@@ -285,7 +284,7 @@ Keeper: **FinRL** (C+, 65). Mean grade across the 3 audited members is 52.6. Eve
 | tensortrade | AI & Data | Python | C- 53.1 | 153 |
 | TradeMaster | AI & Data | Python | F 39.7 | 776 |
 
-### c011 - 3 repositories
+### c010 - 3 repositories
 
 All 3 in Web & Interfaces.
 
@@ -297,7 +296,7 @@ Keeper: **OpenHands** (B-, 71.6). Mean grade across the 3 audited members is 58.
 | Personal_AI_Infrastructure | Web & Interfaces | TypeScript | C 61 | 1548 |
 | learn-anything.xyz | Web & Interfaces | TypeScript | D 41.4 | 209 |
 
-### c015 - 2 repositories
+### c014 - 2 repositories
 
 All 2 in AI & Data.
 
@@ -308,7 +307,7 @@ Keeper: **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** (C-, 50.4). Me
 | **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** | AI & Data | Jupyter Notebook | C- 50.4 | 2 |
 | ObjectCountingYOLOv8DeepSORT | AI & Data | Jupyter Notebook | D 47.4 | 2 |
 
-### c016 - 2 repositories
+### c015 - 2 repositories
 
 All 2 in Web & Interfaces.
 
@@ -319,7 +318,7 @@ Keeper: **maplibre-gl-lidar** (B-, 73.2). Mean grade across the 2 audited member
 | **maplibre-gl-lidar** | Web & Interfaces | TypeScript | B- 73.2 | 69 |
 | maplibre-gl-usgs-lidar | Web & Interfaces | TypeScript | C+ 69.3 | 44 |
 
-### c017 - 2 repositories
+### c016 - 2 repositories
 
 All 2 in Web & Interfaces.
 
