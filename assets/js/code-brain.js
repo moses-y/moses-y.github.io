@@ -90,7 +90,7 @@
                 });
             });
             // ---- 3D graph ----
-            var highlightNodes = new Set(), highlightLinks = new Set();
+            var lens, highlightNodes = new Set(), highlightLinks = new Set();
 
             // Positions are computed, not simulated: see cb-layout.js. Pinned
             // before the first frame, so nothing bursts out of the origin.
@@ -119,6 +119,7 @@
                 .cooldownTicks(0)
                 .d3VelocityDecay(0.38)
                 .nodeColor(function (n) {
+                    if (lens && lens.node(n)) return lens.node(n);
                     if (highlightNodes.size && !highlightNodes.has(n.id)) return 'rgba(120,130,160,0.10)';
                     return baseColour(n);
                 })
@@ -126,9 +127,10 @@
                 .nodeOpacity(0.95)
                 .nodeResolution(10)
                 .linkVisibility(function (l) {
-                    return nodeShown(nodeById[idOf(l.source)]) && nodeShown(nodeById[idOf(l.target)]);
+                    return (!lens || lens.shown(l)) && nodeShown(nodeById[idOf(l.source)]) && nodeShown(nodeById[idOf(l.target)]);
                 })
                 .linkColor(function (l) {
+                    if (lens && lens.colour(l)) return lens.colour(l);
                     if (highlightLinks.has(linkId(l))) return l.kind === 'sim' ? '#a06bff' : ACCENT3;
                     if (highlightLinks.size) return 'rgba(120,130,160,0.05)';
                     if (l.kind === 'sim') {
@@ -137,8 +139,8 @@
                     }
                     return l._dive ? 'rgba(52,224,196,0.25)' : 'rgba(160,170,200,0.16)';
                 })
-                .linkWidth(function (l) { return highlightLinks.has(linkId(l)) ? 1.6 : (l._dive ? 0.6 : l.kind === 'sim' ? 0 : 0.4); })
-                .linkDirectionalParticles(function (l) { return highlightLinks.has(linkId(l)) ? 2 : 0; })
+                .linkWidth(function (l) { return lens && lens.width(l) != null ? lens.width(l) : highlightLinks.has(linkId(l)) ? 1.6 : (l._dive ? 0.6 : l.kind === 'sim' ? 0 : 0.4); })
+                .linkDirectionalParticles(function (l) { return lens && lens.particles(l) != null ? lens.particles(l) : highlightLinks.has(linkId(l)) ? 2 : 0; })
                 .linkDirectionalParticleSpeed(0.006).linkOpacity(0.6)
                 .onNodeClick(onNodeClick)
                 .onNodeRightClick(function (node) { if (node.kind === 'repo') diveInto(node); })
@@ -175,6 +177,7 @@
                 });
             })();
 
+            lens = window.CBFocus.create(g, idOf, Graph, refresh);
             var controls = Graph.controls(); CBView.create(Graph, el.info); CBWalker.create(Graph, el.info.parentNode, function () { return currentFocus; }, g);
             controls.enableRotate = controls.enableZoom = controls.enablePan = true;
             controls.rotateSpeed = 0.9; controls.zoomSpeed = 1.1;
@@ -240,11 +243,13 @@
                         var s = idOf(l.source), t = idOf(l.target);
                         if (s === id || t === id) { highlightLinks.add(linkId(l)); highlightNodes.add(s === id ? t : s); }
                     });
-                } if (walk) walk.widen(id, highlightNodes, highlightLinks, drawnLinks(), linkId);
+                }
+                if (lens) lens.focus(nodeById[id]);
+                if (walk) walk.widen(id, highlightNodes, highlightLinks, drawnLinks(), linkId);
                 refresh();
             }
             function refresh() {
-                Graph.nodeColor(Graph.nodeColor()).linkColor(Graph.linkColor()).linkWidth(Graph.linkWidth()).linkDirectionalParticles(Graph.linkDirectionalParticles());
+                Graph.linkVisibility(Graph.linkVisibility()).nodeColor(Graph.nodeColor()).linkColor(Graph.linkColor()).linkWidth(Graph.linkWidth()).linkDirectionalParticles(Graph.linkDirectionalParticles());
             }
 
             function flyTo(node, pad) { GraphShell.flyTo(Graph, node, pad, 1300); }

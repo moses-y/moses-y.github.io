@@ -111,10 +111,10 @@
             if (to < 0 || to >= route.length) leave(); else ctx.go(route[to]);
         }
 
-        // Keep the focused module's repository lit, not just its direct edges.
+        // Keep file trees lit. The lens handles modules.
         function widen(id, hiNodes, hiLinks, drawn, linkId) {
             var f = id && g.nodeById[id], rid = f && f.parentRepo;
-            if (!rid) return;
+            if (!rid || f.kind === 'module') return;
             hiNodes.add(rid);
             g.nodes.forEach(function (n) { if (n.parentRepo === rid) hiNodes.add(n.id); });
             drawn.forEach(function (l) { if (l._dive && hiNodes.has(idOf(l.source)) && hiNodes.has(idOf(l.target))) hiLinks.add(linkId(l)); });
