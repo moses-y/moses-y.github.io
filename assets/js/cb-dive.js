@@ -46,11 +46,13 @@
             });
         }
 
+        var loading = new Map();
         function diveInto(repoNode) {
+            if (loading.has(repoNode)) return loading.get(repoNode);
             if (repoNode.dived) { ctx.flyTo(repoNode, 90); return Promise.resolve(); }
             el.diveBtn.disabled = true; el.diveBtn.textContent = 'Loading…';
             // Returned so the walk can step into a repo and on to its first module.
-            return fetchStructure(repoNode)
+            var request = fetchStructure(repoNode)
                 .then(function (s) {
                     if (s.empty || !s.nodes || !s.nodes.length) { toast('No structure available for this repo yet.'); return; }
                     var pfx = repoNode.id + '::';
@@ -97,16 +99,12 @@
                     newNodes.forEach(function (n) { ctx.highlightNodes.add(n.id); });
                     links.forEach(function (l) { if (l._dive && (grownIds[idOf(l.source)] || grownIds[idOf(l.target)])) ctx.highlightLinks.add(linkId(l)); });
                     pinExisting();
-                    newNodes.forEach(function (n) {
-                        // Start on the parent so the structure grows outward from it.
-                        delete n.fx; delete n.fy; delete n.fz;
-                        n.x = (repoNode.x || 0) + (Math.random() - 0.5) * 12;
-                        n.y = (repoNode.y || 0) + (Math.random() - 0.5) * 12;
-                        n.z = (repoNode.z || 0) + (Math.random() - 0.5) * 12;
-                    });
+                    var ready = ctx.unfold.start(repoNode, newNodes);
                     ctx.redraw();
-                    ctx.refresh();
                     repoNode.dived = true;
+                    var focus = ctx.getFocus();
+                    if (isModule || (focus && focus.kind === 'module')) ctx.computeHighlight(focus && focus.id);
+                    else ctx.refresh();
                     if (ctx.onChange) ctx.onChange();
                     repoNode.communities = nComm;
                     if (s.findings) {
@@ -117,7 +115,7 @@
                     el.collapseBtn.style.display = ''; el.diveBtn.style.display = 'none';
                     var kind = isModule ? (s.shown + ' modules · ' + s.edges + ' imports · ' + nComm + ' communities') : (newNodes.length + ' files/dirs');
                     toast('Grew ' + kind + (s.truncated ? ' (partial)' : ''));
-                    setTimeout(function () { ctx.flyTo(repoNode, 120); }, 400);
+                    return ready;
                 })
                 .catch(function (e) {
                     // Logged as well as toasted: a code fault here once presented as
@@ -126,14 +124,18 @@
                     toast('Structure not generated for this repo yet.');
                 })
                 .then(function () {
+                    loading.delete(repoNode);
                     var f = ctx.getFocus();
                     el.diveBtn.disabled = false;
                     if (!f || !nodeById[f.id] || !f.dived) el.diveBtn.textContent = 'Grow structure';
                 });
+            loading.set(repoNode, request);
+            return request;
         }
 
         function collapse(repoNode) {
             if (!repoNode.dived) return;
+            ctx.unfold.cancel(repoNode);
             var drop = {};
             keepWhere(nodes, function (n) {
                 if (n.parentRepo !== repoNode.id) return true;

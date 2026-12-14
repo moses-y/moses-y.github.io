@@ -347,7 +347,7 @@
 
             // Growing a repo's modules lives in cb-dive.js; it mutates the same
             // node and link arrays drawn here.
-            var dive = CBDive.create({
+            var dive = CBDive.create({ unfold: window.CBUnfold.create(Graph),
                 g: g, el: el, toast: toast, structColor: structColor, idOf: idOf, linkId: linkId,
                 highlightNodes: highlightNodes, highlightLinks: highlightLinks,
                 redraw: redraw, refresh: refresh, computeHighlight: computeHighlight, flyTo: flyTo,

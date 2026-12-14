@@ -96,8 +96,7 @@
             if (!repo || focus.parentRepo) return;
             Promise.resolve(ctx.dive(repo)).then(function () {
                 var route = build(repo).route;
-                // Give the grown nodes a moment to leave the repo before flying.
-                if (route.length) setTimeout(function () { ctx.go(route[0]); }, 450);
+                if (route.length && repo.dived && ctx.getFocus() === repo) ctx.go(route[0]);
             });
         }
         function leave() {
