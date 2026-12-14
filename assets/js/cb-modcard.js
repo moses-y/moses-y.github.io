@@ -20,8 +20,8 @@
     // One sentence on the module's role, from the numbers the grid shows.
     function role(n) {
         var ca = n.ca || 0, ce = n.ce || 0, inst = n.inst || 0, s;
-        if (!ca && !ce) s = 'Stands alone: nothing in this repository imports it and it imports nothing here. Usually a script, a test, an entry point or configuration.';
-        else if (!ca) s = 'An entry point: it imports ' + plural(ce, 'module', 'modules') + ' and nothing imports it, so a change here affects only this module.';
+        if (!ca && !ce) s = 'No import edges recorded in this graph. Usually a script, a test, an entry point or configuration.';
+        else if (!ca) s = 'An entry point: it imports ' + plural(ce, 'module', 'modules') + ' and has no recorded importers in this graph.';
         else if (!ce) s = 'A foundation: ' + plural(ca, 'module imports', 'modules import') + ' it and it depends on nothing here, so a change here reaches every importer.';
         else if (ca >= 5 && inst >= 0.5) s = 'A change-risk hotspot: widely imported, and itself depends on more than depends on it.';
         else if (inst < 0.35) s = 'Stable core: more modules depend on it than it depends on.';
