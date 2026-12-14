@@ -1,13 +1,15 @@
 // Static contracts for Glossa's classic scripts (not an ES module bundle).
 'use strict';
 const boundaries = require('./glossa-boundaries');
-const fs = require('node:fs');
+const {glossaSources,glossaSnapshot,glossaMetrics} = require('./glossa-snapshot');
+const stats=new Map();
+const input=glossaSources(process.argv[2]==='--snapshot'?process.argv[3]:null);
 const { Linter } = require('eslint');
 const linter = new Linter();
 const path = require('node:path');
-const html = fs.readFileSync('code-brain.html','utf8');
+const html = input.read('code-brain.html');
 const scripts = new Set([...html.matchAll(/<script\s+src="assets\/js\/([^"?]+)/g)].map(m=>m[1]));
-const files = fs.readdirSync('assets/js').filter(f=>/^(cb-|glossa-|graph-|kg-|code-brain).*\.js$/.test(f));
+const files = input.files.filter(f=>/^(cb-|glossa-|graph-|kg-|code-brain).*\.js$/.test(f));
 const providers = new Map(), uses = [], bodies = new Map(), dependencies = new Map();
 let errors=0;
 function fail(message) { errors++; console.error(message); }
@@ -16,7 +18,8 @@ function owner(node) {
     if (node.type==='MemberExpression' && ['global','window','root'].includes(node.object.name)) return node.property.name;
 }
 function inspect(file) {
-    const source=fs.readFileSync(file,'utf8');
+    const source=input.read(file);
+    const metric=glossaMetrics(source);stats.set(file,metric);
     if (source.trimEnd().split('\n').length>450) fail(file+': over 450 lines');
     const deps=new Set(); dependencies.set(file,deps);
     const rule={create(context){
@@ -30,6 +33,7 @@ function inspect(file) {
             bodies.set(key,at);
         }
         return {
+            'IfStatement, ForStatement, ForOfStatement, ForInStatement, WhileStatement, DoWhileStatement, ConditionalExpression, LogicalExpression, SwitchCase'() { metric.branches++; },
             ImportExpression(node) {
                 if (file==='assets/js/cb-layout.js' && node.source.value==='https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.min.js') return;
                 fail(file+': dynamic imports are not indexed');
@@ -93,5 +97,6 @@ function walk(file,path=[]) {
 walk('assets/js/code-brain.js');
 walk('src/tools/glossa.js');
 for(const f of files) if(!visited.has('assets/js/'+f)) fail('Unreachable browser module: '+f);
-if(errors) process.exitCode=1;
+if(process.argv[2]==='--snapshot') console.log(JSON.stringify(glossaSnapshot(dependencies,stats,errors),null,2));
+else if(errors) process.exitCode=1;
 else console.log('Glossa static checks passed: '+files.length+' browser scripts and CLI');

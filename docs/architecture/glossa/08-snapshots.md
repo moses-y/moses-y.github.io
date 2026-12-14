@@ -1,0 +1,5 @@
+# ADR 08: Glossa measures itself
+
+**Accepted.** Use the lint pass's dependency edges as input to GlossaModel and GlossaAnalysis. `node src/checks/glossa-quality.js --snapshot` emits deterministic JSON for the working tree; append a full commit SHA to read tracked sources with Git. No checkout or execution of the historical revision is required. The installed analyser and dependency policy are held fixed across revisions. Use the normal lint command for enforcement: snapshot mode reports violations as data so comparisons can explain failures.
+
+Scope is the classic-script graph and its CLI, not the entire site. Branches count conditionals, loops, logical expressions and switch cases, not formal cyclomatic complexity. Fan-out counts imported local modules. Impact counts other modules transitively depending on a file. SHA-256 hashes ignore trailing whitespace. Snapshot schema 1 stores file names and structural facts, not source bodies. Missing or dynamic edges remain limitations of the static contract checker.
