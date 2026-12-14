@@ -1,5 +1,6 @@
 // Static contracts for Glossa's classic scripts (not an ES module bundle).
 'use strict';
+const boundaries = require('./glossa-boundaries');
 const fs = require('node:fs');
 const { Linter } = require('eslint');
 const linter = new Linter();
@@ -29,10 +30,14 @@ function inspect(file) {
             bodies.set(key,at);
         }
         return {
+            ImportExpression(node) {
+                if (file==='assets/js/cb-layout.js' && node.source.value==='https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.min.js') return;
+                fail(file+': dynamic imports are not indexed');
+            },
             CallExpression(node) {
                 if(node.callee.name!=='require') return;
                 const name=node.arguments[0]?.value;
-                if(typeof name!=='string'||!name.startsWith('.')) return;
+                if(typeof name!=='string'||!name.startsWith('.')) return boundaries.external(file,name,fail);
                 const target=path.posix.join(path.posix.dirname(file),name);
                 deps.add(target.endsWith('.js')?target:target+'.js');
             },
@@ -57,9 +62,9 @@ function inspect(file) {
         };
     }};
     const messages=linter.verify(source,{
-        languageOptions:{sourceType:file.startsWith('src/')?'commonjs':'script'},
+        languageOptions:{globals:boundaries.core(file)?{window:'readonly',module:'readonly'}:{},sourceType:file.startsWith('src/')?'commonjs':'script'},
         plugins:{graph:{rules:{contracts:rule}}},
-        rules:{'graph/contracts':'error','no-unused-vars':['error',{args:'all',argsIgnorePattern:'^_'}],
+        rules:{...boundaries.rules(file),'graph/contracts':'error','no-unused-vars':['error',{args:'all',argsIgnorePattern:'^_'}],
             'no-unreachable':'error','no-dupe-keys':'error','no-dupe-args':'error','no-redeclare':'error'}
     });
     for(const m of messages) fail(file+':'+m.line+' '+m.message);
@@ -76,6 +81,7 @@ for(const [file,name,field] of uses) {
     if (field) provider.unused.delete(field);
 }
 for(const [name,p] of providers) for(const key of p.unused) fail(p.file+': unused export '+name+'.'+key);
+boundaries.enforce(dependencies,fail);
 const visited=new Set();
 function walk(file,path=[]) {
     if (path.includes(file)) return fail('Cycle: '+[...path,file].join(' -> '));
