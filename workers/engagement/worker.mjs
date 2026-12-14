@@ -19,7 +19,7 @@ function valid(section, action, subject) {
 }
 export default {async fetch(req, env) {
   const path = new URL(req.url).pathname;
-  if (req.method === 'GET' && path === '/report') return report(req,env);
+  if (req.method === 'GET' && ['/report','/report/raw','/report/data'].includes(path)) return report(req,env);
   const agent = path === '/agent';
   if (req.method !== 'POST' || (!agent && path !== '/event')) return new Response(null,{status:404});
   if (!agent && req.headers.get('Origin') !== origin) return new Response(null,{status:403});
