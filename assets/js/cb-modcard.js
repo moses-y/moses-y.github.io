@@ -22,7 +22,7 @@
         var ca = n.ca || 0, ce = n.ce || 0, inst = n.inst || 0, s;
         if (!ca && !ce) s = 'No import edges recorded in this graph. Usually a script, a test, an entry point or configuration.';
         else if (!ca) s = 'An entry point: it imports ' + plural(ce, 'module', 'modules') + ' and has no recorded importers in this graph.';
-        else if (!ce) s = 'A foundation: ' + plural(ca, 'module imports', 'modules import') + ' it and it depends on nothing here, so a change here reaches every importer.';
+        else if (!ce) s = 'A foundation: ' + plural(ca, 'module imports', 'modules import') + ' it and it depends on nothing here, so changes could affect its importers.';
         else if (ca >= 5 && inst >= 0.5) s = 'A change-risk hotspot: widely imported, and itself depends on more than depends on it.';
         else if (inst < 0.35) s = 'Stable core: more modules depend on it than it depends on.';
         else if (inst > 0.65) s = 'Close to the edge: it depends on more modules than depend on it.';
@@ -70,6 +70,7 @@
                 '<div><b><i class="mc-dot" style="background:' + esc(node.color || '#888') + '"></i>' + (node.community != null ? node.community + 1 : '-') + '</b><span>community</span></div>' +
                 '</div>' +
                 list('Imported by', e.importers) + list('Imports', e.imports);
+            global.CBInsights.render(host, repo, node, ctx);
             host.querySelectorAll('[data-go]').forEach(function (b) {
                 b.addEventListener('click', function () { var t = g.nodeById[b.getAttribute('data-go')]; if (t) ctx.go(t); });
             });
