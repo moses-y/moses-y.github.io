@@ -399,5 +399,19 @@ if (fs.existsSync(page) && fs.existsSync(traverse)) {
   console.log('  skip  code-brain.html or kg-traverse.js not present');
 }
 
+// Glossa: a synthetic parent is never a real path between siblings.
+{
+const { GlossaModel } = require('../assets/js/glossa-model.js');
+const fixture = ['a','b','c','d','e'].map(id => ({id}));
+const edges = ['ab','ba','bc','dd'].map(([source,target]) => ({source,target,relation:'imports'}));
+edges.push({source:'repo',target:'e',relation:'membership'});
+const graph = GlossaModel.build(fixture,edges);
+check('weak components exclude membership',graph.groups.length===3);
+check('cycle excludes downstream vertex',graph.cyclic('a') && graph.cyclic('b') && !graph.cyclic('c'));
+check('self-loop counts as cycle',graph.cyclic('d'));
+check('reverse index mirrors edges',edges.slice(0,4).every(e=>graph.incoming.get(e.target).has(e.source)));
+check('equal-sized expansions have independent topology',GlossaModel.build(fixture,[])!==graph);
+}
+
 console.log(fail ? '\n' + fail + ' failing' : '\nall passing');
 process.exit(fail ? 1 : 0);

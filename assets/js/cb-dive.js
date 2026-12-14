@@ -59,7 +59,7 @@
                     s.nodes.forEach(function (n) {
                         var val = n.kind === 'dir' ? 1.6 : n.kind === 'module' ? Math.max(1.5, Math.min(9, 1.5 + (n.ca + n.ce) / 4)) : 2.2;
                         var node = { id: pfx + n.id, kind: n.kind, name: n.name, full: n.full || n.name, lang: n.lang,
-                            ca: n.ca, ce: n.ce, inst: n.inst, size: n.size, parentRepo: repoNode.id, val: val };
+                            extractedCycle: n.cycle, ca: n.ca, ce: n.ce, inst: n.inst, size: n.size, parentRepo: repoNode.id, val: val };
                         node.color = ctx.structColor(node);
                         newNodes.push(node); g.addNode(node);
                     });
@@ -77,7 +77,15 @@
                     // copies: the drawn links and the only forces that still act
                     // key on _dive. Untagged, the grown nodes were hidden and free.
                     var grownIds = {}; newNodes.forEach(function (n) { grownIds[n.id] = 1; });
-                    links.forEach(function (l) { if (grownIds[idOf(l.source)] || grownIds[idOf(l.target)]) l._dive = true; });
+                    function classify(l) {
+                        var a = idOf(l.source), b = idOf(l.target);
+                        if (!grownIds[a] && !grownIds[b]) return;
+                        l._dive = true;
+                        l.relation = a === repoNode.id || b === repoNode.id ? 'membership' : isModule ? 'imports' : 'contains';
+                    }
+                    links.forEach(classify); newLinks.forEach(classify);
+                    repoNode.topology = global.GlossaModel.build(newNodes, newLinks);
+                    newNodes.forEach(function (n) { n.cycle = repoNode.topology.cyclic(n.id); });
 
                     // Module graphs are coloured by detected community; file/dir
                     // trees keep their language/kind colours.
@@ -134,6 +142,7 @@
             keepWhere(links, function (l) { return !drop[idOf(l.source)] && !drop[idOf(l.target)]; });
             Object.keys(adjacency).forEach(function (k) { adjacency[k] = adjacency[k].filter(function (x) { return !drop[x]; }); });
             repoNode.dived = false;
+            delete repoNode.topology;
             pinExisting();
             ctx.redraw();
             el.collapseBtn.style.display = 'none'; el.diveBtn.style.display = ''; el.diveBtn.textContent = 'Grow structure';
