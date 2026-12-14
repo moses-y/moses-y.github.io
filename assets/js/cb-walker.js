@@ -195,5 +195,5 @@
         return {};
     }
 
-    global.CBWalker = { create: create, leap: leap, route: route };
+    global.CBWalker = { create: create };
 })(window);

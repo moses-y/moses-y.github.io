@@ -96,14 +96,14 @@
                 n.x = n.fx = p[0]; n.y = n.fy = p[1]; n.z = n.fz = p[2];
             });
             return true;
-        } catch (e) { return false; }
+        } catch { return false; }
     }
     function saveLayout(nodes, key) {
         var p = {};
         nodes.forEach(function (n) {
             if (n.treePos) p[n.id] = n.treePos.map(function (v) { return Math.round(v * 10) / 10; });
         });
-        try { localStorage.setItem(CACHE, JSON.stringify({ k: key, p: p })); } catch (e) { /* full or private */ }
+        try { localStorage.setItem(CACHE, JSON.stringify({ k: key, p: p })); } catch { /* full or private */ }
     }
 
     function settle(Graph, nodes, nodeById, ready) {
@@ -239,6 +239,6 @@
         return t;
     }
 
-    global.CBLayout = { ready: ready, computeSemantic: computeSemantic, captureTree: captureTree, settle: settle,
+    global.CBLayout = { ready: ready, computeSemantic: computeSemantic, settle: settle,
         place: place, morph: morph, hubLabel: hubLabel, hideHubs: hideHubs };
 })(window);

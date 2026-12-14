@@ -82,13 +82,6 @@
         return e[2] ? fade(band.color, 0.45) : band.color;
     }
 
-    function labelOf(node) {
-        if (!node || node.kind !== 'repo') return '';
-        var e = entry(String(node.id).replace(/^repo:/, ''));
-        if (!e) return 'not audited';
-        return e[1] + ' ' + e[0] + (e[2] ? ' (partial)' : '');
-    }
-
     /*
      * The legend has to carry the two exceptions, not just the ramp, because
      * the ramp is the part a reader can already guess.
@@ -111,42 +104,8 @@
         });
     }
 
-    function summary() {
-        if (!map) return '';
-        return map.graded + ' graded, mean ' + map.mean;
-    }
-
-    /*
-     * Both pages wire the toggle the same way - load the map, flip a flag, swap
-     * the legend, repaint - and differ only in what their default legend is and
-     * how they ask the graph to repaint. So the wiring lives here and they pass
-     * those two things in.
-     *
-     * The map is fetched on first press rather than at load: most visits never
-     * ask this question, and 37 KB is not worth spending on the ones that do not.
-     */
-    function attach(opts) {
-        var button = opts.button;
-        if (!button) return function () { return false; };
-        var on = false;
-
-        button.addEventListener('click', function () {
-            load().then(function () {
-                on = !on;
-                button.setAttribute('aria-pressed', on ? 'true' : 'false');
-                button.textContent = on ? opts.offLabel || 'Colour by default'
-                                        : opts.onLabel || 'Colour by grade';
-                if (on) renderLegend(opts.legend);
-                else if (opts.restore) opts.restore();
-                if (opts.onChange) opts.onChange(on);
-            });
-        });
-
-        return function () { return on; };
-    }
-
     global.GraphGrade = {
-        load: load, colorOf: colorOf, labelOf: labelOf,
-        renderLegend: renderLegend, summary: summary, attach: attach
+        load: load, colorOf: colorOf,
+        renderLegend: renderLegend
     };
 })(window);

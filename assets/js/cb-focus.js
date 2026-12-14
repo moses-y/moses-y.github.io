@@ -118,5 +118,5 @@
             particles:function (link) { return isolated(link) || overviewEdge(link) ? 0 : active ? (direct.has(link) ? 1 : 0) : null; }
         };
     }
-    global.CBFocus = {create:create, modeFor:modeFor};
+    global.CBFocus = {create:create};
 })(window);

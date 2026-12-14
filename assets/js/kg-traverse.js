@@ -133,7 +133,7 @@
         return true;
     }
 
-    function renderKin(container, kin, node, ctx) {
+    function renderKin(container, kin, ctx) {
         var stack = kin.stack || [];
         var semantic = kin.semantic || [];
         var stackIds = {};
@@ -201,7 +201,7 @@
         return fetchKin(repoId).then(function (kin) {
             if (ctx.stale && ctx.stale(token)) return;
             container.innerHTML = '';
-            if (kin) renderKin(container, kin, node, ctx);
+            if (kin) renderKin(container, kin, ctx);
             else renderFallback(container, node, ctx);
         });
     }
@@ -245,8 +245,6 @@
 
     window.KGTraverse = {
         render: render,
-        fetchKin: fetchKin,
-        edgeControl: edgeControl,
-        CLUSTER_AT: CLUSTER_AT
+        edgeControl: edgeControl
     };
 })();

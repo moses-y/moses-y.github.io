@@ -14,7 +14,7 @@
 (function (global) {
     'use strict';
 
-    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var esc = global.CBDom.esc;
     var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
 
     // One sentence on the module's role, from the numbers the grid shows.
@@ -77,5 +77,5 @@
         return { render: render };
     }
 
-    global.CBModCard = { create: create, role: role };
+    global.CBModCard = { create: create };
 })(window);
