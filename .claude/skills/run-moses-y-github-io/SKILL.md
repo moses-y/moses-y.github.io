@@ -27,12 +27,10 @@ needed on a bare machine:
 sudo apt-get update && sudo apt-get install -y chromium nodejs python3
 ```
 
-Runtime deps for the pipeline. **Use `--no-save`**: a plain `npm install` rewrites the
-caret ranges in the tracked `package.json`, which is what broke the CI pipeline for 15
-consecutive runs.
+Use the Node and pnpm versions pinned in `.node-version` and `package.json`.
 
 ```bash
-npm install --no-save umap-js
+pnpm install --frozen-lockfile --ignore-scripts
 ```
 
 ## Serve (required before driving anything)
@@ -198,10 +196,7 @@ no build; edit the HTML or `assets/js/site.js` and reload.
   cards and reports **"of 30 repos"** — a built-in fallback list. Over HTTP the same page
   reports **"of 1275 repos"**. Any conclusion drawn from `file://` is drawn from 30 fake
   repos. Always serve.
-- **`npm install umap-js` mutates tracked `package.json`**, bumping caret ranges
-  when a dependency publishes. In CI that left the file unstaged and aborted
-  `git pull --rebase`, failing 15 runs in a row while every run still did 20-35 minutes
-  of work first. Use `--no-save`.
+- Use frozen pnpm installs so pipeline runs leave the manifest and lockfile unchanged.
 - **The homepage has no repo cards.** `#projects` there is a teaser linking to
   `/projects.html`. `#projects-container` and `.project-card` only exist on
   `projects.html`. Do not wait on them at `/`.
@@ -243,5 +238,4 @@ no build; edit the HTML or `assets/js/site.js` and reload.
 | `curl` to port 8765 returns 000 | Server not running, or started from the wrong directory. It must run from the repo root. |
 | Page total says `of 30 repos` | You are on `file://`. Serve over HTTP. |
 | `wait: selector never appeared: .project-card` at `/` | Those elements are only on `projects.html`. |
-| `git pull --rebase` fails with "unstaged changes" after a pipeline run | `npm install` rewrote `package.json`. `git checkout -- package.json` and use `--no-save`. |
 | Article smoke exits 1 with `ReferenceError: mermaid is not defined` | jsDelivr did not load in time. The page content is fine; re-run to confirm it is the CDN and not your change. |

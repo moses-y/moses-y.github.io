@@ -100,12 +100,13 @@ node .claude/skills/query-repo-estate/estate.mjs report
 
 ## Running it
 
-**Node 22 or newer** — the state store uses `node:sqlite`, which is built in from 22.
-CI runs 24. Clone, install, then run whichever stage you want: each is independent and
-reads only what earlier stages wrote.
+Use Node from `.node-version` and pnpm from `packageManager` in `package.json`.
+With Corepack enabled, run the following from the repository root. The pipeline uses
+Node's built-in SQLite and bundled WebAssembly grammars, not native install hooks.
 
 ```bash
-npm install
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run check:glossa
 
 node src/stages/build-structure.js --limit 150            # file trees for new repos
 node src/stages/build-analyze.js --all --budget 40        # module graphs, budgeted
