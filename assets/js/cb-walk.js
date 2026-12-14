@@ -78,7 +78,7 @@
                 .sort(byWeight).forEach(function (id) { dfs(id, 'entry'); });
             ids.filter(function (id) { return !seen[id] && degree(id); })
                 .sort(function (a, b) { return indeg[b] - indeg[a] || (a < b ? -1 : 1); })
-                .forEach(function (id) { dfs(id, inRepo[id].cycle ? 'cycle' : 'entry'); });
+                .forEach(function (id) { dfs(id, inRepo[id].cycle ? 'cycle' : 'dependency'); });
             ids.filter(function (id) { return !seen[id]; })
                 .sort(function (a, b) { var x = inRepo[a].full || '', y = inRepo[b].full || ''; return x < y ? -1 : x > y ? 1 : 0; })
                 .forEach(function (id) { seen[id] = 1; route.push(inRepo[id]); via[id] = 'alone'; });
@@ -88,7 +88,7 @@
         }
 
         var WHY = { entry: 'Entry point.', 'import': 'Imported by the previous module.',
-            cycle: 'Reached through an import cycle.', alone: 'No imports either way.' };
+            dependency: 'Dependency in this component.', cycle: 'Member of an import cycle.', alone: 'No imports either way.' };
 
         // Module graphs tour modules; repos without one tour their file tree.
         function noun(route) { return route[0] && route[0].kind === 'module' ? ' modules' : ' files and folders'; }
