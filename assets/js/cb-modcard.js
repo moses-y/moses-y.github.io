@@ -22,7 +22,7 @@
         var ca = n.ca || 0, ce = n.ce || 0, inst = n.inst || 0, s;
         if (!ca && !ce) s = 'No import edges recorded in this graph. Usually a script, a test, an entry point or configuration.';
         else if (!ca) s = 'An entry point: it imports ' + plural(ce, 'module', 'modules') + ' and has no recorded importers in this graph.';
-        else if (!ce) s = 'A foundation: ' + plural(ca, 'module imports', 'modules import') + ' it and it depends on nothing here, so a change here reaches every importer.';
+        else if (!ce) s = 'A foundation: ' + plural(ca, 'module imports', 'modules import') + ' it and it depends on nothing here, so changes could affect its importers.';
         else if (ca >= 5 && inst >= 0.5) s = 'A change-risk hotspot: widely imported, and itself depends on more than depends on it.';
         else if (inst < 0.35) s = 'Stable core: more modules depend on it than it depends on.';
         else if (inst > 0.65) s = 'Close to the edge: it depends on more modules than depend on it.';
@@ -31,15 +31,13 @@
     }
 
     function create(ctx) {
-        var g = ctx.g, idOf = ctx.idOf;
+        var g = ctx.g;
 
         function edges(node) {
-            var importers = [], imports = [];
-            g.links.forEach(function (l) {
-                var s = idOf(l.source), t = idOf(l.target), a = g.nodeById[s], b = g.nodeById[t];
-                if (!a || !b || !a.parentRepo || !b.parentRepo) return;
-                if (t === node.id) importers.push(a); else if (s === node.id) imports.push(b);
-            });
+            var graph = g.nodeById[node.parentRepo].topology;
+            function resolve(id) { return g.nodeById[id]; }
+            var importers = graph.neighbours(node.id, 'impact').map(resolve);
+            var imports = graph.neighbours(node.id, 'dependencies').map(resolve);
             var byName = function (x, y) { return (y.ca || 0) - (x.ca || 0) || (x.name < y.name ? -1 : 1); };
             return { importers: importers.sort(byName), imports: imports.sort(byName) };
         }
@@ -70,6 +68,7 @@
                 '<div><b><i class="mc-dot" style="background:' + esc(node.color || '#888') + '"></i>' + (node.community != null ? node.community + 1 : '-') + '</b><span>community</span></div>' +
                 '</div>' +
                 list('Imported by', e.importers) + list('Imports', e.imports);
+            global.CBInsights.render(host, repo, node, ctx);
             host.querySelectorAll('[data-go]').forEach(function (b) {
                 b.addEventListener('click', function () { var t = g.nodeById[b.getAttribute('data-go')]; if (t) ctx.go(t); });
             });

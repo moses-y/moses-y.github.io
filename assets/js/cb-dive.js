@@ -92,19 +92,20 @@
                     // Module graphs are coloured by detected community; file/dir
                     // trees keep their language/kind colours.
                     var nComm = isModule ? CBData.colorByCommunity(newNodes, newLinks) : 0;
-                    // Spotlight the repo and what grew from it so the modules
-                    // don't blend into neighbouring dots.
-                    ctx.highlightNodes.clear(); ctx.highlightLinks.clear();
-                    ctx.highlightNodes.add(repoNode.id);
-                    newNodes.forEach(function (n) { ctx.highlightNodes.add(n.id); });
-                    links.forEach(function (l) { if (l._dive && (grownIds[idOf(l.source)] || grownIds[idOf(l.target)])) ctx.highlightLinks.add(linkId(l)); });
                     pinExisting();
                     var ready = ctx.unfold.start(repoNode, newNodes);
                     ctx.redraw();
                     repoNode.dived = true;
                     var focus = ctx.getFocus();
                     if (isModule || (focus && focus.kind === 'module')) ctx.computeHighlight(focus && focus.id);
-                    else ctx.refresh();
+                    else {
+                        // Only file trees need an explicit whole-tree highlight.
+                        ctx.highlightNodes.clear(); ctx.highlightLinks.clear();
+                        ctx.highlightNodes.add(repoNode.id);
+                        newNodes.forEach(function (n) { ctx.highlightNodes.add(n.id); });
+                        newLinks.forEach(function (l) { ctx.highlightLinks.add(linkId(l)); });
+                        ctx.refresh();
+                    }
                     if (ctx.onChange) ctx.onChange();
                     repoNode.communities = nComm;
                     if (s.findings) {

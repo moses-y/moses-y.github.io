@@ -89,6 +89,7 @@ function writeLlmsTxt(index, gradesFile, manifest, sample) {
     '',
     '## Data',
     '',
+    '- Glossa module graphs: /structure/{numeric-repository-id}.deep.json when available. Each link s -> t means s imports t. Scope may be partial. Offline JSON queries: node src/tools/glossa.js ID summary, inspect MODULE, or path FROM TO MODE (explore, dependencies, impact).',
     '- [Schema](' + SITE + '/data/schema.json): what every field in the index means. Read this first; the record keys are single letters.',
     '- [Index](' + SITE + '/data/index.json): all ' + index.total + ' repositories with language, domain, kind, capabilities, hygiene severities and semantic coordinates, plus ' + (index.links || []).length + ' similarity edges. Large - prefer the neighbourhood files below for traversal.',
     '- [Relations manifest](' + SITE + '/data/relations.json): edge types, thresholds and counts for the relation layer.',
