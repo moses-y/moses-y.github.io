@@ -31,15 +31,13 @@
     }
 
     function create(ctx) {
-        var g = ctx.g, idOf = ctx.idOf;
+        var g = ctx.g;
 
         function edges(node) {
-            var importers = [], imports = [];
-            g.links.forEach(function (l) {
-                var s = idOf(l.source), t = idOf(l.target), a = g.nodeById[s], b = g.nodeById[t];
-                if (!a || !b || !a.parentRepo || !b.parentRepo) return;
-                if (t === node.id) importers.push(a); else if (s === node.id) imports.push(b);
-            });
+            var graph = g.nodeById[node.parentRepo].topology;
+            function resolve(id) { return g.nodeById[id]; }
+            var importers = graph.neighbours(node.id, 'impact').map(resolve);
+            var imports = graph.neighbours(node.id, 'dependencies').map(resolve);
             var byName = function (x, y) { return (y.ca || 0) - (x.ca || 0) || (x.name < y.name ? -1 : 1); };
             return { importers: importers.sort(byName), imports: imports.sort(byName) };
         }

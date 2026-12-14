@@ -13,6 +13,10 @@
             (item.cycle.length ? 'Cycle: ' + item.cycle.length : 'No cycle'));
         add(panel,'p','Potential importers in this snapshot, not confirmed breakage. Connected component: ' +
             item.componentSize + ' of ' + graph.ids.length + ' modules.');
+        if (typeof node.extractedCycle === 'boolean' && node.extractedCycle !== node.cycle) {
+            add(panel,'p','Cycle evidence differs. Extracted: ' + (node.extractedCycle ? 'yes' : 'no') +
+                '. Loaded snapshot: ' + (node.cycle ? 'yes' : 'no') + '.');
+        }
         function targets(parent, ids, scores) {
             ids.forEach(function (id) {
                 var n = ctx.g.nodeById[id];

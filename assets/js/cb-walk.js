@@ -12,15 +12,8 @@
  *   Up            out of the repository, back to its node
  * Passing either end of the route also steps out, so a walk never dead-ends.
  *
- * The route visits every module once and follows imports wherever it can,
- * so consecutive steps are usually connected:
- *   1. depth-first from the entry points (imported by nothing, importing
- *      something), widest first, along what each module imports;
- *   2. then whatever a cycle kept out of reach, most-imported first;
- *   3. then the unconnected modules, by path, so a folder is visited together.
- *
- * While the focus is inside a repository, the whole repository stays lit and
- * only the rest of the estate dims: a module is read against its siblings.
+ * GlossaRoute owns component order and discovery reasons. CBWalker handles
+ * transit between those stops. CBFocus controls module visibility.
  */
 (function (global) {
     'use strict';
@@ -28,7 +21,7 @@
     function create(ctx) {
         var g = ctx.g, idOf = ctx.idOf, el = ctx.el;
         var cache = { key: null, route: [], via: {} };
-        var card = global.CBModCard ? global.CBModCard.create({ g: g, idOf: idOf, go: function (n) { ctx.go(n); } }) : null;
+        var card = global.CBModCard ? global.CBModCard.create({ g: g, go: function (n) { ctx.go(n); } }) : null;
         var treeCard = global.CBTreeCard ? global.CBTreeCard.create({ g: g, idOf: idOf, go: function (n) { ctx.go(n); } }) : null;
         // A module gets its own view; these generic blocks make way for it.
         var GENERIC = ['iDesc', 'iMeta', 'iLinks', 'iKin', 'iFindings', 'iStep'];
@@ -54,7 +47,7 @@
         }
 
         var WHY = { entry: 'Entry point.', 'import': 'Following the import graph.',
-            dependency: 'Dependency in this component.', cycle: 'Member of an import cycle.', alone: 'No imports either way.' };
+            cycle: 'Member of an import cycle.', alone: 'No imports either way.' };
 
         // Module graphs tour modules; repos without one tour their file tree.
         function noun(route) { return route[0] && route[0].kind === 'module' ? ' modules' : ' files and folders'; }
