@@ -46,48 +46,14 @@
         function inside() { var f = ctx.getFocus(); return !!(f && f.parentRepo); }
 
         function build(repo) {
-            var members = g.nodes.filter(function (n) { return n.parentRepo === repo.id; });
-            var key = repo.topology || repo;
-            if (cache.key === key && repo.topology) return cache;
-            var inRepo = {}, out = {}, indeg = {};
-            members.forEach(function (n) { inRepo[n.id] = n; out[n.id] = []; indeg[n.id] = 0; });
-            g.links.forEach(function (l) {
-                var s = idOf(l.source), t = idOf(l.target);
-                if (!inRepo[s] || !inRepo[t] || s === t) return;
-                out[s].push(t); indeg[t]++;
-            });
-            var degree = function (id) { return out[id].length + indeg[id]; };
-            var byWeight = function (a, b) { return degree(b) - degree(a) || (a < b ? -1 : 1); };
-            Object.keys(out).forEach(function (id) { out[id].sort(byWeight); });
-
-            var route = [], via = {}, seen = {};
-            function dfs(start, how) {
-                var stack = [[start, how]];
-                while (stack.length) {
-                    var top = stack.pop(), id = top[0];
-                    if (seen[id]) continue;
-                    seen[id] = 1; route.push(inRepo[id]); via[id] = top[1];
-                    // Reverse so the widest import is visited first.
-                    for (var i = out[id].length - 1; i >= 0; i--) {
-                        if (!seen[out[id][i]]) stack.push([out[id][i], 'import']);
-                    }
-                }
-            }
-            var ids = Object.keys(inRepo);
-            ids.filter(function (id) { return indeg[id] === 0 && out[id].length; })
-                .sort(byWeight).forEach(function (id) { dfs(id, 'entry'); });
-            ids.filter(function (id) { return !seen[id] && degree(id); })
-                .sort(function (a, b) { return indeg[b] - indeg[a] || (a < b ? -1 : 1); })
-                .forEach(function (id) { dfs(id, inRepo[id].cycle ? 'cycle' : 'dependency'); });
-            ids.filter(function (id) { return !seen[id]; })
-                .sort(function (a, b) { var x = inRepo[a].full || '', y = inRepo[b].full || ''; return x < y ? -1 : x > y ? 1 : 0; })
-                .forEach(function (id) { seen[id] = 1; route.push(inRepo[id]); via[id] = 'alone'; });
-
-            cache = { key: key, route: route, via: via };
+            if (!repo.topology) return {route:[],via:{}};
+            if (cache.key === repo.topology) return cache;
+            var order = global.GlossaRoute.tour(repo.topology);
+            cache = { key:repo.topology, via:order.via, route:order.stops.map(function (id) { return g.nodeById[id]; }) };
             return cache;
         }
 
-        var WHY = { entry: 'Entry point.', 'import': 'Imported by the previous module.',
+        var WHY = { entry: 'Entry point.', 'import': 'Following the import graph.',
             dependency: 'Dependency in this component.', cycle: 'Member of an import cycle.', alone: 'No imports either way.' };
 
         // Module graphs tour modules; repos without one tour their file tree.
@@ -98,6 +64,7 @@
             if (typeof syncPad === 'function') syncPad();
             // Modules, folders and files inside a grown repo each get their own view.
             var view = focus && focus.parentRepo ? (focus.kind === 'module' ? card : treeCard) : null;
+            document.getElementById('travel-options').hidden = !focus || focus.kind !== 'module';
             moduleMode(!!view);
             if (view) {
                 view.render(focus, el.iMod);
