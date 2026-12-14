@@ -163,7 +163,7 @@ ${SITE_BAR}
             // long utterances get silently truncated in some engines, and this also
             // gives a natural progress readout and highlight.
             function speak(i) {
-                if (i >= paras.length) { reset(); return; }
+                if (i >= paras.length) { window.estateCount?.('finished'); reset(); return; }
                 idx = i;
                 paras.forEach(function (p) { p.classList.remove('speaking'); });
                 paras[i].classList.add('speaking');
@@ -171,7 +171,7 @@ ${SITE_BAR}
                 var u = new SpeechSynthesisUtterance(paras[i].textContent);
                 u.rate = 1.0;
                 var started = false;
-                u.onstart = function () { started = true; };
+                u.onstart = function () { window.estateCount?.('play'); started = true; };
                 u.onend = function () { if (playing) speak(i + 1); };
                 u.onerror = function () { reset(); if (!started) noVoices(); };
                 window.speechSynthesis.speak(u);
@@ -260,6 +260,7 @@ ${SITE_BAR}
         // Run on load
         document.addEventListener('DOMContentLoaded', initMermaid);
     </script>
+    <script defer src="/assets/js/engagement/client.js"></script>
     <script src="/assets/js/glass-mode.js" defer></script>
     <script src="/assets/js/estate-backdrop.js" defer></script>
 </body>
@@ -380,6 +381,7 @@ ${SITE_BAR}
         </div>
     </footer>
 
+    <script defer src="/assets/js/engagement/client.js"></script>
     <script src="/assets/js/glass-mode.js" defer></script>
     <script src="/assets/js/estate-backdrop.js" defer></script>
 </body>

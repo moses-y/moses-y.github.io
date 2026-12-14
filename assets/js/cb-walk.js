@@ -115,6 +115,7 @@
                 return;
             }
             var c = build(repo), n = c.route.length, at = c.route.indexOf(focus);
+            if (at >= 0) window.estateStop?.(repo.repo.name, focus.id, n);
             el.tourLabel.textContent = 'Tour all ' + n.toLocaleString('en-US') + noun(c.route);
             el.tourCount.textContent = 'Stop ' + (at + 1).toLocaleString('en-US') + ' of ' + n.toLocaleString('en-US');
             el.tourFill.style.width = (n ? ((at + 1) / n) * 100 : 0) + '%';
