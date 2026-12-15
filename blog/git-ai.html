@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Go</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,31 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>git ai is a Go project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with Go or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Coding agents work in short bursts against shared branches: many concurrent, small changes that must land in seconds. Classic Git hosting assumes one human clones a full repository, works for hours, and pushes once — so full clones, merge queues, and client-side history walks become the bottleneck once dozens of agents land on the same branch. <code>gitai</code> targets that concurrency: server-side history queries, compare-and-swap landings instead of a queue, and a changeset log.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p><code>gitai</code> is a Go implementation of the publicly described Anthropic Scion design, MIT licensed and vendor neutral — the server never calls a model. <code>UserLand</code> rebases a change onto the current tip and lands it with compare-and-swap, batching concurrent branch updates into one reference update; a model resolution lands only if the configured <code>verify.command</code> passes on the exact tree.</p>
+<p>Normal Git repositories sit underneath: <code>internal/git/localrepo/factory.go</code> builds repository accessors (<code>NewFactory</code>, <code>Build</code>, <code>ScopeByStorage</code>), <code>internal/backup/repository.go</code> streams refs (<code>NewRefIterator</code>, <code>refillBuffer</code>, <code>Next</code>), and <code>client/pool.go</code> manages gRPC connections (<code>NewPool</code>, <code>Dial</code>).</p>
+<p><code>cmd/graft/</code> is the agent-facing CLI (<code>cmdCat</code>, <code>cmdCommit</code> in <code>cmd/graft/commands.go</code>; backend dialing in <code>cmd/graft/backend.go</code> via <code>dialBackend</code>, <code>openSDKBackend</code>). <code>cmd/graft-bench/bench.go</code> is the benchmark harness; <code>_support/benchmarking/</code> holds the Ansible/Terraform/k6 stack.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>cmd/graft/commands.go</code> for CLI work and <code>cmd/graft-bench/bench.go:363</code> (<code>execute</code>) for benchmarking. The shortest traced paths to external effects: <code>cmdCat -&gt; Write -&gt; create</code> reaches the filesystem via <code>os.WriteFile</code>; <code>cmdCommit -&gt; openWorkspace -&gt; workspace.Open</code> opens the workspace; <code>execute -&gt; Add -&gt; New -&gt; CloneIntoCgroup</code> touches the filesystem via <code>os.Open</code>; <code>Run -&gt; runProbes</code> is the only outbound network call in the traced set (<code>b.fetch</code>).</p>
+<p>Blast radius concentrates in a few functions across 6,000 resolved internal edges: <code>Run</code> is called from 407 places, <code>Context</code> from 270, <code>Equal</code> from 248, <code>New</code> from 196, <code>Build</code> from 157. By file, <code>cmd/graft-bench/bench.go</code> routes through 209 other files, <code>internal/datastructure/set.go</code> through 140, and <code>internal/blackbox/blackbox.go</code> through 111 while making a network call and touching files. Changing <code>Run</code>, <code>New</code>, or <code>Build</code> will break the most call sites.</p>
+<p>Module-level wiring is not mapped: analysis resolved 2 internal modules with 0 import edges and no cycles, and the &quot;most connected&quot; modules report <code>Ca 0 / Ce 0</code>. The function-level call graph is the usable signal here.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Go modules with a <code>Makefile</code> at the root:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/git-ai
+cd git-ai
+go build ./...</code></pre>
+<p>The README excerpt documents the design, not install or run commands, so specific <code>make</code> targets and the exact <code>graft</code> invocation are not verifiable from the evidence provided. The README names <code>graft clone</code> and <code>graft sparse</code> for partial materialization. Configuration evidence is limited to <code>_support/config.praefect.toml.ci-sql-test</code>, <code>cmd/gitaly-blackbox/config.toml.example</code>, and <code>_support/benchmarking/benchmark.yml</code>; no environment variable names are established.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>Several agents commit to one branch. Each runs the <code>graft</code> commit path (<code>cmdCommit</code> in <code>cmd/graft/commands.go</code>), which opens the workspace through <code>openWorkspace</code>; the server rebases and lands with compare-and-swap. A conflicting land returns a conflict package; a configured resolver proposes a fix, and that proposal lands only if <code>verify.command</code> passes on the exact tree.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 109 issues (9 high, 98 medium, 2 low) in two kinds: deep nesting (59 instances, max indentation depth 8) in <code>internal/gitaly/service/ref/update_references.go</code> and <code>internal/cli/praefect/subcmd_dial_nodes_test.go</code>; and 100 repeated 6-line blocks across 96 files, including <code>cmd/gitaly/testhelper_test.go</code> and <code>cmd/gitaly-hooks/testhelper_test.go</code>.</p>
+<ul><li>Critical - pinned <code>golang.org/x/crypto@0.41.0</code> (CVE-2026-42508) and <code>google.golang.org/grpc@1.74.2</code> (CVE-2026-33186) - <code>go.mod</code></li><li>High - pinned <code>go.opentelemetry.io/otel@1.36.0</code>, <code>cryptography@39.0.1</code>, <code>golang.org/x/net@0.43.0</code>, <code>ansible@11.8.0</code> - manifests</li><li>Med - no Dependabot or Renovate across 17 manifests - <code>.github/</code></li><li>Med - mutable base image tags - <code>_support/benchmarking/docker/benchmark-client/Dockerfile</code></li><li>Med - no dependency vulnerability scan in CI - <code>.github/workflows</code></li><li>Med - no <code>USER</code> directive in image - <code>_support/benchmarking/docker/benchmark-client/Dockerfile</code></li><li>Med - 7 dependencies behind current major (<code>cryptography</code> 39.0.1 vs 50.0.0) - <code>_support/benchmarking/requirements.txt</code></li><li>Low - committed secrets reported; flagged paths are PEM fixtures under <code>client/testdata/</code> - <code>client/testdata/</code></li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The design mapping is clear, the agent landing workflow is documented, and tests, CI, licence, and lockfiles are present. Against that, critical pinned advisories, a 96-file duplication pattern, and hub functions (<code>Run</code>, <code>New</code>, <code>Build</code>) make changes risky. Fits teams running concurrent agent commits on shared branches who will own the operational surface; not yet a drop-in replacement for standard Git hosting.</p>
             </div>
 
             
