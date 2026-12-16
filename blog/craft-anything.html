@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>4 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -80,39 +80,24 @@
             <div class="post-content numbered" id="post-content">
                 <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>Developers often need a repeatable way to understand how an existing application works and then generate a new, compliant version. Existing tools are either limited to a single platform or require manual inspection and coding. This repo offers a single‑stack solution that automatically studies, builds, and validates a target, reducing manual effort and the risk of hidden bugs.</p>
+<p>Engineers who need to replicate a website, app, or game must inspect the original by hand, then write a clone from scratch. That inspection-to-build loop is slow and error-prone when done manually.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p>The project is a portfolio of five Rust‑based tools that together provide a clean‑room “study‑build‑verify” workflow.</p>
-<ul><li><code>crates/ai</code> contains the core <strong>agent</strong> logic that drives the coding agent, exposing functions like <code>call</code>, <code>journal</code>, and <code>investigation</code>.</li><li><code>crates/analysis</code> supplies parsers and inspectors (e.g., <code>js_inventory.rs</code> and <code>web_har.rs</code>) that read the target’s artifacts.</li><li><code>crates/engine</code> implements the runtime environment, session state, and tool registry (<code>registry.rs</code>).</li><li><code>apps/craft-anything</code> is the CLI entry point that orchestrates a run.</li><li><code>apps/craft-anything-web</code> provides a web UI that visualizes the audit trail and build status.</li></ul>
+<p>Craft Anything is a Rust codebase (995 Rust files across <code>crates/</code>, <code>apps/</code>, and <code>xtask/</code>) that inspects a target, has an AI agent generate a new version, checks the result against the original, and refines it. The CLI entry point is <code>apps/craft-anything-cli/src/main.rs</code>; the desktop entry is <code>apps/craft-anything/src/main.rs</code>; the web entry is <code>apps/craft-anything-web/src/main.rs</code>. Core logic lives in <code>crates/ai/src/agent.rs</code> (tools and model inference), <code>crates/analysis/src/js_inventory.rs</code> and related analysis crates, and <code>crates/engine/src/registry.rs</code> for tool registration.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts at <code>main</code> in <code>apps/craft-anything/src/main.rs</code>. From there, the <code>pick_adapter</code> flow loads the target, then <code>run</code> in <code>apps/craft-anything-cli/src/main.rs</code> is invoked, which calls <code>ai</code> in <code>crates/ai/src/lib.rs</code>. The <code>ai</code> path triggers the <code>call</code> function that drives the agent, which in turn calls the <code>investigation</code> routine that uses <code>analysis</code> modules to collect evidence. The traced path <code>main -&gt; run -&gt; ai -&gt; build_model</code> shows that the engine performs a network call to an Anthropic model (<code>anthropic::Anthropic::new</code>). The largest blast‑radius functions are <code>is_empty</code> (200 calls), <code>path</code> (186 calls), and <code>call</code> (167 calls). These serve as central utilities; changes affect many modules. The call graph has no cycles, so dependencies are acyclic, simplifying refactors.</p>
-<p>File‑by‑file responsibility (top 5):</p>
-<ul><li><code>crates/ai/src/agent.rs</code> – 68 functions, 27 calls, drives the agent.</li><li><code>crates/engine/src/registry.rs</code> – 19 functions, 2 types, registers tools.</li><li><code>crates/analysis/src/standin.rs</code> – 43 functions, 14 calls, provides heuristics.</li><li><code>crates/engine/src/session.rs</code> – 32 functions, 5 types, manages state.</li><li><code>crates/engine/src/lib.rs</code> – 24 functions, 5 types, offers runtime helpers.</li></ul>
+<p>Execution starts at <code>main</code> in <code>apps/craft-anything/src/main.rs:11</code>, reaching 424 functions, or <code>run</code> in <code>apps/craft-anything-cli/src/main.rs:235</code>, called from 20 places and reaching 400 functions. The web entry <code>start</code> in <code>apps/craft-anything-web/src/web.rs:9</code> reaches 401 functions. Traced paths show <code>main -&gt; run</code> opens the filesystem via <code>Workspace::open</code>; <code>start -&gt; build_model</code> calls an inference model through <code>anthropic::Anthropic::new</code>; <code>run -&gt; ai</code> calls a model via <code>RichText::new</code>. Control routes through <code>crates/engine/src/registry.rs</code> (called from 82 files) and <code>crates/ai/src/agent.rs</code> (called from 62 files). The widest blast radius comes from <code>is_empty</code> (200 call sites), <code>path</code> (186), and <code>call</code> (167) across 6000 resolved internal edges. There are no circular dependencies, but 71 functions touch the filesystem and 16 perform cryptographic or secret operations.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<p><strong>Setup</strong></p>
-<pre data-lang="bash"><code>git clone https://github.com/moses-y/craft-anything
-cd craft-anything
-cargo build --release</code></pre>
-<p>The Cargo workspace pulls all crates; <code>Cargo.lock</code> ensures deterministic versions.</p>
-<p><strong>Configuration</strong> Set the Anthropic API key in <code>~/.config/craft-anything/anthropic.toml</code> (not present by default; create it). Example:</p>
-<pre data-lang="toml"><code>[anthropic]
-api_key = &quot;YOUR_KEY&quot;</code></pre>
-<p><strong>Running</strong></p>
-<pre data-lang="bash"><code>./target/release/craft-anything run --target https://example.com</code></pre>
-<p><code>run</code> is defined in <code>apps/craft-anything-cli/src/main.rs</code>. For a web UI:</p>
-<pre data-lang="bash"><code>./target/release/craft-anything-web</code></pre>
-<p>The server starts on <code>localhost:8000</code> (see <code>apps/craft-anything-web/src/main.rs</code>).</p>
+<p>Clone the repo:</p>
+<pre><code>git clone https://github.com/moses-y/craft-anything</code></pre>
+<p>Build with <code>cargo</code> using <code>Cargo.toml</code> and <code>Cargo.lock</code> at the root. No Dockerfile is present. Invoke the binary built from <code>apps/craft-anything-cli/src/main.rs</code> or <code>apps/craft-anything/src/main.rs</code>. The provided structure does not document required environment variables or config file names, so those requirements are not confirmed here.</p>
 <h3 id="real-world-use">Real-World Use</h3>
-<p>A DevOps engineer can point the tool at a legacy web app, let the agent rebuild it in Rust, and then compare screenshots across screen widths. The workflow could be scripted in CI to ensure every new release stays functionally identical to the original.</p>
-<pre data-lang="bash"><code>craft-anything-web --target https://old-site.com
-# CI job validates the generated project against the live site</code></pre>
+<p>A team points the CLI at a target website or app. The engine inspects it, an agent builds a candidate version, and the tool surfaces an approval card before running commands outside defined rules. The build is checked for similarity to the original and refined until it matches.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<ul><li><strong>High (Cognitive Load)</strong> – 43 deep‑nested files (<code>crates/ai/src/cli_agents/adapters/antigravity.rs</code>, etc.).</li><li><strong>High (Duplicated Code)</strong> – 181 repeated 6‑line blocks across 86 files.</li><li><strong>High (Oversized Files)</strong> – 15 files &gt; 1500 lines (<code>crates/engine/src/tools/adb_tools.rs</code>).</li><li><strong>Medium (Resource Safety)</strong> – 1 file opens a file without a context manager (<code>assets/app-icon/trace.py</code>).</li></ul>
-<p><strong>CI &amp; SDLC</strong></p>
-<ul><li>GitHub Actions workflows exist (<code>.github/workflows/*.yml</code>) but lack a test step and pin actions to a SHA.</li><li>Dependabot is not configured; vulnerability scans are absent.</li><li>Workflow jobs lack <code>timeout-minutes</code>.</li><li>Secrets are committed in <code>xtask/src/secrets.rs</code>.</li></ul>
-<p>These findings are static analysis results and not opinions.</p>
+<p>Static analysis found 244 findings: 46 high, 198 medium, 0 low.</p>
+<ul><li>High - deep nesting (max depth 8) in <code>crates/ai/src/cli_agents/adapters/antigravity.rs</code>, <code>crates/analysis/src/js_inventory.rs</code>, <code>crates/analysis/src/js_ledger.rs</code></li><li>High - 181 repeated 6-line blocks across 86 files, including <code>crates/ai/src/agent.rs</code></li><li>High - oversized files (1515 lines) such as <code>crates/ai/src/rebuild/tests.rs</code>, <code>crates/disasm/src/program.rs</code>, <code>crates/engine/src/tools/adb_tools.rs</code></li><li>Medium - <code>open(...)</code> without <code>with</code> in <code>assets/app-icon/trace.py</code></li></ul>
+<p>SDLC observations from structure:</p>
+<ul><li>High - CI workflows pull third-party GitHub Actions from tags instead of commit SHAs (<code>.github/workflows</code>)</li><li>High - dependency <code>regex@1</code> carries advisory CVE-2022-24713</li><li>High - 459 test files exist but no test command runs in the four workflows read</li><li>Medium - no dependency vulnerability scan in CI</li><li>Low - no <code>timeout-minutes</code> on workflow jobs (<code>.github/workflows/ci.yml</code>)</li><li>Low - secret-shaped paths present in <code>xtask/src/secrets.rs</code></li><li>High - committed secrets detected (repository hygiene)</li></ul>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>Craft Anything is a cohesive Rust ecosystem that automates the study‑build‑verify cycle for any software. Its modular design and clear entry points make it approachable, but the codebase suffers from cognitive load, duplication, and missing CI safeguards. Teams that need rapid, repeatable rebuilding of existing apps and are willing to invest in refactoring will benefit most.</p>
+<p>The project has a real internal call graph, 459 test files, and cross-platform entry points, but it is early alpha with high cognitive load, duplicated code, unpinned CI actions, a vulnerable dependency, and committed secrets. It is usable for experimentation and internal tooling, but not for production without remediation.</p>
             </div>
 
             
@@ -129,9 +114,9 @@ api_key = &quot;YOUR_KEY&quot;</code></pre>
                     </div>
                     <div class="an-card">
                         <span class="an-lab">Composition</span>
-                        <div class="an-score">617<span> files</span></div>
+                        <div class="an-score">1,341<span> files</span></div>
                         <ul class="an-bars">
-                            <li><span>Rust</span><i style="width:100%"></i><b>375</b></li><li><span>Markdown</span><i style="width:8%"></i><b>31</b></li><li><span>TOML</span><i style="width:7%"></i><b>28</b></li><li><span>Shell</span><i style="width:3%"></i><b>12</b></li><li><span>YAML</span><i style="width:3%"></i><b>11</b></li><li><span>JSON</span><i style="width:1%"></i><b>3</b></li>
+                            <li><span>Rust</span><i style="width:100%"></i><b>995</b></li><li><span>Markdown</span><i style="width:6%"></i><b>57</b></li><li><span>TOML</span><i style="width:3%"></i><b>31</b></li><li><span>Shell</span><i style="width:2%"></i><b>21</b></li><li><span>YAML</span><i style="width:2%"></i><b>17</b></li><li><span>JSON</span><i style="width:1%"></i><b>9</b></li>
                         </ul>
                         <p class="an-fw"><span>Flask</span></p>
                     </div>
