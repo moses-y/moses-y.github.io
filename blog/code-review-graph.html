@@ -9,7 +9,7 @@
     <!-- Open Graph -->
     <meta property="og:title" content="code review graph - Moses Yebei">
     <meta property="og:description" content="Local knowledge graph for Claude Code. Builds a persistent map of your codebase so Claude reads only what matters — 6.8× fewer tokens on reviews and up to 49× o">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&amp;h=400&amp;fit=crop&amp;q=80">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://moses-y.github.io/blog/code-review-graph.html">
 
@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="code review graph">
     <meta name="twitter:description" content="Local knowledge graph for Claude Code. Builds a persistent map of your codebase so Claude reads only what matters — 6.8× fewer tokens on reviews and up to 49× o">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&amp;h=400&amp;fit=crop&amp;q=80">
 
     <link rel="canonical" href="https://moses-y.github.io/blog/code-review-graph.html">
 
@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>4 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -79,26 +79,24 @@
 
             <div class="post-content numbered" id="post-content">
                 <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
-                <h2>code-review-graph Technical Briefing</h2>
-<h3 id="the-problem">The Problem</h3>
-<p>AI coding tools re-read entire codebases on every task, burning tokens unnecessarily. This repo addresses that by building a persistent structural map so assistants read only what matters. The README states 6.8× fewer tokens on reviews and up to 49× on daily coding tasks.</p>
+                <h3 id="the-problem">The Problem</h3>
+<p>AI coding assistants re-read large portions of a repository to review a single change, inflating prompt tokens. <code>code-review-graph</code> builds a persistent local knowledge graph so the assistant reads only files affected by a change. The README claims 6.8× fewer tokens on reviews and up to 49× on daily coding tasks.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p><code>code-review-graph</code> uses tree-sitter to parse code structure and tracks changes incrementally. The core graph lives in <code>code_review_graph/graph.py</code> (63 functions, 5 classes, called from 52 other files), while <code>code_review_graph/parser.py</code> (80 functions, 4 classes) handles language-specific parsing. Incremental updates are managed by <code>code_review_graph/incremental.py</code> (35 functions, 2 classes). The system exposes MCP-compatible tools via <code>code_review_graph/main.py</code> — <code>get_minimal_context_tool</code> (line 158, reaches 42 functions) and <code>get_review_context_tool</code> (line 240, reaches 30 functions) are the primary entry points for AI assistant integration. The VS Code extension in <code>code-review-graph-vscode/</code> provides the UI layer, with <code>src/backend/cli.ts</code> as its entry point.</p>
+<p>It parses source with Tree-sitter (<code>code_review_graph/parser.py</code>), stores nodes and edges in SQLite (<code>code_review_graph/graph.py</code>), and keeps the graph current as files change (<code>code_review_graph/incremental.py</code>). Context is served over MCP through tools in <code>code_review_graph/tools/</code> and entry points in <code>code_review_graph/main.py</code>. A VS Code extension client lives in <code>code-review-graph-vscode/src/</code>.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts at the CLI: <code>code_review_graph/cli.py:315</code> (<code>main</code>) reaches 280 functions and is called from 4 places. The import graph has 121 modules and 277 edges with zero circular dependencies. The most connected module is <code>code_review_graph/graph</code> (54 importers, 3 imports, instability 0.05), while <code>code_review_graph/tools/__init__</code> has high instability at 0.72 (5 importers, 13 imports).</p>
-<p>Traced paths to external effects: <code>main -&gt; get_db_path</code> triggers filesystem deletion via <code>side.unlink</code>; <code>get_minimal_context_tool -&gt; get_minimal_context -&gt; _has_git_changes</code> runs <code>subprocess.run</code>; <code>get_review_context_tool -&gt; get_review_context</code> reads files via <code>full_path.read_text</code>. The call graph contains 2,585 resolved edges — <code>commit</code> is called from 78 places, <code>NodeInfo</code> from 60, <code>parse_file</code> from 55.</p>
+<p>Execution starts at <code>main</code> in <code>code_review_graph/cli.py:315</code>, which reaches 280 functions. For review flows, <code>get_review_context_tool</code> (<code>code_review_graph/main.py:240</code>) reaches 30 functions and <code>get_minimal_context_tool</code> (line 158) reaches 42. Traced paths show <code>main -&gt; get_db_path</code> deleting a file via <code>side.unlink</code>, and <code>get_review_context_tool -&gt; get_review_context</code> reading files via <code>full_path.read_text</code>. The daemon (<code>code_review_graph/daemon.py:380</code>) runs subprocesses through <code>_initial_build</code>.</p>
+<p><code>code_review_graph/graph.py</code> is the hub: 54 modules import it, instability 0.05. <code>parser.py</code> has 24 importers and <code>incremental.py</code> 19. Most-called internal symbols are <code>commit</code> (78 sites), <code>NodeInfo</code> (60), <code>parse_file</code> and <code>EdgeInfo</code> (55 each). <code>cli.py</code> reaches 14 modules with instability 0.93, so changes there carry wide blast radius. No circular dependencies exist across the 121 internal modules.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<p><strong>Setup</strong>: <code>pip install code-review-graph</code> (or <code>pipx</code>). Then <code>code-review-graph install</code> auto-detects platforms and writes MCP configuration. Supported via <code>--platform cursor</code>, <code>--platform claude-code</code>, or <code>--platform kiro</code>. Requires Python 3.10+; <code>uv</code> is recommended for <code>uvx</code> integration.</p>
-<p><strong>Build</strong>: <code>code-review-graph parse</code> constructs the graph. Initial build takes ~10 seconds for a 500-file project; subsequent updates happen automatically on file edits and git commits.</p>
+<p>Clone with <code>git clone https://github.com/moses-y/code-review-graph</code>. Python dependencies are declared in <code>pyproject.toml</code>; the VS Code extension builds from <code>code-review-graph-vscode/package.json</code> with npm. No explicit install command, environment variables, or config file requirements are evidenced in the provided files, so exact setup steps are missing from this record. Entry points are <code>code_review_graph/__main__.py</code>, <code>code_review_graph/cli.py</code>, and <code>code_review_graph/main.py</code>.</p>
 <h3 id="real-world-use">Real-World Use</h3>
-<p>After <code>code-review-graph install</code>, open your project and invoke: <code>Build the code review graph for this project</code>. The assistant then uses <code>get_minimal_context_tool</code> to retrieve only relevant code — the graph ensures it reads ~6.8× fewer tokens during reviews. On daily coding tasks, context is further reduced, keeping the AI focused on the modified area.</p>
+<p>A reviewer opens a pull request. <code>parse_diff_ranges</code> in <code>code_review_graph/changes.py</code> extracts changed hunks, <code>map_changes_to_nodes</code> maps them to graph nodes, and <code>get_review_context_tool</code> returns minimal context to Claude over MCP instead of the full repository.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<p>Static analysis of 122 code files identified these findings:</p>
-<ul><li><strong>[MEDIUM] Broad exception handling x7</strong> — <code>code_review_graph/graph.py</code>, <code>code_review_graph/communities.py</code>, <code>code_review_graph/embeddings.py</code>: Bare <code>except</code> clauses swallow errors indiscriminately.</li><li><strong>[HIGH/cognitive_load] Deep nesting x35</strong> — <code>code_review_graph/graph.py</code>, <code>code_review_graph/parser.py</code>, <code>code_review_graph/incremental.py</code>: Max indentation depth 7; control flow is hard to follow. Fix: flatten with guard clauses.</li><li><strong>[HIGH/cognitive_load] Oversized file x12</strong> — Same files: 1,156-line files ripple changes widely. Fix: split into cohesive units.</li><li><strong>[HIGH/clarity] Hub module x5</strong> — <code>code_review_graph/graph.py</code> is depended on by 54 modules; churn here has high-blast-radius. Fix: keep stable and small; move volatile logic out.</li><li><strong>[HIGH/clarity] Duplicated code blocks</strong> — 2,027 repeated 6-line blocks across 60 files in <code>code-review-graph-vscode/</code>. Extract shared helpers.</li></ul>
-<p>Repository hygiene findings: no Dependabot/Renovate configured, no dependency vulnerability scan in CI, checkout retains token (<code>persist-credentials</code> not disabled), two workflow jobs lack timeouts, and convention files (.editorconfig, .gitattributes) are absent.</p>
+<p>Static analysis found 76 findings: 10 high, 66 medium, 0 low.</p>
+<ul><li>High - deep nesting (35 instances, max depth 7) - <code>code_review_graph/graph.py</code>, <code>parser.py</code>, <code>incremental.py</code></li><li>High - oversized files (12, one at 1156 lines) - <code>code_review_graph/graph.py</code>, <code>parser.py</code>, <code>incremental.py</code></li><li>High - hub module (54 dependents) - <code>code_review_graph/graph.py</code></li><li>High - duplicated code blocks (2027 repeated 6-line blocks across 60 files) - <code>code-review-graph-vscode/src/backend/sqlite.ts</code>, <code>src/webview/graph.ts</code>, and others</li><li>Medium - broad exception handling (7 instances) - <code>code_review_graph/graph.py</code>, <code>communities.py</code>, <code>embeddings.py</code></li></ul>
+<p>SDLC observations from structure:</p>
+<ul><li>High - GitHub Actions not pinned to commit SHA - <code>.github/workflows</code> (e.g. <code>astral-sh/setup-uv@v7</code>)</li><li>Medium - container base image not pinned by digest - <code>Dockerfile</code> (<code>python:3.12-slim</code>)</li><li>Medium - no dependency vulnerability scan in CI - <code>.github/workflows</code></li><li>Medium - <code>checkout</code> retains credentials - <code>.github/workflows/ci.yml</code></li><li>Low - no <code>timeout-minutes</code> on jobs - <code>.github/workflows/publish.yml</code></li></ul>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>The graph construction and incremental update logic work well — the token reduction claim is credible given the module mapping and call-graph analysis. However, the codebase shows significant maintainability risk: three files carry most import and call traffic, deep nesting is prevalent, and exception handling is broad. The hygiene gaps (no update bot, no dependency scanning) are easy to remediate. This is worth adopting if you control the AI assistant pipeline and want to reduce token consumption, but plan to allocate engineering time to restructure the high-traffic modules.</p>
-<p><em>Word count: ~480</em></p>
+<p>The core is well-tested (423 test files) and acyclic, but <code>graph.py</code> is a monolithic hub with deep nesting and broad exception handling, making it expensive to change. CI supply-chain hygiene needs fixing before production use. Fit for teams wanting local MCP context who can refactor the core and pin dependencies first.</p>
             </div>
 
             
@@ -108,18 +106,18 @@
                 <div class="analysis-grid">
                     <div class="an-card">
                         <span class="an-lab">Deployment readiness</span>
-                        <div class="an-score">6<span>/7</span></div>
+                        <div class="an-score">7<span>/7</span></div>
                         <ul class="an-checks">
-                            <li class="no"><span aria-hidden="true">&#10007;</span>Container image</li><li class="ok"><span aria-hidden="true">&#10003;</span>CI pipeline</li><li class="ok"><span aria-hidden="true">&#10003;</span>Lockfile committed</li><li class="ok"><span aria-hidden="true">&#10003;</span>Test suite</li><li class="ok"><span aria-hidden="true">&#10003;</span>README</li><li class="ok"><span aria-hidden="true">&#10003;</span>License</li><li class="ok"><span aria-hidden="true">&#10003;</span>No committed secrets</li>
+                            <li class="ok"><span aria-hidden="true">&#10003;</span>Container image</li><li class="ok"><span aria-hidden="true">&#10003;</span>CI pipeline</li><li class="ok"><span aria-hidden="true">&#10003;</span>Lockfile committed</li><li class="ok"><span aria-hidden="true">&#10003;</span>Test suite</li><li class="ok"><span aria-hidden="true">&#10003;</span>README</li><li class="ok"><span aria-hidden="true">&#10003;</span>License</li><li class="ok"><span aria-hidden="true">&#10003;</span>No committed secrets</li>
                         </ul>
                     </div>
                     <div class="an-card">
                         <span class="an-lab">Composition</span>
-                        <div class="an-score">261<span> files</span></div>
+                        <div class="an-score">673<span> files</span></div>
                         <ul class="an-bars">
-                            <li><span>Python</span><i style="width:100%"></i><b>109</b></li><li><span>Markdown</span><i style="width:37%"></i><b>40</b></li><li><span>TypeScript</span><i style="width:23%"></i><b>25</b></li><li><span>YAML</span><i style="width:9%"></i><b>10</b></li><li><span>JSON</span><i style="width:6%"></i><b>7</b></li><li><span>Shell</span><i style="width:5%"></i><b>5</b></li>
+                            <li><span>Python</span><i style="width:100%"></i><b>452</b></li><li><span>Markdown</span><i style="width:10%"></i><b>43</b></li><li><span>TypeScript</span><i style="width:6%"></i><b>27</b></li><li><span>YAML</span><i style="width:5%"></i><b>24</b></li><li><span>JSON</span><i style="width:2%"></i><b>10</b></li><li><span>Java</span><i style="width:1%"></i><b>4</b></li>
                         </ul>
-                        <p class="an-fw"><span>React</span><span>Vue</span><span>Flask</span><span>FastAPI</span><span>Express</span><span>Spark</span></p>
+                        <p class="an-fw"><span>React</span><span>Vue</span><span>Flask</span><span>FastAPI</span><span>Express</span><span>Spring</span><span>Docker</span><span>Terraform</span><span>Spark</span></p>
                     </div>
                 </div>
 
