@@ -1,13 +1,13 @@
 # Clusters, in prose
 
-> 44 groups covering 113 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
+> 43 groups covering 111 repositories. Every pair scoring at least 0.68 semantic similarity is an edge, and Louvain modularity over the thresholded semantic edges partitions that graph into groups that are linked more densely inside than out.
 >
 > **These groupings are INFERRED.** They come from cosine distance between neural embeddings, not from anything measured in a tree. Density is a stronger claim than the connected components this used previously - a bridge repository no longer welds two unrelated neighbourhoods together - but a group of 7 still means 7 closely related projects, not 7 copies of one. Read a large group as a thread to pull, never as a list of duplicates to delete.
 
 ## What the numbers say
 
-- 19 of the 44 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
-- All 113 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
+- 18 of the 43 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
+- All 111 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
 - No group is entirely unaudited, so there is no group whose keeper is a guess about a guess.
 
 ## How to use this
@@ -199,18 +199,7 @@ Keeper: **ai-job-search** (B+, 84.2). Mean grade across the 2 audited members is
 | **ai-job-search** | AI & Data | Python | B+ 84.2 | 212 |
 | career-ops | Web & Interfaces | JavaScript | C- 55 | 99 |
 
-### c033 - 2 repositories
-
-Crosses a domain boundary: 1 AI & Data, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
-
-Keeper: **llmwiki** (B-, 74.9). Mean grade across the 2 audited members is 69.5. Every member is audited, so the choice of keeper rests on evidence.
-
-| repository | domain | language | grade | files |
-| --- | --- | --- | --- | --- |
-| **llmwiki** | AI & Data | Python | B- 74.9 | 300 |
-| llm_wiki | Web & Interfaces | TypeScript | C 64.1 | 227 |
-
-### c039 - 2 repositories
+### c038 - 2 repositories
 
 Crosses a domain boundary: 1 AI & Data, 1 Systems & Infra. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
@@ -221,7 +210,7 @@ Keeper: **flashvad** (B+, 80.7). Mean grade across the 2 audited members is 71.4
 | **flashvad** | AI & Data | Python | B+ 80.7 | 166 |
 | ten-vad | Systems & Infra | C | C 62.1 | 147 |
 
-### c042 - 2 repositories
+### c041 - 2 repositories
 
 Crosses a domain boundary: 1 Mobile, 1 Systems & Infra. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
@@ -232,7 +221,7 @@ Keeper: **AIUsage** (C+, 66.4). Mean grade across the 2 audited members is 66. E
 | **AIUsage** | Mobile | Swift | C+ 66.4 | 459 |
 | quotio | Systems & Infra | Rust | C+ 65.6 | 277 |
 
-### c043 - 2 repositories
+### c042 - 2 repositories
 
 Crosses a domain boundary: 1 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
@@ -439,7 +428,7 @@ Keeper: **rust-genai** (C+, 68.2). Mean grade across the 2 audited members is 68
 | **rust-genai** | Systems & Infra | Rust | C+ 68.2 | 187 |
 | aisix | Systems & Infra | Rust | C+ 67.9 | 526 |
 
-### c034 - 2 repositories
+### c033 - 2 repositories
 
 All 2 in Agent Skills & Plugins.
 
@@ -450,7 +439,7 @@ Keeper: **agentskills** (B, 78.4). Mean grade across the 2 audited members is 73
 | **agentskills** | Agent Skills & Plugins | JavaScript | B 78.4 | 187 |
 | lich-skills | Agent Skills & Plugins | TypeScript | C+ 69.1 | 46 |
 
-### c035 - 2 repositories
+### c034 - 2 repositories
 
 All 2 in Web & Interfaces.
 
@@ -461,7 +450,7 @@ Keeper: **atomic-mail-agentic** (B-, 71). Mean grade across the 2 audited member
 | **atomic-mail-agentic** | Web & Interfaces | TypeScript | B- 71 | 424 |
 | mails | Web & Interfaces | TypeScript | C+ 69.6 | 91 |
 
-### c036 - 2 repositories
+### c035 - 2 repositories
 
 All 2 in Systems & Infra.
 
@@ -472,7 +461,7 @@ Keeper: **monocode** (C+, 65.7). Mean grade across the 2 audited members is 63.2
 | **monocode** | Systems & Infra | Rust | C+ 65.7 | 1090 |
 | jcode | Systems & Infra | Rust | C 60.7 | 1352 |
 
-### c037 - 2 repositories
+### c036 - 2 repositories
 
 All 2 in AI & Data.
 
@@ -483,7 +472,7 @@ Keeper: **tiny-voca** (C-, 59.7). Mean grade across the 2 audited members is 55.
 | **tiny-voca** | AI & Data | Python | C- 59.7 | 50 |
 | tiny-tts | AI & Data | Python | C- 50.5 | 57 |
 
-### c038 - 2 repositories
+### c037 - 2 repositories
 
 All 2 in AI & Data.
 
@@ -494,7 +483,7 @@ Keeper: **VoiceStudio** (C+, 69.3). Mean grade across the 2 audited members is 6
 | **VoiceStudio** | AI & Data | Python | C+ 69.3 | 2062 |
 | voicebox | AI & Data | Python | C 60.6 | 677 |
 
-### c040 - 2 repositories
+### c039 - 2 repositories
 
 All 2 in Web & Interfaces.
 
@@ -505,7 +494,7 @@ Keeper: **qr-data-transfer** (C, 63.3). Mean grade across the 2 audited members 
 | **qr-data-transfer** | Web & Interfaces | TypeScript | C 63.3 | 44 |
 | decimen-optical-transfer | Web & Interfaces | TypeScript | C 62 | 19 |
 
-### c041 - 2 repositories
+### c040 - 2 repositories
 
 All 2 in Agent Skills & Plugins.
 
@@ -516,7 +505,7 @@ Keeper: **no-ai-slop** (B-, 74.5). Mean grade across the 2 audited members is 74
 | **no-ai-slop** | Agent Skills & Plugins | Python | B- 74.5 | 13 |
 | avoid-ai-writing | Agent Skills & Plugins | JavaScript | B- 74.3 | 50 |
 
-### c044 - 2 repositories
+### c043 - 2 repositories
 
 All 2 in AI & Data.
 
