@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 19, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Go</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,24 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>NVIDIA Open Computer Agent (NOCA): a computer-use agent and CLI for desktop, browser, and terminal workflows on isolated target machines.</p><p>This various technologies project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>NOCA lets researchers run AI agents across desktop, browser, and terminal workflows on isolated target machines. It addresses secure computer use by constraining agent access through sandbox policies, credential separation, and tool approvals while recording actions and outcomes for analysis.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>The Go CLI in <code>cmd/</code> creates and manages VMs and agent sandboxes, routes model requests, and starts tasks. The Python agent in <code>agent/src/noca_agent/</code> handles planning, tool execution, and assessment inside an OpenShell sandbox. VM services on the target machine expose screen, browser, and terminal control. Key files include <code>agent/src/noca_agent/cli.py</code>, <code>agent/src/noca_agent/executor.py</code>, and <code>cmd/actions.go</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>execute</code> in <code>cmd/gateway_managed.go:607</code>, which reaches 399 functions, and <code>run</code> in <code>cmd/mcp_auth.go:42</code>, called from 7 places and reaching 400 functions. Traced paths show short hops to side effects: <code>execute -&gt; executeStage -&gt; destroySandboxes -&gt; deleteAllLiveSandboxes -&gt; Run</code> reads the filesystem via <code>os.ReadFile</code>; <code>run -&gt; initialize</code> writes to a database via <code>tx.Conn.ExecContext</code>; <code>Start -&gt; dockerOutput</code> runs <code>command.Output</code>.</p>
+<p>Control concentrates in <code>controllers/computer_controller/contracts/base.py</code>, imported by 26 modules, and <code>scalars.py</code>, imported by 24. The agent package has a circular import among <code>config.py</code>, <code>credentials.py</code>, and <code>clients.py</code>. <code>executor.py</code> is the most connected agent module (imported by 4, imports 14, instability 0.78). Changing the contracts hub or breaking the cycle has high blast radius because so many modules depend on them.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Build the Go CLI using <code>cargo</code> or build the Python agent via <code>agent/pyproject.toml</code>. Container builds use <code>.devcontainer/Dockerfile</code>, <code>agent/Dockerfile</code>, and <code>3p_agents/codex/Dockerfile</code>. No install flags or environment variables are documented in the provided structure, so exact setup commands are missing. Invoke the agent through <code>agent/src/noca_agent/__main__.py</code> or <code>agent/src/noca_agent/cli.py</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A research team runs eight VMs, eight sandboxes, and eight tasks in parallel from one terminal to compare planning models. They inspect recorded actions, intermediate state, and tool approvals in the ledger at <code>internal/relay/ledger.go</code> to study failure cases.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 417 findings across 8 kinds. High-severity issues include deep nesting in 26 files (e.g., <code>controllers/computer_controller/contracts/base.py</code>, <code>agent/src/noca_agent/credentials.py</code>), hub modules in <code>base.py</code>, <code>scalars.py</code>, and <code>outcomes.py</code>, import cycles in <code>config.py</code>, <code>credentials.py</code>, and <code>clients.py</code>, and 12 oversized files including <code>agent/src/noca_agent/executor.py</code>. Medium issues include files opened without context managers in <code>credentials.py</code> and <code>mcp_host.py</code>, broad exception handling in <code>credentials.py</code> and <code>executor.py</code>, and high branching density in <code>credentials.py</code>.</p>
+<p>SDLC gaps visible from structure: GitHub Actions are not pinned to commit SHAs in <code>.github/workflows</code>; no Dependabot or Renovate is configured; container base images are not pinned by digest in <code>.devcontainer/Dockerfile</code>; no dependency vulnerability scan gates pull requests; and <code>build-controllers.yml</code> does not set <code>persist-credentials: false</code> on checkout.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>NOCA is a well-structured research toolkit with tests, CI, and Docker support, but the agent code carries high cognitive load, circular imports, and a hub-and-spoke contract layer that makes changes risky. It is suitable for experimentation now, but needs refactoring and supply-chain hardening before production use.</p>
             </div>
 
             
