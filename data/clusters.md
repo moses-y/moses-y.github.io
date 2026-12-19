@@ -6,7 +6,7 @@
 
 ## What the numbers say
 
-- 18 of the 43 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
+- 19 of the 43 groups cross a domain boundary. Those are the ones worth reading first: two repositories the classifier put in different parts of the estate that the embedding still pulled together.
 - All 111 clustered repositories have been audited, so every keeper below was chosen against a grade rather than against a gap.
 - No group is entirely unaudited, so there is no group whose keeper is a guess about a guess.
 
@@ -154,6 +154,17 @@ Keeper: **AgenticTrading** (C-, 56.3). Mean grade across the 2 audited members i
 | --- | --- | --- | --- | --- |
 | **AgenticTrading** | AI & Data | Python | C- 56.3 | 539 |
 | TradingAgents | Web & Interfaces | TypeScript | C- 52.4 | 73 |
+
+### c019 - 2 repositories
+
+Crosses a domain boundary: 1 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
+
+Keeper: **altersend** (C+, 69.9). Mean grade across the 2 audited members is 64. Every member is audited, so the choice of keeper rests on evidence.
+
+| repository | domain | language | grade | files |
+| --- | --- | --- | --- | --- |
+| **altersend** | Web & Interfaces | TypeScript | C+ 69.9 | 1029 |
+| alt-sendme | Systems & Infra | Rust | C- 58.1 | 116 |
 
 ### c023 - 2 repositories
 
@@ -317,17 +328,6 @@ Keeper: **Manta** (B+, 81.5). Mean grade across the 2 audited members is 71.6. E
 | --- | --- | --- | --- | --- |
 | **Manta** | Web & Interfaces | JSX | B+ 81.5 | 374 |
 | invoice-builder | Web & Interfaces | TypeScript | C 61.7 | 509 |
-
-### c019 - 2 repositories
-
-All 2 in Web & Interfaces.
-
-Keeper: **altersend** (C+, 69.9). Mean grade across the 2 audited members is 64. Every member is audited, so the choice of keeper rests on evidence.
-
-| repository | domain | language | grade | files |
-| --- | --- | --- | --- | --- |
-| **altersend** | Web & Interfaces | TypeScript | C+ 69.9 | 1029 |
-| alt-sendme | Web & Interfaces | TypeScript | C- 58.1 | 116 |
 
 ### c020 - 2 repositories
 
