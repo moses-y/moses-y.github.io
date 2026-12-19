@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,36 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Open Source Implementation of Karpathy&#39;s LLM Wiki. Upload documents, connect your Claude account via MCP, and have it write your wiki !</p><p>This Python project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Personal knowledge bases rot because capturing highlights and notes does not synthesize them. LLM Wiki is an open-source implementation of Karpathy&#39;s LLM Wiki concept: upload documents, connect your Claude account via MCP, and have it write and maintain a wiki autonomously.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>It indexes local folders (PDFs, Word, PowerPoint, Markdown) into a search index without moving or modifying source files. A Chrome extension clips webpages and PDFs with highlights and comments. A Next.js web app navigates the wiki, views sources, and renders a graph viewer. The MCP server lets Claude.ai, Claude Code, or Codex read and write the knowledge base. Nightly Claude routines synthesize sources into persistent wiki pages with citations and cross-links.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>lifespan</code> in <code>api/main.py:49</code>, which reaches 199 functions and initializes the database pool via <code>create_pool</code> (<code>db.execute</code>) and reads schema from <code>_SCHEMA_PATH.read_text</code>. The CLI entry is <code>main</code> in <code>api/scripts/backfill_wiki_chunks.py:43</code>, reaching 34 functions and calling <code>find_unchunked_wiki_pages</code> (<code>conn.fetch</code>). MCP tool execution starts at <code>run</code> in <code>mcp/tools/lint.py:59</code>, reaching 82 functions and calling <code>list_documents_with_content</code> (<code>db.execute</code>).</p>
+<p>Control funnels through <code>api/infra/db/sqlite.py</code> (51 functions, 5 classes, called from 21 files), <code>api/scoped_db.py</code> (called from 22 files), and <code>api/routes/documents.py</code> (15 functions, called from 10 files). <code>auth_headers</code> is called from 90 distinct places, making it the highest-blast-radius function; <code>fetchrow</code> (83 call sites) and <code>create_document</code>/<code>_make_kb</code> (41 each) are next. The module graph has 234 internal modules, 74 import edges, and zero circular dependencies. <code>mcp/tools/__init__</code> imports 7 modules and is imported by none (instability 1), while <code>tests/helpers/jwt</code> is imported by 8 modules and imports nothing (instability 0).</p>
+<p>The traced path <code>_extract_pages</code> in <code>converter/main.py:164</code> reaches 7 functions and shells out via <code>subprocess.Popen</code> through <code>_run_in_process_group</code>, so PDF conversion is the only entry point that leaves the process to an external command.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/llmwiki.git
+cd llmwiki
+python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r api/requirements.txt -r mcp/requirements.txt
+cd web &amp;&amp; npm install &amp;&amp; cd ..</code></pre>
+<p>Requirements: Python 3.11+, Node.js 20+. Optional: LibreOffice for Word/PowerPoint extraction, <code>MISTRAL_API_KEY</code> for higher-quality PDF OCR. Configure environment in <code>.env.example</code> (copy to <code>.env</code>). Run locally with <code>./llmwiki open</code>, which points the CLI at a folder of your files; it creates a <code>wiki/</code> folder and a hidden <code>.llmwiki/</code> index without moving or modifying source files. No Makefile or <code>pyproject.toml</code> is present, so build commands are limited to the pip and npm installs above plus Dockerfiles in <code>api/</code>, <code>converter/</code>, <code>mcp/</code>, and <code>docker-compose.yml</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A researcher drops PDFs and Markdown into a local folder, runs <code>./llmwiki open</code>, and clips webpages via the Chrome extension. Claude, connected over MCP via <code>mcp/tools/read.py</code>, <code>mcp/tools/write.py</code>, and <code>mcp/tools/search.py</code>, queries the index, drafts wiki pages, and backfills chunks using <code>api/scripts/backfill_wiki_chunks.py</code>. The web app at <code>web/</code> renders generated pages with citations and a graph view.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 64 findings: 2 high, 62 medium, 0 low.</p>
+<p>High:</p>
+<ul><li>Deep nesting (24 instances, max indentation depth 6) in <code>mcp/tools/references.py</code>, <code>api/services/ocr.py</code>, <code>api/html_parser/parser.py</code>. Fix: flatten with early returns and guard clauses.</li><li>Duplicated code blocks: 333 repeated 6-line blocks across 56 files, including <code>api/auth.py</code>, <code>mcp/auth.py</code>, <code>api/deps.py</code>. Fix: extract shared helpers.</li></ul>
+<p>Medium:</p>
+<ul><li>Broad exception handling (21 instances) in <code>tests/integration/isolation/conftest.py</code>, <code>api/services/parsers.py</code>, <code>api/html_parser/parser.py</code>.</li><li>High branching density (4 instances) in <code>mcp/tools/references.py</code>, <code>mcp/tools/search.py</code>, <code>api/domain/watcher.py</code>.</li><li>Oversized files (10 instances), e.g., <code>api/html_parser/parser.py</code> at 978 lines.</li></ul>
+<p>SDLC observations from structure:</p>
+<ul><li>High: GitHub Actions are not pinned to commit SHAs in <code>.github/workflows</code> (e.g., <code>google/osv-scanner-action/osv-scanner-action@v2.0.2</code>, <code>astral-sh/ruff-action@v3</code>).</li><li>Medium: No <code>permissions</code> declared for <code>GITHUB_TOKEN</code> in <code>.github/workflows/test.yml</code>.</li><li>Medium: No Dependabot or Renovate configured across 5 manifests.</li><li>Medium: Container base image <code>python:3.11-slim-bookworm</code> in <code>api/Dockerfile</code> is not pinned by digest.</li><li>Medium: No <code>persist-credentials: false</code> on checkout in <code>.github/workflows/security.yml</code>.</li><li>Low: No <code>timeout-minutes</code> on workflow jobs in <code>.github/workflows/security.yml</code>.</li><li>Low: Missing <code>.editorconfig</code>, <code>.gitattributes</code>, and formatter config.</li></ul>
+<p>Tests, CI, Dockerfiles, license, and lockfiles are present; no committed secrets found.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The codebase is structurally sound (no circular dependencies, tests and CI present) but carries real maintainability debt: deep nesting, duplicated auth and parsing logic, and oversized modules. The MCP and extension surfaces are well separated from the API, which limits blast radius for feature work. Use it if you need a self-hosted, MCP-connected personal wiki and are prepared to refactor the API layer before extending it heavily.</p>
             </div>
 
             
