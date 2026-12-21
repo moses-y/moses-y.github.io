@@ -9,7 +9,7 @@
     <!-- Open Graph -->
     <meta property="og:title" content="cpython - Moses Yebei">
     <meta property="og:description" content="The Python programming language">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&amp;h=400&amp;fit=crop&amp;q=80">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://moses-y.github.io/blog/cpython.html">
 
@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="cpython">
     <meta name="twitter:description" content="The Python programming language">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&amp;h=400&amp;fit=crop&amp;q=80">
 
     <link rel="canonical" href="https://moses-y.github.io/blog/cpython.html">
 
@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>4 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -80,32 +80,25 @@
             <div class="post-content numbered" id="post-content">
                 <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>This repository is a fork of CPython, the reference implementation of the Python programming language. It solves the problem of providing a complete, self-contained Python runtime and standard library that can be built from source, tested, and deployed across Unix, macOS, and Windows platforms.</p>
+<p>This repository is CPython, the reference implementation of Python 3.16.0 alpha 3+dev, forked at <a href="https://github.com/moses-y/cpython." rel="noopener">https://github.com/moses-y/cpython.</a> Maintaining the interpreter is the pain point: a mixed C and Python codebase where VM or standard-library changes affect every downstream Python program.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p>CPython is the canonical Python interpreter. The <code>Python/</code> directory (132 files) contains the core interpreter loop, <code>Objects/</code> (141 files) implements the fundamental data types (lists, dicts, strings, ints), and <code>Modules/</code> (634 files) holds the C extension modules that provide file I/O, networking, and OS bindings. The <code>Lib/</code> directory (2570 files) is the pure-Python standard library covering everything from <code>asyncio</code> to <code>json</code>.</p>
-<p>The repository also contains the complete build system (<code>configure</code> script, <code>PCbuild/</code> for Windows, <code>Mac/</code> for macOS), documentation (<code>Doc/</code>, 661 files), and a substantial test suite (2148 test files) used to validate the interpreter before release.</p>
+<p>It compiles the Python interpreter and ships the standard library. <code>Lib/</code> holds 2671 files of Python standard-library code. <code>Modules/</code> contains 620 C extension modules. <code>Objects/</code> and <code>Python/</code> implement the object system and virtual machine. <code>Doc/</code> holds 672 reStructuredText files for language and API documentation.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts with the <code>Programs/python.c</code> entry point, which initializes the interpreter and calls into <code>Python/pylifecycle.c</code> to set up the runtime. From there, control flows through <code>Python/ceval.c</code> (the bytecode evaluation loop) and <code>Python/compile.c</code> (which translates source to bytecode). The interpreter relies heavily on <code>Objects/</code> for core type operations and <code>Modules/</code> for built-in functionality.</p>
-<p>The widest blast radius sits in <code>Python/ceval.c</code> and <code>Python/compile.c</code> — changes there affect every Python program. The <code>Lib/</code> standard library is layered on top of the C core; most pure-Python modules call into C extensions via the <code>_imp</code>, <code>_io</code>, and <code>_thread</code> modules. The <code>configure</code> script and <code>Makefile</code> orchestrate the build, with CI configured in <code>.github/workflows/build.yml</code> and <code>.azure-pipelines/ci.yml</code> covering Linux, macOS, and Windows.</p>
+<p>Execution starts at <code>main</code> in <code>Platforms/emscripten/web_example/server.py:32</code>, which reaches 31 functions and is called from 3 places. The shortest traced path to an effect outside the process is <code>main -&gt; open</code>, writing to the filesystem via <code>os.unlink</code>. Internally, <code>open</code> is called from 12 distinct sites and <code>destroy</code> from 7, making them high-blast-radius functions. The densest resolved edge is <code>getregentry -&gt; Codec</code> at 52 calls. <code>Lib/test/pyclbr_input.py</code> is a hub with 43 functions and 9 classes called from one other file. <code>Tools/freeze/bkfile.py</code> defines <code>open</code> and <code>close</code>, performs file I/O, and is called from 11 files. <code>Doc/includes/email-unpack.py</code> performs file reads and cryptographic operations. The module graph beyond these entry points has not been fully mapped for this repository.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<p><strong>Setup and build</strong> (per the README):</p>
-<pre data-lang="bash"><code>git clone https://github.com/moses-y/cpython
-cd cpython
-./configure
+<p>Build from source using the documented Unix flow:</p>
+<pre data-lang="bash"><code>./configure
 make
 make test
 sudo make install</code></pre>
-<p>For an optimized build: <code>./configure --enable-optimizations</code> before <code>make</code>. On Windows, use the <code>PCbuild/</code> solution with Visual Studio. Build dependencies vary by platform — the <code>configure</code> script will report what&#39;s missing.</p>
-<p><strong>Configuration</strong>: No runtime environment variables are required. Build-time options are passed to <code>./configure</code> (e.g., <code>--with-pydebug</code> for a debug build).</p>
-<p><strong>Running it</strong>: After building, the interpreter binary is <code>python</code> (or <code>python.exe</code> on Windows). Run <code>./python -c &quot;print(&#39;hello&#39;)&quot;</code> to verify, or <code>./python -m test</code> to run the test suite.</p>
+<p>No <code>Dockerfile</code> is present. A lockfile exists at <code>.github/workflows/actions.lock</code> and <code>Platforms/emscripten/browser_test/package-lock.json</code>. The manifest <code>Doc/includes/newtypes/pyproject.toml</code> declares <code>python-docs-theme &gt;=2023.3.1,!=2023.7</code> while the current published major is 2026.7, three majors behind.</p>
 <h3 id="real-world-use">Real-World Use</h3>
-<p>This is not an application — it&#39;s a language runtime. A typical use case is embedding Python in a larger C/C++ system via the <code>Python.h</code> API (in <code>Include/</code>), or building a custom Python distribution with specific modules and optimizations. The <code>Modules/</code> directory also shows how to write C extensions that integrate with Python&#39;s type system and memory management.</p>
+<p>Use this repository when you need to patch the interpreter, add a C extension module, or rebuild the standard library. A typical workflow is modifying a module in <code>Modules/</code>, running <code>make</code>, and regressing against the 2294 test files.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<p>Static analysis of this repository found three issues:</p>
-<ul><li><strong>High</strong> - Unlocked dependency range: <code>Doc/includes/newtypes/pyproject.toml</code> has a manifest with no lockfile. Fix: commit a lockfile.</li><li><strong>Medium</strong> - No dependency vulnerability scan in CI: <code>.github/workflows</code> lacks a scan step. Fix: add <code>dependency-review-action</code> or <code>osv-scanner</code>.</li><li><strong>Medium</strong> - Large binary committed: <code>Doc/library/tachyon-live-mode-1.gif</code> is 6.2MB. Fix: use Git LFS or move to object storage.</li></ul>
-<p>The declared dependency <code>python-docs-theme</code> (&gt;=2023.3.1) is three major versions behind the current 2026.7 release. The repository has a license, CI, and tests, but no Dockerfile. The &quot;committed secrets&quot; flag from the scan should be verified — the flagged paths (<code>secrets.rst</code>, <code>secrets.py</code>) are documentation and module names, not actual credentials.</p>
+<p>Static analysis found:</p>
+<ul><li>High - Pin third-party GitHub Actions to a commit SHA in <code>.github/workflows</code>; current tags <code>re-actors/alls-green@v1.3.0</code> and <code>j178/prek-action@v3.0.0</code> can be moved by their owners.</li><li>High - Commit a lockfile beside <code>Doc/includes/newtypes/pyproject.toml</code>; the manifest has no lockfile in scope.</li><li>Medium - Gate pull requests on a dependency vulnerability scan in <code>.github/workflows</code>; none is configured.</li><li>Repository hygiene flags committed secrets: YES, including secret-shaped paths under <code>Doc/library/secrets.rst</code>, <code>Lib/secrets.py</code>, and <code>Lib/test/certdata/allsans.pem</code>.</li></ul>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>This is a working fork of CPython 3.15.0 alpha 8, suitable for building and experimenting with the interpreter. The core code is mature and well-tested. The main concerns are the outdated docs theme and the missing lockfile for the documentation build — neither affects the runtime itself. Use it if you need to modify or study the Python interpreter; otherwise, install Python from python.org.</p>
+<p>CPython is the correct target for interpreter-level work and C extension development, but it is not a typical application dependency. The build is well-documented and tested, yet CI supply-chain hygiene needs immediate fixes before this fork is used in a controlled release pipeline.</p>
             </div>
 
             
@@ -122,9 +115,9 @@ sudo make install</code></pre>
                     </div>
                     <div class="an-card">
                         <span class="an-lab">Composition</span>
-                        <div class="an-score">5,616<span> files</span></div>
+                        <div class="an-score">5,673<span> files</span></div>
                         <ul class="an-bars">
-                            <li><span>Python</span><i style="width:100%"></i><b>2280</b></li><li><span>reStructuredText</span><i style="width:34%"></i><b>783</b></li><li><span>C/C++ Header</span><i style="width:28%"></i><b>641</b></li><li><span>C</span><i style="width:21%"></i><b>488</b></li><li><span>TOML</span><i style="width:4%"></i><b>85</b></li><li><span>YAML</span><i style="width:2%"></i><b>43</b></li>
+                            <li><span>Python</span><i style="width:100%"></i><b>2385</b></li><li><span>reStructuredText</span><i style="width:32%"></i><b>766</b></li><li><span>C/C++ Header</span><i style="width:28%"></i><b>665</b></li><li><span>C</span><i style="width:21%"></i><b>491</b></li><li><span>TOML</span><i style="width:4%"></i><b>86</b></li><li><span>Markdown</span><i style="width:2%"></i><b>47</b></li>
                         </ul>
                         <p class="an-fw"><span>React</span><span>Flask</span><span>Express</span><span>Transformers</span></p>
                     </div>
