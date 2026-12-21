@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,26 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>Sandboxed Platform for Agentic Code Execution: pluggable-runtime sandboxes for running agent and user code in isolation.</p><p>This Rust project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Running agent or user code in isolation requires managing VM lifecycles, filesystem sandboxes, and command output streams without leaking between executions. SPACE solves this by providing Firecracker microVM sandboxes with an HTTP API for creating environments, running commands, and managing lifecycles.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>SPACE is a portfolio of 10 self-contained projects rather than a single monolith. The largest is <code>crates/</code> (4,872 files, primarily Rust), with supporting directories including <code>space_smoke/</code>, <code>db/</code>, <code>infra/</code>, and <code>bazel/</code>. It exposes an HTTP API where applications create templates, spawn sandbox instances, attach to command sessions, and poll asynchronous operation IDs for completion. The README documents the flow: create sandbox from template, wait for readiness, create command session, attach, read output, then keep, pause, or delete.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at named entry points. <code>main</code> in <code>crates/apps/admin/cli/src/main.rs:15</code> reaches 326 functions and is called by nothing else. <code>run</code> in <code>crates/apps/node/mgr/cli/src/main.rs:303</code> reaches 162 functions and is called from 10 places. <code>handle</code> in <code>crates/apps/sbx/mgr/cli/src/dispatch/admin.rs:3</code> reaches 112 functions.</p>
+<p>Traced paths show what a run touches outside the process: <code>main -&gt; run</code> performs filesystem work via <code>client.mkdir</code>; <code>run -&gt; apply</code> makes a network call via <code>client.delete(request).await?.into_inner</code>; <code>handle -&gt; set_network_policy</code> writes to the database via <code>tx.commit().await.map_err</code>. These are shortest paths over resolved internal edges; framework callback routes are not mapped.</p>
+<p>High-traffic files include <code>crates/libs/api/src/controllers/substrate/mod.rs</code> (198 functions, 62 types, called from 22 files, database access) and <code>crates/apps/net/gateway/bench/src/traffic_control.rs</code> (called from 78 files). The most-called internal symbols are <code>bind</code> (956 call sites), <code>Err</code> (312), and <code>query</code> (307). Changing <code>bind</code> or <code>query</code> has the widest blast radius because so many distinct functions depend on them. The wiring beyond these entry points has not been mapped for this repository.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>The repository contains <code>Cargo.toml</code> files across <code>crates/</code> and a <code>ci/Dockerfile.ci</code>, indicating a Rust build with containerized CI. <code>package.json</code> is present, so some UI tooling uses npm. No install command, required environment variables, or config file locations are evidenced in the provided structure, so I cannot give a verified build or run command without guessing. Clone with <code>git clone https://github.com/moses-y/SPACE</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>An application that needs to execute untrusted agent code can call the SPACE HTTP API to provision a Firecracker microVM sandbox from a template, attach a command session to run the agent, stream output over a separate data-plane connection with a session-scoped token, and then pause, keep, or delete the sandbox when finished.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 6 findings: 0 critical, 2 high, 3 medium, 1 low.</p>
+<ul><li>High: Pinned dependencies carry published advisories, including tokio@1 (CVE-2021-45710), regex@1 (CVE-2022-24713), arc-swap@1 (CVE-2020-35711), hickory-resolver@0.26.1 (CVE-2026-93657), and 4 more packages. Fix: upgrade to fixed versions and commit the lockfile.</li><li>High: <code>.github/workflows/common-ci.yml</code> line 888 uses continue-on-error on a correctness step, so failures report green. Fix: remove it or move advisory steps to non-required jobs.</li><li>Medium: 305 manifests with no Dependabot or Renovate configured. Fix: add <code>.github/dependabot.yml</code>.</li><li>Medium: <code>ci/Dockerfile.ci</code> uses <code>public.ecr.aws/ubuntu/ubuntu:24.04</code> without a digest pin. Fix: pin by sha256 digest.</li><li>Medium: No dependency vulnerability scan in CI. Fix: add dependency-review-action or osv-scanner.</li><li>Low: <code>.github/workflows/kind-release-ci.yml</code> has jobs without <code>timeout-minutes</code>. Fix: add realistic bounds.</li></ul>
+<p>Hygiene checks passed: tests present, CI present, Dockerfile present, Apache 2.0 license present, lockfile present, no committed secrets.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>SPACE is a mature-looking Rust sandbox platform with real test coverage and CI, but it ships as a loose portfolio of projects rather than one unified architecture. The dependency advisories and un-gated CI steps are immediate risks before production use. It fits teams that need isolated microVM execution and can absorb upgrading pinned crates and hardening CI gates.</p>
             </div>
 
             
