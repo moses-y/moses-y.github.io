@@ -249,11 +249,11 @@ Keeper: **free-for-dev** (C+, 68.1). Mean grade across the 2 audited members is 
 
 All 6 in Agent Skills & Plugins.
 
-Keeper: **openskills** (B+, 82.7). Mean grade across the 6 audited members is 69. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **openskills** (B+, 82.5). Mean grade across the 6 audited members is 68.9. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **openskills** | Agent Skills & Plugins | TypeScript | B+ 82.7 | 94 |
+| **openskills** | Agent Skills & Plugins | TypeScript | B+ 82.5 | 94 |
 | skills | Agent Skills & Plugins | TypeScript | B 79.8 | 67 |
 | mercury-agent-skills | Agent Skills & Plugins | JavaScript | B 75.3 | 151 |
 | brooklyn-skills | Agent Skills & Plugins | JavaScript | B- 71.1 | 24 |
@@ -333,11 +333,11 @@ Keeper: **Manta** (B+, 81.5). Mean grade across the 2 audited members is 71.5. E
 
 All 2 in AI & Data.
 
-Keeper: **livecc** (D, 44.8). Mean grade across the 2 audited members is 43. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **livecc** (D, 44.7). Mean grade across the 2 audited members is 43. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **livecc** | AI & Data | Python | D 44.8 | 95 |
+| **livecc** | AI & Data | Python | D 44.7 | 95 |
 | VideoAgent | AI & Data | Python | D 41.3 | 853 |
 
 ### c021 - 2 repositories
