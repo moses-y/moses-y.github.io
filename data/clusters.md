@@ -137,12 +137,12 @@ Keeper: **free-my-tv** (C, 61.1). Mean grade across the 3 audited members is 57.
 
 Crosses a domain boundary: 1 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **oh-my-openagent** (C, 60.8). Mean grade across the 2 audited members is 55.9. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **oh-my-openagent** (C, 60.8). Mean grade across the 2 audited members is 57. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **oh-my-openagent** | Web & Interfaces | TypeScript | C 60.8 | 6746 |
-| opencode | Systems & Infra | Rust | C- 51 | 2755 |
+| opencode | Systems & Infra | Rust | C- 53.1 | 2755 |
 
 ### c018 - 2 repositories
 
@@ -258,7 +258,7 @@ Keeper: **openskills** (B+, 82.7). Mean grade across the 6 audited members is 69
 | mercury-agent-skills | Agent Skills & Plugins | JavaScript | B 75.3 | 151 |
 | brooklyn-skills | Agent Skills & Plugins | JavaScript | B- 71.1 | 24 |
 | Remotion-skills | Agent Skills & Plugins | TypeScript | C- 52.9 | 267 |
-| agent-skills | Agent Skills & Plugins | JavaScript | C- 52.1 | 56 |
+| agent-skills | Agent Skills & Plugins | JavaScript | C- 52 | 56 |
 
 ### c007 - 3 repositories
 
@@ -300,34 +300,34 @@ Keeper: **OpenHands** (B-, 71.6). Mean grade across the 3 audited members is 58.
 
 All 2 in AI & Data.
 
-Keeper: **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** (C-, 50.4). Mean grade across the 2 audited members is 48.9. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** (C-, 50.2). Mean grade across the 2 audited members is 48.8. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** | AI & Data | Jupyter Notebook | C- 50.4 | 2 |
+| **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** | AI & Data | Jupyter Notebook | C- 50.2 | 2 |
 | ObjectCountingYOLOv8DeepSORT | AI & Data | Jupyter Notebook | D 47.4 | 2 |
 
 ### c015 - 2 repositories
 
 All 2 in Web & Interfaces.
 
-Keeper: **maplibre-gl-lidar** (B-, 73.2). Mean grade across the 2 audited members is 71.3. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **maplibre-gl-lidar** (B-, 73.2). Mean grade across the 2 audited members is 71.2. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **maplibre-gl-lidar** | Web & Interfaces | TypeScript | B- 73.2 | 69 |
-| maplibre-gl-usgs-lidar | Web & Interfaces | TypeScript | C+ 69.3 | 44 |
+| maplibre-gl-usgs-lidar | Web & Interfaces | TypeScript | C+ 69.2 | 44 |
 
 ### c016 - 2 repositories
 
 All 2 in Web & Interfaces.
 
-Keeper: **Manta** (B+, 81.5). Mean grade across the 2 audited members is 71.6. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **Manta** (B+, 81.5). Mean grade across the 2 audited members is 71.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **Manta** | Web & Interfaces | JSX | B+ 81.5 | 374 |
-| invoice-builder | Web & Interfaces | TypeScript | C 61.7 | 509 |
+| invoice-builder | Web & Interfaces | TypeScript | C 61.6 | 509 |
 
 ### c020 - 2 repositories
 

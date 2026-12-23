@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 23, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,31 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>sediment — A dataset-agnostic, local-first analytics-engineering framework — dbt + DuckDB + a trust-first NL→SQL agent, runs offline with one command.</p><p>This various technologies project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Teams that ingest tabular data need a full local analytics stack—ingestion, warehouse, transformation, testing, docs, and visualization—without cloud accounts or API keys for the core data flow. AI should assist at build and consumption edges, but not own deterministic transforms.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p><code>sediment</code> is a dataset-agnostic, local-first analytics-engineering framework pairing dbt, DuckDB, and an NL→SQL agent. It runs offline with one command. The <code>engine/</code> directory holds 28 files; <code>dbt_project/</code> contains staging and marts models for the AnAge reference dataset (~4,600 species). Entry points are <code>dashboard/app.py</code>, <code>engine/query/cli.py</code>, and <code>presentation/index.html</code>. Core modules include <code>engine/config.py</code> (project paths, tables, sources), <code>engine/query/grounding.py</code> (schema grounding), <code>engine/modeling.py</code> (dbt validation and refs), and <code>engine/orchestrate.py</code> (dbt command execution).</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at <code>main</code> in <code>engine/query/cli.py:80</code>, which reaches 184 functions. <code>cli_main</code> in <code>run.py:253</code> reaches 185. The <code>ask</code> function in <code>engine/query/cli.py:95</code> reaches 137 functions and flows into <code>handle_message</code> → <code>review_mart</code>, which reads the filesystem via <code>f.read_text</code>. <code>t_up</code> in <code>run.py:105</code> reaches 14 functions and calls <code>t_download</code>, which writes files (<code>dest.parent.mkdir</code>) and makes an outbound network call (<code>urllib.request.urlretrieve</code>). <code>execute</code> in <code>engine/query/warehouse.py:60</code> reaches only 2 functions.</p>
+<p>High-traffic internal functions: <code>get_ai_settings</code> (12 call sites), <code>complete</code> (11), <code>load_dataset_config</code> (11), and <code>validate_sql</code> (11). <code>run_to_executed_answer</code> calls <code>_emit</code> 13 times; <code>validate_sql</code> emits <code>Violation</code> 8 times.</p>
+<p>The import graph has 6 modules in circular dependencies: <code>engine/query/orchestrator.py</code>, <code>engine/query/conversation.py</code>, <code>engine/query/multihop.py</code>, and <code>engine/query/translation.py</code> (instability 0.75–0.88). <code>engine/config.py</code> is a hub imported by 24 modules while importing nothing, so changes there carry wide blast radius.</p>
+<p>External effects: 33 functions read or write files, 4 run external commands, and 1 makes an outbound network call.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone the repo:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/sediment</code></pre>
+<p>Install with pip using <code>pyproject.toml</code> or <code>requirements.txt</code> (no lockfile is committed). Run <code>python run.py up</code> to download, load, profile, run dbt, and test. Run <code>python run.py dashboard</code> to open the BI dashboard. <code>make up</code> and <code>make dashboard</code> are alternatives if Make is installed. Configuration belongs in <code>.env.example</code>; specific required variables are not detailed in the provided evidence.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team working with AnAge can run <code>python run.py up</code>, then use the dashboard Ask tab to pose natural-language questions about longevity outliers. Validated SQL can be promoted into a reviewable dbt model under <code>dbt_project/models/marts/</code> or pinned as a dashboard chart.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 41 findings: 12 high and 29 medium.</p>
+<ul><li>High: max indentation depth 7 in <code>engine/query/grounding.py</code>, <code>engine/modeling.py</code>, and <code>engine/query/static_validation.py</code>.</li><li>High: import cycles involving <code>engine/query/conversation.py</code>, <code>engine/query/intent.py</code>, and <code>engine/query/orchestrator.py</code>.</li><li>Medium: 13 broad exception handlers in <code>engine/config.py</code>, <code>engine/query/grounding.py</code>, and <code>engine/modeling.py</code>.</li><li>Medium: hub modules <code>engine/config.py</code> (24 dependents) and <code>engine/query/grounding.py</code>.</li><li>Medium: duplicated 6-line blocks across 5 files, including <code>engine/charting.py</code>, <code>engine/query/intent.py</code>, <code>engine/query/multihop.py</code>, and <code>engine/scaffold.py</code>.</li><li>Medium: 56 branch points over 179 lines in <code>engine/query/plausibility.py</code>, <code>evals/harness.py</code>, and <code>engine/query/cli.py</code>.</li></ul>
+<p>SDLC observations from structure:</p>
+<ul><li>High: no lockfile committed beside <code>pyproject.toml</code>; non-reproducible builds.</li><li>Medium: CI workflow declares no <code>GITHUB_TOKEN</code> permissions.</li><li>Medium: no Dependabot or Renovate configured.</li><li>Medium: no dependency vulnerability scan in CI.</li><li>Medium: <code>checkout</code> does not set <code>persist-credentials: false</code>.</li><li>Low: no <code>timeout-minutes</code> on CI jobs.</li></ul>
+<p>Declared dependencies total 11 packages; <code>sqlglot</code>, <code>pandas</code>, and <code>altair</code> trail current major versions.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The deterministic-core/AI-at-the-edges split is sound and the offline-first premise is practical for sensitive data. However, import cycles, a high-blast-radius hub, deep nesting, and an unlocked dependency manifest make this difficult to change safely. Treat it as a prototype or internal tool, not production infrastructure, until dependency locking, CI hardening, and cycle refactoring are complete.</p>
             </div>
 
             
