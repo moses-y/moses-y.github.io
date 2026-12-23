@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 22, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,34 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>One Roof — every UK property portal (Rightmove, Zoopla, OnTheMarket, OpenRent) in one deduplicated MCP search, enriched with Land Registry, EPC &amp; crime data. Plugs into Claude &amp; ChatGPT.</p><p>This various technologies project caught my attention for its practical approach to solving real developer problems. The codebase offers patterns worth studying for anyone working in this space.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>UK property portals list the same homes separately, forcing buyers and agents to check Rightmove, Zoopla, OnTheMarket, and OpenRent individually, then manually cross-reference Land Registry, EPC, crime, and flood data from different government sources. No single deduplicated search plugs into Claude or ChatGPT via MCP.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>One Roof is a TypeScript MCP server that federates listings across UK portals, deduplicates them, and enriches results with open government data. Core types in <code>src/core/types.ts</code> define <code>LatLng</code>, <code>LocationRef</code>, <code>TransactionType</code>, <code>PropertyKind</code>, and <code>SearchCriteria</code>, and are imported by 30 modules. Adapters in <code>src/adapters/</code> handle Rightmove, OnTheMarket, Zoopla, OpenRent, and Spareroom. Enrichment in <code>src/enrichment/</code> joins Land Registry, EPC, crime, and flood data. The MCP surface is in <code>src/mcp/server.ts</code> and <code>src/mcp/tools.ts</code>, with an HTTP entrypoint at <code>src/entrypoints/http.ts</code> and a self-contained UI in <code>public/index.html</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at adapter entry points such as <code>search</code> in <code>src/adapters/onthemarket/index.ts:50</code>, which reaches 23 functions. That path calls <code>fetchPage</code> (line 67), reaching 13 functions, then <code>getListing</code> (line 80), reaching 15 functions. The HTTP entrypoint <code>main</code> in <code>src/entrypoints/http.ts:109</code> reaches 6 functions and is called once.</p>
+<p>Traffic concentrates through hubs. <code>src/core/types.ts</code> is imported by 30 modules and imports nothing (instability 0), so edits there carry high blast radius. <code>src/core/adapter.ts</code> is imported by 12 modules (instability 0.08). <code>src/mcp/server.ts</code> imports 14 modules and is imported by 2 (instability 0.88). <code>src/federation/search.ts</code> is imported by 4 and imports 6 (instability 0.6).</p>
+<p>The most-called internal functions are <code>extractPostcode</code> and <code>cached</code> (7 call sites each), followed by <code>saleFor</code>, <code>parseSearchResults</code>, <code>normalise</code>, <code>extractPaon</code>, <code>extractNextData</code>, <code>mapKind</code>, <code>resolveLocation</code>, <code>resolvePortalLocation</code>, and <code>federatedSearch</code> (4 each). Dedup logic lives in <code>src/federation/dedup.ts</code> with 11 functions including <code>jaccard</code>, <code>distanceM</code>, and <code>listingSimilarity</code>.</p>
+<p>No CI/CD pipeline is present in <code>.github/</code> or elsewhere.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Clone the repository:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/one-roof</code></pre>
+<p>Install dependencies with npm. The README notes <code>npm install</code> auto-builds via the <code>prepare</code> script, iteration can use <code>npx tsx</code>, and <code>npm run build</code> produces <code>dist/</code>.</p>
+<p>Configuration lives in <code>.env.example</code>. The README documents setting <code>EPC_API_EMAIL</code> and <code>EPC_API_KEY</code> for optional EPC enrichment, and <code>UNBLOCKER_API_KEY</code> (Scrapfly) for Zoopla and OpenRent via a commercial unblocker. <code>UK_PROPERTY_PUBLIC</code> controls whether the hosted UI is open or bearer-token locked.</p>
+<p>Run the build, then add the MCP server to Claude Desktop via its MCP config. The README provides the Claude configuration block but it is truncated in the available evidence, so the exact stdio command is not fully specified here. Docker deployment is supported via <code>Dockerfile</code>, <code>fly.toml</code>, and <code>render.yaml</code>.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>An agent searching Clapham runs a federated query through the MCP server. The Rightmove adapter resolves the location, pages results using adaptive price-band tiling to work around the ~1,050-result cap, and parses <code>__NEXT_DATA__</code>. OnTheMarket results are merged in <code>src/federation/dedup.ts</code> using <code>listingSimilarity</code>, which combines <code>jaccard</code>, <code>distanceM</code>, and <code>hammingHex</code> signals. The result is enriched in <code>src/enrichment/client.ts</code> with Land Registry sale history and police crime data, then returned to Claude as a single deduplicated card with asking price versus recent local sales.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 15 measured findings across 3 kinds, plus 6 code health audit findings.</p>
+<p>Measured:</p>
+<ul><li>High: Hub module in <code>src/core/types.ts</code> and <code>src/core/adapter.ts</code>; 30 modules depend on <code>types.ts</code>, making churn high-blast-radius.</li><li>High: Duplicated code blocks; 19 repeated 6-line blocks across 10 adapter files including <code>src/adapters/onthemarket/index.ts</code>, <code>src/adapters/zoopla/index.ts</code>, <code>src/adapters/openrent/index.ts</code>, and <code>src/adapters/spareroom/index.ts</code>.</li><li>Medium: High branching density in 12 files including <code>src/adapters/rightmove/index.ts</code>, <code>src/federation/dedup.ts</code>, and <code>src/store/listingStore.ts</code>; 72 branch points over 219 lines.</li></ul>
+<p>Code health audit:</p>
+<ul><li>High: No CI workflow that builds and tests the repository; 45 source files with no automated gate.</li><li>High: No build gate for the <code>Dockerfile</code> deployable artifact.</li><li>Medium: No Dependabot or Renovate configured for the single manifest.</li><li>Medium: <code>Dockerfile</code> uses <code>node:20-slim</code> without pinning by digest.</li><li>Medium: <code>data/listings.json</code> is 12.2MB and stored in git; should use Git LFS or object storage.</li><li>Medium: <code>Dockerfile</code> runs as root; no non-root <code>USER</code> directive.</li></ul>
+<p>Dependency versions lag: <code>@types/node</code> is 6 majors behind, <code>undici</code> and <code>typescript</code> are 2 behind, <code>zod</code> is 1 behind.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The code is structurally sound with no circular dependencies and a clear adapter/enrichment split, but it lacks CI, dependency pinning, and container hardening. The duplicated adapter logic and hub types module are the main refactoring risks. Suitable for a technical team willing to add a build gate and DRY the portal parsers before production use.</p>
             </div>
 
             
