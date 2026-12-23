@@ -36,12 +36,12 @@ Keeper: **cezar** (B+, 82.5). Mean grade across the 7 audited members is 71.5. E
 
 Crosses a domain boundary: 3 Systems & Infra, 2 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **yogurt** (C+, 68.9). Mean grade across the 5 audited members is 58.8. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **yogurt** (C+, 68.9). Mean grade across the 5 audited members is 57.9. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **yogurt** | Web & Interfaces | TypeScript | C+ 68.9 | 1473 |
-| hyprnote | Systems & Infra | Rust | C+ 65.3 | 3671 |
+| hyprnote | Systems & Infra | Rust | C 60.9 | 3671 |
 | stenoai | Web & Interfaces | TypeScript | C- 58.4 | 62 |
 | murmure | Systems & Infra | Rust | C- 54.5 | 435 |
 | meetily | Systems & Infra | Rust | D 46.7 | 509 |
@@ -55,7 +55,7 @@ Keeper: **FluidVoice** (C, 62). Mean grade across the 4 audited members is 54. E
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **FluidVoice** | Mobile | Swift | C 62 | 186 |
-| VoiceInk | Mobile | Swift | C- 57.4 | 231 |
+| VoiceInk | Mobile | Swift | C- 57.3 | 231 |
 | pindrop | Mobile | Swift | C- 54.5 | 569 |
 | lipflow | AI & Data | Python | D 42.2 | 87 |
 
@@ -175,7 +175,7 @@ Keeper: **mlx-audio** (B-, 71.1). Mean grade across the 2 audited members is 70.
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **mlx-audio** | AI & Data | Python | B- 71.1 | 574 |
-| mlx-audio-swift | Mobile | Swift | B- 70.3 | 97 |
+| mlx-audio-swift | Mobile | Swift | B- 70.2 | 97 |
 
 ### c026 - 2 repositories
 
@@ -276,12 +276,12 @@ Keeper: **BeautySmart** (C, 64.7). Mean grade across the 3 audited members is 52
 
 All 3 in AI & Data.
 
-Keeper: **FinRL** (C+, 65). Mean grade across the 3 audited members is 52.6. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **FinRL** (C+, 65). Mean grade across the 3 audited members is 52.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **FinRL** | AI & Data | Jupyter Notebook | C+ 65 | 195 |
-| tensortrade | AI & Data | Python | C- 53.1 | 153 |
+| tensortrade | AI & Data | Python | C- 53 | 153 |
 | TradeMaster | AI & Data | Python | F 39.6 | 776 |
 
 ### c010 - 3 repositories
@@ -344,22 +344,22 @@ Keeper: **livecc** (D, 44.7). Mean grade across the 2 audited members is 43. Eve
 
 All 2 in AI & Data.
 
-Keeper: **graph_maker** (C, 61.6). Mean grade across the 2 audited members is 59.6. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **graph_maker** (C, 61.6). Mean grade across the 2 audited members is 59.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **graph_maker** | AI & Data | Jupyter Notebook | C 61.6 | 16 |
-| knowledge_graph | AI & Data | Jupyter Notebook | C- 57.6 | 42 |
+| knowledge_graph | AI & Data | Jupyter Notebook | C- 57.4 | 42 |
 
 ### c022 - 2 repositories
 
 All 2 in AI & Data.
 
-Keeper: **awesome-llm-apps** (C-, 53). Mean grade across the 2 audited members is 50. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **awesome-llm-apps** (C-, 54.4). Mean grade across the 2 audited members is 50.6. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **awesome-llm-apps** | AI & Data | Python | C- 53 | 1073 |
+| **awesome-llm-apps** | AI & Data | Python | C- 54.4 | 1073 |
 | awesome-ai-apps | AI & Data | Python | D 46.9 | 666 |
 
 ### c024 - 2 repositories
@@ -382,7 +382,7 @@ Keeper: **pluely** (C-, 59.4). Mean grade across the 2 audited members is 49.3. 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **pluely** | Web & Interfaces | TypeScript | C- 59.4 | 224 |
-| natively-cluely-ai-assistant | Web & Interfaces | TypeScript | F 39.2 | 182 |
+| natively-cluely-ai-assistant | Web & Interfaces | TypeScript | F 39.1 | 182 |
 
 ### c027 - 2 repositories
 

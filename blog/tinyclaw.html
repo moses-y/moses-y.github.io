@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>4 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -78,32 +78,29 @@
             </div>
 
             <div class="post-content numbered" id="post-content">
-                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real‑World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>Organizations that need a 24/7 multi‑channel AI assistant often inherit code bases riddled with duplicated logic and absent test coverage, making extensions and bug fixes disproportionately expensive. TinyClaw’s repository exhibits exactly these maintainability risks.</p>
+<p>Running a personal AI assistant across Discord, WhatsApp, and Telegram requires separate agent instances, isolated workspaces, and manual context switching. Teams need multi-agent collaboration with persistent chat rooms and a web dashboard, but most tooling ties a single agent to a single channel without a shared queue or plugin system.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p>TinyClaw is a team of AI agents that functions as a personal assistant, running multiple isolated agents with specialized roles and routing messages via a <code>@agent_id</code> syntax. The code base is organized into four channel‑specific TypeScript clients—<code>src/discord-client.ts</code>, <code>src/telegram-client.ts</code>, <code>src/whatsapp-client.ts</code>, and <code>src/queue-processor.ts</code>—each invoked from the CLI entry point <code>bin/tinyclaw</code> (or <code>./tinyclaw.sh</code>). Shared shell helpers live in <code>lib/</code> (<code>agents.sh</code>, <code>common.sh</code>, <code>daemon.sh</code>, <code>messaging.sh</code>, <code>setup-wizard.sh</code>, <code>heartbeat-cron.sh</code>, <code>update.sh</code>). Configuration is gathered by the interactive wizard in <code>lib/setup-wizard.sh</code> and stored as environment variables; AI providers (Anthropic Claude, OpenAI GPT) are selected there. The system uses a file‑based queue (<code>lib/messaging.sh</code>) to avoid race conditions and runs inside a tmux session for always‑on availability.</p>
+<p>tinyclaw is a TypeScript monorepo forked from TinyAGI/tinyagi. The web portal lives in <code>tinyoffice/</code> (177 files, Next.js/React). Backend code is split across <code>packages/</code> (79 files): <code>core</code> for agents, plugins, queues, and pairing; <code>server</code> for the REST API and SQLite task database; <code>cli</code> for installation and daemon control; <code>channels</code> for Discord, WhatsApp, and Telegram clients; <code>teams</code> for chat rooms and routing; and <code>visualizer</code> for the TUI. Agent skills live in <code>.agents/</code> (31 files). Execution starts at <code>packages/cli/src/agent.ts</code> (<code>run</code>), <code>packages/main/src/index.ts</code> (<code>processMessage</code>), and <code>packages/server/src/index.ts</code>.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>The internal call graph contains four modules (<code>src/discord-client</code>, <code>src/queue-processor</code>, <code>src/telegram-client</code>, <code>src/whatsapp-client</code>) with <strong>zero import edges</strong> and <strong>no circular dependencies</strong>, simplifying changes to individual channels. Execution starts at <code>bin/tinyclaw</code> → <code>lib/setup-wizard.sh</code> → <code>lib/daemon.sh</code>, which spawns the three client processes and the queue processor. Each client handles its respective channel’s incoming messages, pushes them onto the shared file queue, and the queue processor dispatches them to the configured AI provider. The modules are otherwise independent; a modification to one client does not ripple through the others, but the duplicated 6‑line blocks (108 occurrences across six files) and nesting depth of up to eight indicate that future changes risk introducing inconsistencies.</p>
+<p>The CLI entry point <code>run</code> in <code>packages/cli/src/agent.ts:418</code> reaches 54 functions and writes to the filesystem via <code>fs.appendFileSync</code> through <code>log</code>. The server entry point receives messages through <code>processMessage</code> in <code>packages/main/src/index.ts:43</code>, which reaches 46 functions. A traced network path goes <code>handler -&gt; onEvent -&gt; checkOutgoingQueue</code>, calling <code>client.users.fetch</code>.</p>
+<p>Control funnels through a small set of hubs. <code>cn</code> in <code>tinyoffice/src/lib/utils.ts</code> is called from 115 places. <code>apiFetch</code> in <code>tinyoffice/src/lib/api.ts</code> has 56 callers; <code>getDb</code> in <code>packages/core/src/queues.ts</code> and <code>packages/server/src/tasks-db.ts</code> has 41. <code>log</code> has 54 call sites. The internal module graph shows 4 modules with 0 import edges and no cycles among the 18 statically analyzed files, so cross-module coupling is light but unmapped beyond that sample.</p>
+<p>File ownership: <code>tinyoffice/src/lib/api.ts</code> defines <code>getApiBase</code>, <code>checkConnection</code>, and <code>getAgents</code> (62 functions, 19 types). <code>packages/server/src/tasks-db.ts</code> owns <code>getDb</code>, <code>rowToProject</code>, and <code>rowToTask</code> and touches both the database and filesystem. <code>packages/core/src/queues.ts</code> defines <code>initQueueDb</code> and <code>enqueueMessage</code>. <code>packages/core/src/pairing.ts</code> performs the repository&#39;s single cryptographic operation (<code>randomPairingCode</code>).</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<pre data-lang="bash"><code># 1. Clone the repository (use the exact URL)
-git clone https://github.com/moses-y/tinyclaw.git
+<p>Clone the repository and install dependencies:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/tinyclaw
 cd tinyclaw
-
-# 2. Install dependencies
-npm install
-
-# 3. Start the interactive setup wizard (collects tokens, workspace name, AI provider)
-./tinyclaw start   # or: bin/tinyclaw start</code></pre>
-<p>The wizard writes a minimal config under <code>lib/</code> and launches the daemon. Required environment variables (bot tokens, API keys) are captured during setup; no manual editing of config files is needed for a basic deployment.</p>
-<h3 id="real-world-use">Real‑World Use</h3>
-<p>A distributed team wants an always‑on assistant that can answer queries on both Discord and Telegram. They add a new agent by editing <code>lib/agents.sh</code> and assign it an <code>@agent_id</code>. When a user mentions the ID, the relevant client posts the message to the file queue; the queue processor forwards it to the selected AI model (Claude Sonnet, for example). The team monitors activity with <code>tinyclaw logs queue</code> and can restart individual channels without affecting the others, thanks to the isolated client architecture.</p>
+npm install &amp;&amp; npm run build</code></pre>
+<p>The README documents running <code>tinyagi</code> after global install via <code>scripts/install.sh</code>, or <code>npx tinyagi start</code> from source. Binaries exist at <code>bin/tinyagi</code> and <code>bin/tinyclaw</code>. Configuration is file-based; the Docker example passes <code>ANTHROPIC_API_KEY</code> at runtime and persists data to a <code>tinyagi-data</code> volume. The API binds to <code>http://localhost:3777</code>. No environment variable file is committed in the repository.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A user adds Discord as a channel through <code>packages/channels/src/discord.ts</code>, which handles file downloads (<code>downloadFile</code>), message splitting (<code>splitMessage</code>), and outbound API calls. Messages enter the SQLite queue via <code>enqueueMessage</code> in <code>packages/core/src/queues.ts</code>, are claimed by agents in <code>packages/core/src/agent.ts</code>, and results stream to the TinyOffice dashboard in <code>tinyoffice/</code> through SSE events defined in <code>packages/server/src/sse.ts</code>.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<ul><li><strong>Duplicated code blocks</strong> – 108 repeated 6‑line segments across <code>lib/common.sh</code>, <code>scripts/remote-install.sh</code>, <code>src/discord-client.ts</code>, <code>src/telegram-client.ts</code> … (extract shared helpers; DRY the logic).</li><li><strong>Deep nesting</strong> – Max indentation depth of 8 in <code>src/discord-client.ts</code>, <code>src/telegram-client.ts</code>, <code>src/whatsapp-client.ts</code>; flatten with guard clauses.</li><li><strong>High branching density</strong> – 108 branch points over 368 lines in <code>src/telegram-client.ts</code>; decompose decision logic (strategy or table dispatch).</li><li><strong>No test files</strong> – repository‑wide untested code paths.</li><li><strong>No LICENSE file</strong> – unclear usage/redistribution rights.</li></ul>
-<p><strong>Code‑health audit (static analysis):</strong></p>
-<ul><li><strong>HIGH</strong> – Pin third‑party GitHub Actions to a commit SHA (<code>.github/workflows/release.yml</code> uses <code>softprops/action-gh-release@v1</code>); a tag can move and run with whatever owner last pushed.</li><li><strong>MEDIUM</strong> – Enable Dependabot or Renovate (one manifest, no update bot configured).</li><li><strong>MEDIUM</strong> – Gate pull requests on a dependency vulnerability scan (no scan in CI).</li><li><strong>MEDIUM</strong> – Set <code>persist-credentials: false</code> on checkout (<code>.github/workflows/release.yml</code> keeps the token for later steps).</li><li><strong>LOW</strong> – Add <code>timeout-minutes</code> to workflow jobs (release workflow declares no job timeout).</li></ul>
+<p>Static analysis found 7 findings (4 high, 3 medium), not opinion:</p>
+<ul><li>High - Duplicated code blocks: 108 repeated 6-line blocks across 6 files including <code>lib/common.sh</code>, <code>scripts/remote-install.sh</code>, <code>src/discord-client.ts</code>, and <code>src/telegram-client.ts</code></li><li>High - Deep nesting: maximum indentation depth 8 in <code>src/discord-client.ts</code>, <code>src/telegram-client.ts</code>, and <code>src/whatsapp-client.ts</code></li><li>Medium - High branching density: 108 branch points over 368 lines in <code>src/telegram-client.ts</code></li><li>High - No test files: 144 source files with zero tests</li><li>High - No lockfile: <code>package.json</code> manifests lack a committed lockfile, so builds are non-reproducible</li></ul>
+<p>Repository structure also shows CI is present via GitHub Actions, a Dockerfile exists, and no committed secrets were found, but there is no lockfile and no test suite.</p>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>TinyClaw delivers a functional, multi‑channel AI assistant with a clean modular structure and no circular dependencies, making it straightforward to add or remove channels. However, the code base suffers from extensive duplication, deep nesting, high branching density, missing tests, and no license—issues that raise maintenance overhead and limit production readiness. It is suitable for prototyping or internal use; any deployment that expects regular updates, compliance, or long‑term support should address the audit findings first.</p>
+<p>tinyclaw is a working multi-agent assistant with real channel integrations, a SQLite queue, and a React dashboard. It is early-stage, untested, and has dependency hygiene issues (no lockfile, unpinned actions) that make it risky to run in production without a remediation pass.</p>
             </div>
 
             
@@ -115,16 +112,16 @@ npm install
                         <span class="an-lab">Deployment readiness</span>
                         <div class="an-score">5<span>/7</span></div>
                         <ul class="an-checks">
-                            <li class="no"><span aria-hidden="true">&#10007;</span>Container image</li><li class="ok"><span aria-hidden="true">&#10003;</span>CI pipeline</li><li class="ok"><span aria-hidden="true">&#10003;</span>Lockfile committed</li><li class="no"><span aria-hidden="true">&#10007;</span>Test suite</li><li class="ok"><span aria-hidden="true">&#10003;</span>README</li><li class="ok"><span aria-hidden="true">&#10003;</span>License</li><li class="ok"><span aria-hidden="true">&#10003;</span>No committed secrets</li>
+                            <li class="ok"><span aria-hidden="true">&#10003;</span>Container image</li><li class="ok"><span aria-hidden="true">&#10003;</span>CI pipeline</li><li class="no"><span aria-hidden="true">&#10007;</span>Lockfile committed</li><li class="no"><span aria-hidden="true">&#10007;</span>Test suite</li><li class="ok"><span aria-hidden="true">&#10003;</span>README</li><li class="ok"><span aria-hidden="true">&#10003;</span>License</li><li class="ok"><span aria-hidden="true">&#10003;</span>No committed secrets</li>
                         </ul>
                     </div>
                     <div class="an-card">
                         <span class="an-lab">Composition</span>
-                        <div class="an-score">33<span> files</span></div>
+                        <div class="an-score">328<span> files</span></div>
                         <ul class="an-bars">
-                            <li><span>Shell</span><i style="width:100%"></i><b>14</b></li><li><span>Markdown</span><i style="width:50%"></i><b>7</b></li><li><span>JSON</span><i style="width:29%"></i><b>4</b></li><li><span>TypeScript</span><i style="width:29%"></i><b>4</b></li><li><span>YAML</span><i style="width:7%"></i><b>1</b></li>
+                            <li><span>TypeScript</span><i style="width:100%"></i><b>74</b></li><li><span>TSX</span><i style="width:86%"></i><b>64</b></li><li><span>JSON</span><i style="width:62%"></i><b>46</b></li><li><span>Markdown</span><i style="width:58%"></i><b>43</b></li><li><span>Shell</span><i style="width:14%"></i><b>10</b></li><li><span>YAML</span><i style="width:7%"></i><b>5</b></li>
                         </ul>
-                        <p class="an-fw"><span>React</span></p>
+                        <p class="an-fw"><span>React</span><span>Next.js</span><span>Docker</span></p>
                     </div>
                 </div>
 
@@ -138,7 +135,7 @@ npm install
                 <div class="an-block">
                     <span class="an-lab">Findings</span>
                     <ul class="an-findings">
-                        <li><span class="an-sev sev-medium">Medium</span><span>No test files detected - untested code paths <code>repository-wide</code></span></li>
+                        <li><span class="an-sev sev-medium">Medium</span><span>No test files detected - untested code paths <code>repository-wide</code></span></li><li><span class="an-sev sev-low">Low</span><span>Dependencies declared without a lockfile - non-reproducible builds <code>package.json</code></span></li>
                     </ul>
                 </div>
 
