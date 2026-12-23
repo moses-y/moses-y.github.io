@@ -95,7 +95,7 @@ Keeper: **n8n** (B-, 70.1). Mean grade across the 3 audited members is 62.8. Eve
 | --- | --- | --- | --- | --- |
 | **n8n** | Web & Interfaces | TypeScript | B- 70.1 | 17556 |
 | n8n-as-code | Agent Skills & Plugins | TypeScript | C- 59.6 | 357 |
-| VibeWorkflowPlatform | Web & Interfaces | TypeScript | C- 58.8 | 2203 |
+| VibeWorkflowPlatform | Web & Interfaces | TypeScript | C- 58.7 | 2203 |
 
 ### c011 - 3 repositories
 
@@ -148,23 +148,23 @@ Keeper: **oh-my-openagent** (C, 60.8). Mean grade across the 2 audited members i
 
 Crosses a domain boundary: 1 AI & Data, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **AgenticTrading** (C-, 56.3). Mean grade across the 2 audited members is 54.3. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **AgenticTrading** (C-, 56.2). Mean grade across the 2 audited members is 54.3. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **AgenticTrading** | AI & Data | Python | C- 56.3 | 539 |
+| **AgenticTrading** | AI & Data | Python | C- 56.2 | 539 |
 | TradingAgents | Web & Interfaces | TypeScript | C- 52.4 | 73 |
 
 ### c019 - 2 repositories
 
 Crosses a domain boundary: 1 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **altersend** (C+, 69.9). Mean grade across the 2 audited members is 64. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **altersend** (C+, 69.9). Mean grade across the 2 audited members is 64.1. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **altersend** | Web & Interfaces | TypeScript | C+ 69.9 | 1029 |
-| alt-sendme | Systems & Infra | Rust | C- 58.1 | 116 |
+| alt-sendme | Systems & Infra | Rust | C- 58.2 | 116 |
 
 ### c023 - 2 repositories
 
@@ -264,13 +264,13 @@ Keeper: **openskills** (B+, 82.7). Mean grade across the 6 audited members is 69
 
 All 3 in Web & Interfaces.
 
-Keeper: **BeautySmart** (C, 64.8). Mean grade across the 3 audited members is 52.2. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **BeautySmart** (C, 64.7). Mean grade across the 3 audited members is 52. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **BeautySmart** | Web & Interfaces | PHP | C 64.8 | 6221 |
-| Multi-Beauty-Salon-Web-Application-In-ReactJS-Firebase | Web & Interfaces | JavaScript | D 47.9 | 23896 |
-| Salon-Management-System | Web & Interfaces | PHP | D 43.8 | 170 |
+| **BeautySmart** | Web & Interfaces | PHP | C 64.7 | 6221 |
+| Multi-Beauty-Salon-Web-Application-In-ReactJS-Firebase | Web & Interfaces | JavaScript | D 47.8 | 23896 |
+| Salon-Management-System | Web & Interfaces | PHP | D 43.6 | 170 |
 
 ### c009 - 3 repositories
 
@@ -282,18 +282,18 @@ Keeper: **FinRL** (C+, 65). Mean grade across the 3 audited members is 52.6. Eve
 | --- | --- | --- | --- | --- |
 | **FinRL** | AI & Data | Jupyter Notebook | C+ 65 | 195 |
 | tensortrade | AI & Data | Python | C- 53.1 | 153 |
-| TradeMaster | AI & Data | Python | F 39.7 | 776 |
+| TradeMaster | AI & Data | Python | F 39.6 | 776 |
 
 ### c010 - 3 repositories
 
 All 3 in Web & Interfaces.
 
-Keeper: **OpenHands** (B-, 71.6). Mean grade across the 3 audited members is 58. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **OpenHands** (B-, 71.6). Mean grade across the 3 audited members is 59. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **OpenHands** | Web & Interfaces | TypeScript | B- 71.6 | 2658 |
-| Personal_AI_Infrastructure | Web & Interfaces | TypeScript | C 61 | 1548 |
+| Personal_AI_Infrastructure | Web & Interfaces | TypeScript | C 63.9 | 1548 |
 | learn-anything.xyz | Web & Interfaces | TypeScript | D 41.4 | 209 |
 
 ### c014 - 2 repositories
@@ -311,11 +311,11 @@ Keeper: **YOLOv8_Segmentation_DeepSORT_TRACKING_SpeedEstimation** (C-, 50.2). Me
 
 All 2 in Web & Interfaces.
 
-Keeper: **maplibre-gl-lidar** (B-, 73.2). Mean grade across the 2 audited members is 71.2. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **maplibre-gl-lidar** (B-, 73.1). Mean grade across the 2 audited members is 71.2. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **maplibre-gl-lidar** | Web & Interfaces | TypeScript | B- 73.2 | 69 |
+| **maplibre-gl-lidar** | Web & Interfaces | TypeScript | B- 73.1 | 69 |
 | maplibre-gl-usgs-lidar | Web & Interfaces | TypeScript | C+ 69.2 | 44 |
 
 ### c016 - 2 repositories
