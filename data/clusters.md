@@ -68,7 +68,7 @@ Keeper: **Lead-Generation** (C, 61.1). Mean grade across the 4 audited members i
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **Lead-Generation** | AI & Data | Python | C 61.1 | 56 |
-| google-maps-scraper | Systems & Infra | Go | C 60.4 | 90 |
+| google-maps-scraper | Systems & Infra | Go | C 60.3 | 90 |
 | googlemaps-scraper | Knowledge & Content |  | C- 58.7 | 93 |
 | Google-Maps-Scrapper | AI & Data | Python | C- 52.3 | 6 |
 
@@ -254,7 +254,7 @@ Keeper: **openskills** (B+, 82.5). Mean grade across the 6 audited members is 68
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **openskills** | Agent Skills & Plugins | TypeScript | B+ 82.5 | 94 |
-| skills | Agent Skills & Plugins | TypeScript | B 79.8 | 67 |
+| skills | Agent Skills & Plugins | TypeScript | B 79.7 | 67 |
 | mercury-agent-skills | Agent Skills & Plugins | JavaScript | B 75.3 | 151 |
 | brooklyn-skills | Agent Skills & Plugins | JavaScript | B- 71.1 | 24 |
 | Remotion-skills | Agent Skills & Plugins | TypeScript | C- 52.9 | 267 |
@@ -355,23 +355,23 @@ Keeper: **graph_maker** (C, 61.6). Mean grade across the 2 audited members is 59
 
 All 2 in AI & Data.
 
-Keeper: **awesome-llm-apps** (C-, 54.4). Mean grade across the 2 audited members is 50.6. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **awesome-llm-apps** (C-, 54.4). Mean grade across the 2 audited members is 50.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **awesome-llm-apps** | AI & Data | Python | C- 54.4 | 1073 |
-| awesome-ai-apps | AI & Data | Python | D 46.9 | 666 |
+| awesome-ai-apps | AI & Data | Python | D 46.7 | 666 |
 
 ### c024 - 2 repositories
 
 All 2 in AI & Data.
 
-Keeper: **client-python** (B, 78.1). Mean grade across the 2 audited members is 70.8. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **client-python** (B, 78.1). Mean grade across the 2 audited members is 70.7. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **client-python** | AI & Data | Python | B 78.1 | 301 |
-| twelvedata-python | AI & Data | Python | C 63.4 | 40 |
+| twelvedata-python | AI & Data | Python | C 63.3 | 40 |
 
 ### c025 - 2 repositories
 
