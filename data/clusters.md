@@ -101,12 +101,12 @@ Keeper: **n8n** (B-, 70.1). Mean grade across the 3 audited members is 62.8. Eve
 
 Crosses a domain boundary: 2 AI & Data, 1 Agent Skills & Plugins. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **mcp-memory-service** (C, 64.7). Mean grade across the 3 audited members is 63.6. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **MemMachine** (C+, 66.4). Mean grade across the 3 audited members is 64.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **mcp-memory-service** | Agent Skills & Plugins | Python | C 64.7 | 1147 |
-| MemMachine | AI & Data | Python | C 63.7 | 706 |
+| **MemMachine** | AI & Data | Python | C+ 66.4 | 706 |
+| mcp-memory-service | Agent Skills & Plugins | Python | C 64.7 | 1147 |
 | MARM-Systems | AI & Data | Python | C 62.3 | 124 |
 
 ### c012 - 3 repositories
@@ -181,23 +181,23 @@ Keeper: **mlx-audio** (B-, 71.1). Mean grade across the 2 audited members is 70.
 
 Crosses a domain boundary: 1 Mobile, 1 Systems & Infra. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **android-sms-gateway** (C, 60.3). Mean grade across the 2 audited members is 54.6. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **android-sms-gateway** (C, 60.2). Mean grade across the 2 audited members is 54.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **android-sms-gateway** | Mobile | Kotlin | C 60.3 | 335 |
+| **android-sms-gateway** | Mobile | Kotlin | C 60.2 | 335 |
 | httpsms | Systems & Infra | Go | D 48.9 | 430 |
 
 ### c030 - 2 repositories
 
 Crosses a domain boundary: 1 AI & Data, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **gpu-hot** (C, 62.9). Mean grade across the 2 audited members is 53.2. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **gpu-hot** (C, 62.9). Mean grade across the 2 audited members is 53.1. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **gpu-hot** | Web & Interfaces | JavaScript | C 62.9 | 68 |
-| nvitop | AI & Data | Python | D 43.5 | 116 |
+| nvitop | AI & Data | Python | D 43.4 | 116 |
 
 ### c032 - 2 repositories
 
@@ -415,7 +415,7 @@ Keeper: **build123d** (B-, 71.1). Mean grade across the 2 audited members is 70.
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **build123d** | AI & Data | Python | B- 71.1 | 649 |
-| cadquery | AI & Data | Python | B- 70.8 | 209 |
+| cadquery | AI & Data | Python | B- 70.7 | 209 |
 
 ### c031 - 2 repositories
 
