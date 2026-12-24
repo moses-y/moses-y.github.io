@@ -25,7 +25,7 @@ Keeper: **cezar** (B+, 82.5). Mean grade across the 7 audited members is 71.5. E
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **cezar** | Web & Interfaces | TypeScript | B+ 82.5 | 1915 |
-| agent-orchestrator | Web & Interfaces | TypeScript | B 79.7 | 315 |
+| agent-orchestrator | Web & Interfaces | TypeScript | B 79.6 | 315 |
 | paseo | Web & Interfaces | TypeScript | B 77.6 | 1647 |
 | manaflow | Web & Interfaces | TypeScript | B- 70 | 1730 |
 | mco | AI & Data | Python | C+ 66.7 | 568 |
@@ -186,7 +186,7 @@ Keeper: **android-sms-gateway** (C, 60.3). Mean grade across the 2 audited membe
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **android-sms-gateway** | Mobile | Kotlin | C 60.3 | 335 |
-| httpsms | Systems & Infra | Go | D 49 | 430 |
+| httpsms | Systems & Infra | Go | D 48.9 | 430 |
 
 ### c030 - 2 repositories
 
@@ -393,17 +393,17 @@ Keeper: **FileSync** (C, 63.2). Mean grade across the 2 audited members is 60.4.
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **FileSync** | Web & Interfaces | JavaScript | C 63.2 | 44 |
-| OpenDrop | Web & Interfaces | JavaScript | C- 57.6 | 12 |
+| OpenDrop | Web & Interfaces | JavaScript | C- 57.5 | 12 |
 
 ### c028 - 2 repositories
 
 All 2 in AI & Data.
 
-Keeper: **public-apis** (B+, 81.4). Mean grade across the 2 audited members is 72.3. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **public-apis** (B+, 81.3). Mean grade across the 2 audited members is 72.2. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **public-apis** | AI & Data | Python | B+ 81.4 | 22 |
+| **public-apis** | AI & Data | Python | B+ 81.3 | 22 |
 | awesome-opensource-ai | AI & Data | Python | C 63.1 | 8 |
 
 ### c029 - 2 repositories
