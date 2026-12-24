@@ -50,11 +50,11 @@ Keeper: **yogurt** (C+, 68.9). Mean grade across the 5 audited members is 57.9. 
 
 Crosses a domain boundary: 3 Mobile, 1 AI & Data. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **FluidVoice** (C, 62). Mean grade across the 4 audited members is 54. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **FluidVoice** (C+, 65.9). Mean grade across the 4 audited members is 55. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **FluidVoice** | Mobile | Swift | C 62 | 186 |
+| **FluidVoice** | Mobile | Swift | C+ 65.9 | 186 |
 | VoiceInk | Mobile | Swift | C- 57.3 | 231 |
 | pindrop | Mobile | Swift | C- 54.5 | 569 |
 | lipflow | AI & Data | Python | D 42.2 | 87 |
@@ -76,14 +76,14 @@ Keeper: **Lead-Generation** (C, 61.1). Mean grade across the 4 audited members i
 
 Crosses a domain boundary: 2 Agent Skills & Plugins, 2 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **open-second-brain** (A-, 85.5). Mean grade across the 4 audited members is 77.7. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **open-second-brain** (A-, 85.5). Mean grade across the 4 audited members is 79.1. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **open-second-brain** | Web & Interfaces | TypeScript | A- 85.5 | 2597 |
 | MegaMemory | Web & Interfaces | TypeScript | B 78.4 | 44 |
+| agentmemory | Agent Skills & Plugins | TypeScript | B 77.1 | 208 |
 | obsidian-mind | Agent Skills & Plugins | TypeScript | B 75.5 | 187 |
-| agentmemory | Agent Skills & Plugins | TypeScript | B- 71.5 | 208 |
 
 ### c008 - 3 repositories
 
@@ -170,11 +170,11 @@ Keeper: **altersend** (C+, 69.9). Mean grade across the 2 audited members is 64.
 
 Crosses a domain boundary: 1 AI & Data, 1 Mobile. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **mlx-audio** (B-, 71.1). Mean grade across the 2 audited members is 70.7. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **mlx-audio** (B-, 71). Mean grade across the 2 audited members is 70.6. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **mlx-audio** | AI & Data | Python | B- 71.1 | 574 |
+| **mlx-audio** | AI & Data | Python | B- 71 | 574 |
 | mlx-audio-swift | Mobile | Swift | B- 70.2 | 97 |
 
 ### c026 - 2 repositories
@@ -203,12 +203,12 @@ Keeper: **gpu-hot** (C, 62.9). Mean grade across the 2 audited members is 53.1. 
 
 Crosses a domain boundary: 1 AI & Data, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **ai-job-search** (B+, 84.2). Mean grade across the 2 audited members is 69.6. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **ai-job-search** (B+, 84.2). Mean grade across the 2 audited members is 71.2. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **ai-job-search** | AI & Data | Python | B+ 84.2 | 212 |
-| career-ops | Web & Interfaces | JavaScript | C- 55 | 99 |
+| career-ops | Web & Interfaces | JavaScript | C- 58.2 | 99 |
 
 ### c038 - 2 repositories
 
@@ -421,11 +421,11 @@ Keeper: **build123d** (B-, 71.1). Mean grade across the 2 audited members is 70.
 
 All 2 in Systems & Infra.
 
-Keeper: **rust-genai** (C+, 68.2). Mean grade across the 2 audited members is 68.1. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **rust-genai** (C+, 68.1). Mean grade across the 2 audited members is 68. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **rust-genai** | Systems & Infra | Rust | C+ 68.2 | 187 |
+| **rust-genai** | Systems & Infra | Rust | C+ 68.1 | 187 |
 | aisix | Systems & Infra | Rust | C+ 67.9 | 526 |
 
 ### c033 - 2 repositories
