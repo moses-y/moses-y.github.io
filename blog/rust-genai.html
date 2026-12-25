@@ -9,7 +9,7 @@
     <!-- Open Graph -->
     <meta property="og:title" content="rust genai - Moses Yebei">
     <meta property="og:description" content="Rust multiprovider generative AI client (Ollama, OpenAi, Anthropic, Gemini, DeepSeek, xAI/Grok, Groq,Cohere, ...)">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1504639725590-34d0984388bd?w=800&amp;h=400&amp;fit=crop&amp;q=80">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://moses-y.github.io/blog/rust-genai.html">
 
@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="rust genai">
     <meta name="twitter:description" content="Rust multiprovider generative AI client (Ollama, OpenAi, Anthropic, Gemini, DeepSeek, xAI/Grok, Groq,Cohere, ...)">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1504639725590-34d0984388bd?w=800&amp;h=400&amp;fit=crop&amp;q=80">
 
     <link rel="canonical" href="https://moses-y.github.io/blog/rust-genai.html">
 
@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>4 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -78,41 +78,29 @@
             </div>
 
             <div class="post-content numbered" id="post-content">
-                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real‑World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>Developers building Rust services that need to talk to many generative‑AI providers (OpenAI, Anthropic, Gemini, Ollama, Groq, etc.) must write and maintain separate client code for each API, handle divergent auth schemes, and keep streaming logic in sync. The library in this repo aims to eliminate that duplication by offering a single, ergonomic Rust façade over dozens of providers.</p>
+<p>Developers integrating generative AI must write separate HTTP clients for each provider because Ollama, OpenAI, Anthropic, Gemini, and others use different native protocols, auth schemes, and response shapes. That duplication raises maintenance cost and makes it hard to switch models or add providers in a single Rust service.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p><code>genai</code> implements a unified <strong>Chat</strong> and <strong>Embedding</strong> API that abstracts provider‑specific request/response formats. The core lives in <code>src/lib.rs</code> and re‑exports the public types. Provider adapters live under <code>src/adapter/adapters/&lt;provider&gt;/adapter_impl.rs</code> (e.g., <code>src/adapter/adapters/openai/adapter_impl.rs</code>, <code>src/adapter/adapters/anthropic/adapter_impl.rs</code>).</p>
-<p>Key files:</p>
-<ul><li><code>src/client/client_impl.rs</code> – resolves a model name, builds the HTTP request, and dispatches to the appropriate adapter.</li><li><code>src/chat/chat_request.rs</code> / <code>src/chat/chat_response.rs</code> – define the normalized request/response structures used by all callers.</li><li><code>src/adapter/dispatcher.rs</code> – runtime selector that maps a <code>ModelIden</code> to its adapter implementation.</li><li><code>examples/</code> – 18 short programs that show basic chat, authentication, tool use, image handling, and custom endpoint resolution.</li></ul>
-<p>The library therefore lets a consumer write code like:</p>
-<pre data-lang="rust"><code>use genai::{Client, ChatOptions};
-
-let client = Client::default();               // picks default auth from env
-let opts = ChatOptions::default().with_temperature(0.7);
-let resp = client.exec_chat(&quot;gpt-4o-mini&quot;, &quot;Hello&quot;, opts).await?;</code></pre>
-<p>No provider‑specific code is required beyond the model identifier.</p>
+<p><code>rust-genai</code> is a Rust multiprovider generative AI client. It exposes one <code>Client</code> API from <code>src/lib.rs</code> and routes requests through provider adapters under <code>src/adapter/adapters/</code>, including <code>anthropic</code>, <code>gemini</code>, <code>openai</code>, <code>ollama</code>, <code>bedrock</code>, <code>vertex</code>, and <code>xai</code>. Core chat types live in <code>src/chat/</code> (for example <code>chat_message.rs</code>, <code>chat_request.rs</code>, <code>chat_options.rs</code>), while <code>examples/</code> contains 32 usage files and <code>tests/</code> holds 174 test files.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts in the example binaries (e.g., <code>examples/c00-readme.rs:52</code> → <code>main</code>). <code>main</code> builds a <code>Client</code> (<code>src/client/client_impl.rs</code>) and calls <code>exec_chat</code>.</p>
-<ul><li><code>exec_chat</code> (13 calls) resolves the model via <code>resolve_model_iden</code> (calls <code>all_model_names</code> → <code>list_model_names_for_end_target</code>) and then invokes the selected adapter’s <code>exec_chat</code> implementation.</li><li>The adapter implementation (e.g., <code>src/adapter/adapters/openai/adapter_impl.rs</code>) builds a provider‑specific request, hands it to <code>reqwest</code> (via <code>src/webc/web_client.rs</code>), and streams the response back through a unified <code>EventSourceStream</code>.</li><li>The streaming engine (<code>src/adapter/inter_stream.rs</code> and <code>src/webc/event_source_stream.rs</code>) normalizes chunks into the library’s <code>ChatResponse</code> type.</li></ul>
-<p>The most‑used internal symbols are <code>is_empty</code> (38 callers), <code>into_iter</code> (35 callers), and <code>exec_chat</code> (27 callers). The hub files with the widest blast radius are:</p>
-<ul><li><code>src/chat/message_content.rs</code> – 71 functions, referenced from 22 files.</li><li><code>src/chat/chat_options.rs</code> – 58 functions, referenced from 22 files.</li><li><code>src/adapter/adapter_types.rs</code> – central type definitions used by 9 files and calling a model for inference.</li></ul>
-<p>No cycle was detected in the import graph, but several adapters contain deep nesting (up to 14 indentation levels) that makes the control flow hard to follow.</p>
+<p>Execution starts at <code>main</code> in <code>examples/c00-readme.rs:52</code>, which reaches 193 functions. A traced path runs <code>main -&gt; all_model_names -&gt; list_model_names_for_end_target</code>, ending at a model call through <code>api_key</code>. The network path is <code>handle_record -&gt; state.client.request</code> in <code>tests/support/yakbak/server.rs</code>.</p>
+<p>Control concentrates in a few files. <code>src/client/client_impl.rs</code> owns <code>exec_chat</code>, <code>resolve_model_iden</code>, and <code>resolve_service_target</code>. <code>src/adapter/adapter_types.rs</code> defines <code>default_auth</code>, <code>default_endpoint</code>, <code>all_model_names</code>, <code>get_service_url</code>, and <code>to_web_request_data</code>, and it calls a model for inference. <code>src/chat/message_content.rs</code> is the most connected file (71 functions, called from 22 files). <code>exec_chat</code> is called from 27 places and <code>exec_chat_stream</code> from 16, so changes there have wide blast radius. <code>src/adapter/adapters/anthropic/adapter_impl.rs</code> has max indentation depth 14, making it the hardest file to modify safely. The measured import graph shows 0 internal modules and 0 circular dependencies, so there are no module cycles to untangle.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<pre data-lang="bash"><code># Clone the repository
-git clone https://github.com/moses-y/rust-genai
-cd rust-genai
-
-# Build and run the basic example (requires a valid API key in the environment)
-cargo run --example c00-readme</code></pre>
-<ul><li><strong>Configuration</strong> – The library reads auth tokens from environment variables (<code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, etc.) as shown in <code>src/resolver/auth_resolver.rs</code>. Custom endpoints can be supplied via <code>ServiceTargetResolver</code> (see <code>examples/c06-target-resolver.rs</code>).</li><li><strong>Running tests</strong> – <code>cargo test</code> executes 53 test files, including provider‑specific integration tests under <code>tests/</code>.</li><li><strong>Adding a new provider</strong> – Create a new adapter module under <code>src/adapter/adapters/&lt;name&gt;/</code>, implement the <code>Adapter</code> trait, and register it in <code>src/adapter/mod.rs</code>.</li></ul>
-<h3 id="real-world-use">Real‑World Use</h3>
-<p>A microservice that summarizes user‑generated text could instantiate a single <code>Client</code>, switch between <code>gpt-4o-mini</code> for fast cheap calls and <code>claude-3-5-sonnet</code> for higher‑quality output, and keep the same request construction code. The unified streaming response lets the service forward partial results to a WebSocket without provider‑specific handling.</p>
+<p>Clone the repo:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/rust-genai</code></pre>
+<p>Build with Cargo using <code>Cargo.toml</code> (24 declared dependencies). No <code>Cargo.lock</code> is committed, so builds are not currently reproducible. Configure provider access through environment variables, for example <code>GENAI_1_ENDPOINT</code> and <code>GENAI_1_API_KEY</code> for custom endpoints, or <code>OMLX_ENDPOINT</code> and <code>OMLX_API_KEY</code> for OMLX. Run an example such as <code>examples/c00-readme.rs</code> or <code>examples/c06-target-resolver.rs</code>. The README shows the call pattern:</p>
+<pre data-lang="rust"><code>let client = Client::new()?;
+let chat_res = client.exec_chat(&quot;gpt-5.4-mini-high&quot;, chat_req, None).await?;</code></pre>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team runs one Rust service that must send chat completions to OpenAI, Anthropic, or a local Ollama instance. They build a <code>ChatRequest</code> with <code>ChatMessage::system</code> and <code>ChatMessage::user</code>, then call <code>exec_chat</code> using a namespaced model string such as <code>anthropic::claude-3</code> or <code>ollama::llama3</code>, avoiding provider-specific HTTP code.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<ul><li><strong>High – Pin GitHub Actions</strong> – <code>.github/workflows/*</code> uses tag references (e.g., <code>dtolnay/rust-toolchain@stable</code>). Replace with commit SHAs.</li><li><strong>High – Vulnerable dependencies</strong> – <code>tokio@1</code> (CVE‑2021‑45710), <code>bytes@1.6</code> (CVE‑2026‑25541), <code>serde_with@3</code> (GHSA‑7gcf‑g7xr‑8hxj). Upgrade to patched versions and commit a lockfile.</li><li><strong>High – Missing Cargo.lock</strong> – No lockfile means non‑reproducible builds; run <code>cargo generate-lockfile</code> and commit <code>Cargo.lock</code>.</li><li><strong>Medium – Unrestricted GITHUB_TOKEN</strong> – <code>.github/workflows/yakbak-replay-tests.yml</code> lacks explicit permissions; add <code>contents: read</code>.</li><li><strong>Medium – No automated dependency updates</strong> – Add a <code>dependabot.yml</code> covering Rust crates and GitHub Actions.</li><li><strong>Medium – No vulnerability scan in CI</strong> – Insert <code>dependency-review-action</code> or <code>osv-scanner</code> into the workflow.</li><li><strong>Low – No job timeouts</strong> – Add <code>timeout-minutes</code> to workflow jobs to avoid runaway runs.</li></ul>
-<p>Additional observations: the repository contains a full test suite and documentation (<code>doc/for-llm/api-reference-for-llm.md</code>), but the deep nesting and duplicated example code increase maintenance cost.</p>
+<p>Static analysis found 36 findings (16 high, 15 medium, 5 low).</p>
+<ul><li>High: deep nesting in <code>src/adapter/adapters/anthropic/adapter_impl.rs</code>, <code>src/adapter/adapters/anthropic/streamer.rs</code>, and <code>src/adapter/adapters/cohere/streamer.rs</code> (max indentation depth 14).</li><li>High: 342 repeated 6-line blocks across 72 files, including <code>examples/c00-readme.rs</code>.</li><li>High: oversized files at 796 lines, including <code>src/adapter/adapters/anthropic/adapter_impl.rs</code>, <code>src/adapter/adapters/gemini/adapter_impl.rs</code>, and <code>tests/support/common_tests.rs</code>.</li></ul>
+<p>SDLC observations from file structure:</p>
+<ul><li>High - No <code>Cargo.lock</code> committed beside <code>Cargo.toml</code> - non-reproducible builds.</li><li>High - GitHub Actions use unpinned tags (<code>dtolnay/rust-toolchain@stable</code>) instead of commit SHAs.</li><li>Medium - No Dependabot or Renovate configured.</li><li>Medium - No dependency vulnerability scan in CI.</li><li>Medium - Workflow <code>yakbak-replay-tests.yml</code> declares no <code>permissions</code> for <code>GITHUB_TOKEN</code>.</li><li>Low - Workflow <code>yakbak-replay-tests.yml</code> declares no <code>timeout-minutes</code>.</li></ul>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p><code>rust-genai</code> delivers a practical, single‑point API for many LLM providers, reducing boilerplate for Rust services. The codebase is functional and well‑tested but suffers from high‑severity dependency and CI hygiene issues, and some adapters are overly complex. It is suitable for teams comfortable with Rust who need multi‑provider support and can allocate effort to address the highlighted health concerns.</p>
+<p>The library provides real multi-provider abstraction with broad adapter coverage, but it carries significant maintainability debt: deep nesting, widespread duplication, missing lockfile, and unpinned CI actions. It is usable for evaluation or internal tooling, but not safe to ship in production without refactoring and dependency hygiene.</p>
             </div>
 
             
@@ -129,9 +117,9 @@ cargo run --example c00-readme</code></pre>
                     </div>
                     <div class="an-card">
                         <span class="an-lab">Composition</span>
-                        <div class="an-score">187<span> files</span></div>
+                        <div class="an-score">391<span> files</span></div>
                         <ul class="an-bars">
-                            <li><span>Rust</span><i style="width:100%"></i><b>161</b></li><li><span>Markdown</span><i style="width:7%"></i><b>11</b></li><li><span>YAML</span><i style="width:1%"></i><b>2</b></li><li><span>TOML</span><i style="width:1%"></i><b>2</b></li>
+                            <li><span>Rust</span><i style="width:100%"></i><b>261</b></li><li><span>Markdown</span><i style="width:7%"></i><b>17</b></li><li><span>JSON</span><i style="width:1%"></i><b>3</b></li><li><span>YAML</span><i style="width:1%"></i><b>2</b></li><li><span>TOML</span><i style="width:1%"></i><b>2</b></li>
                         </ul>
                         
                     </div>
