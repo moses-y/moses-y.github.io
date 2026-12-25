@@ -20,7 +20,7 @@ Each group names a keeper: the highest-graded member, breaking ties on stars and
 
 Crosses a domain boundary: 6 Web & Interfaces, 1 AI & Data. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **cezar** (B+, 82.5). Mean grade across the 7 audited members is 71.4. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **cezar** (B+, 82.5). Mean grade across the 7 audited members is 71.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Keeper: **cezar** (B+, 82.5). Mean grade across the 7 audited members is 71.4. E
 | manaflow | Web & Interfaces | TypeScript | C+ 69.9 | 1730 |
 | mco | AI & Data | Python | C+ 66.6 | 568 |
 | parallel-code | Web & Interfaces | TypeScript | C 62.5 | 254 |
-| orca | Web & Interfaces | TypeScript | C 61.6 | 6335 |
+| orca | Web & Interfaces | TypeScript | C 62.1 | 6335 |
 
 ### c003 - 5 repositories
 
@@ -454,23 +454,23 @@ Keeper: **atomic-mail-agentic** (B-, 71). Mean grade across the 2 audited member
 
 All 2 in Systems & Infra.
 
-Keeper: **monocode** (C+, 65.7). Mean grade across the 2 audited members is 63.2. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **monocode** (C+, 65.7). Mean grade across the 2 audited members is 63.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **monocode** | Systems & Infra | Rust | C+ 65.7 | 1090 |
-| jcode | Systems & Infra | Rust | C 60.7 | 1352 |
+| jcode | Systems & Infra | Rust | C 61.4 | 1352 |
 
 ### c036 - 2 repositories
 
 All 2 in AI & Data.
 
-Keeper: **tiny-voca** (C-, 59.7). Mean grade across the 2 audited members is 55.1. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **tiny-voca** (C-, 59.7). Mean grade across the 2 audited members is 55. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **tiny-voca** | AI & Data | Python | C- 59.7 | 50 |
-| tiny-tts | AI & Data | Python | C- 50.5 | 57 |
+| tiny-tts | AI & Data | Python | C- 50.3 | 57 |
 
 ### c037 - 2 repositories
 
@@ -518,4 +518,4 @@ Keeper: **train-llm-from-scratch** (C-, 56.2). Mean grade across the 2 audited m
 
 ---
 
-Generated from data/clusters.json built 2026-12-24. Regenerate with `node src/stages/build-relations.js`.
+Generated from data/clusters.json built 2026-12-25. Regenerate with `node src/stages/build-relations.js`.
