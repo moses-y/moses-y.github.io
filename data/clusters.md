@@ -63,11 +63,11 @@ Keeper: **FluidVoice** (C+, 65.9). Mean grade across the 4 audited members is 55
 
 Crosses a domain boundary: 2 AI & Data, 1 Knowledge & Content, 1 Systems & Infra. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **Lead-Generation** (C, 61.1). Mean grade across the 4 audited members is 58.1. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **Lead-Generation** (C, 60.9). Mean grade across the 4 audited members is 58. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **Lead-Generation** | AI & Data | Python | C 61.1 | 56 |
+| **Lead-Generation** | AI & Data | Python | C 60.9 | 56 |
 | google-maps-scraper | Systems & Infra | Go | C 60.3 | 90 |
 | googlemaps-scraper | Knowledge & Content |  | C- 58.7 | 93 |
 | Google-Maps-Scrapper | AI & Data | Python | C- 52.3 | 6 |
@@ -81,9 +81,9 @@ Keeper: **open-second-brain** (A-, 85.5). Mean grade across the 4 audited member
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **open-second-brain** | Web & Interfaces | TypeScript | A- 85.5 | 2597 |
-| MegaMemory | Web & Interfaces | TypeScript | B 78.4 | 44 |
+| MegaMemory | Web & Interfaces | TypeScript | B 78.3 | 44 |
 | agentmemory | Agent Skills & Plugins | TypeScript | B 77.1 | 208 |
-| obsidian-mind | Agent Skills & Plugins | TypeScript | B 75.5 | 187 |
+| obsidian-mind | Agent Skills & Plugins | TypeScript | B 75.4 | 187 |
 
 ### c008 - 3 repositories
 
@@ -344,11 +344,11 @@ Keeper: **livecc** (D, 44.7). Mean grade across the 2 audited members is 43. Eve
 
 All 2 in AI & Data.
 
-Keeper: **graph_maker** (C, 61.6). Mean grade across the 2 audited members is 59.5. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **graph_maker** (C, 61.4). Mean grade across the 2 audited members is 59.4. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **graph_maker** | AI & Data | Jupyter Notebook | C 61.6 | 16 |
+| **graph_maker** | AI & Data | Jupyter Notebook | C 61.4 | 16 |
 | knowledge_graph | AI & Data | Jupyter Notebook | C- 57.4 | 42 |
 
 ### c022 - 2 repositories
@@ -443,11 +443,11 @@ Keeper: **agentskills** (B, 78.4). Mean grade across the 2 audited members is 73
 
 All 2 in Web & Interfaces.
 
-Keeper: **atomic-mail-agentic** (B-, 71). Mean grade across the 2 audited members is 70.3. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **atomic-mail-agentic** (B-, 70.9). Mean grade across the 2 audited members is 70.2. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **atomic-mail-agentic** | Web & Interfaces | TypeScript | B- 71 | 424 |
+| **atomic-mail-agentic** | Web & Interfaces | TypeScript | B- 70.9 | 424 |
 | mails | Web & Interfaces | TypeScript | C+ 69.5 | 91 |
 
 ### c035 - 2 repositories
@@ -476,12 +476,12 @@ Keeper: **tiny-voca** (C-, 59.7). Mean grade across the 2 audited members is 55.
 
 All 2 in AI & Data.
 
-Keeper: **VoiceStudio** (C+, 69.3). Mean grade across the 2 audited members is 65. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **VoiceStudio** (C+, 69.3). Mean grade across the 2 audited members is 64.9. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **VoiceStudio** | AI & Data | Python | C+ 69.3 | 2062 |
-| voicebox | AI & Data | Python | C 60.6 | 677 |
+| voicebox | AI & Data | Python | C 60.5 | 677 |
 
 ### c039 - 2 repositories
 
