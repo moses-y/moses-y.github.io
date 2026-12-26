@@ -20,11 +20,11 @@ Each group names a keeper: the highest-graded member, breaking ties on stars and
 
 Crosses a domain boundary: 6 Web & Interfaces, 1 AI & Data. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **cezar** (B+, 82.5). Mean grade across the 7 audited members is 71.5. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **cezar** (B+, 82.4). Mean grade across the 7 audited members is 71.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **cezar** | Web & Interfaces | TypeScript | B+ 82.5 | 1915 |
+| **cezar** | Web & Interfaces | TypeScript | B+ 82.4 | 1915 |
 | agent-orchestrator | Web & Interfaces | TypeScript | B 79.6 | 315 |
 | paseo | Web & Interfaces | TypeScript | B 77.4 | 1647 |
 | manaflow | Web & Interfaces | TypeScript | C+ 69.9 | 1730 |
@@ -50,14 +50,14 @@ Keeper: **yogurt** (C+, 68.9). Mean grade across the 5 audited members is 57.9. 
 
 Crosses a domain boundary: 3 Mobile, 1 AI & Data. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **FluidVoice** (C+, 65.9). Mean grade across the 4 audited members is 55. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **FluidVoice** (C+, 65.9). Mean grade across the 4 audited members is 54.9. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **FluidVoice** | Mobile | Swift | C+ 65.9 | 186 |
 | VoiceInk | Mobile | Swift | C- 57.3 | 231 |
 | pindrop | Mobile | Swift | C- 54.4 | 569 |
-| lipflow | AI & Data | Python | D 42.2 | 87 |
+| lipflow | AI & Data | Python | D 42.1 | 87 |
 
 ### c005 - 4 repositories
 
@@ -236,12 +236,12 @@ Keeper: **AIUsage** (C+, 66.2). Mean grade across the 2 audited members is 65.8.
 
 Crosses a domain boundary: 1 Systems & Infra, 1 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **free-for-dev** (C+, 67.9). Mean grade across the 2 audited members is 65.1. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **free-for-dev** (C+, 67.9). Mean grade across the 2 audited members is 65. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
 | **free-for-dev** | Web & Interfaces | HTML | C+ 67.9 | 10 |
-| free-for-devs | Systems & Infra |  | C 62.3 | 3 |
+| free-for-devs | Systems & Infra |  | C 62.1 | 3 |
 
 ## Groups inside a single domain
 
@@ -454,11 +454,11 @@ Keeper: **atomic-mail-agentic** (B-, 70.9). Mean grade across the 2 audited memb
 
 All 2 in Systems & Infra.
 
-Keeper: **monocode** (C+, 65.7). Mean grade across the 2 audited members is 63.5. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **monocode** (C+, 65.5). Mean grade across the 2 audited members is 63.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **monocode** | Systems & Infra | Rust | C+ 65.7 | 1090 |
+| **monocode** | Systems & Infra | Rust | C+ 65.5 | 1090 |
 | jcode | Systems & Infra | Rust | C 61.4 | 1352 |
 
 ### c036 - 2 repositories
@@ -509,11 +509,11 @@ Keeper: **no-ai-slop** (B-, 74.3). Mean grade across the 2 audited members is 74
 
 All 2 in AI & Data.
 
-Keeper: **train-llm-from-scratch** (C-, 56.2). Mean grade across the 2 audited members is 49.5. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **train-llm-from-scratch** (C-, 56.1). Mean grade across the 2 audited members is 49.5. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **train-llm-from-scratch** | AI & Data | Python | C- 56.2 | 186 |
+| **train-llm-from-scratch** | AI & Data | Python | C- 56.1 | 186 |
 | minimind | AI & Data | Python | D 42.8 | 49 |
 
 ---
