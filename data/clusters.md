@@ -36,11 +36,11 @@ Keeper: **cezar** (B+, 82.4). Mean grade across the 7 audited members is 71.5. E
 
 Crosses a domain boundary: 3 Systems & Infra, 2 Web & Interfaces. That is the interesting case - the same shape of problem solved in two different parts of the estate.
 
-Keeper: **yogurt** (C+, 68.9). Mean grade across the 5 audited members is 57.9. Every member is audited, so the choice of keeper rests on evidence.
+Keeper: **yogurt** (C+, 68.7). Mean grade across the 5 audited members is 57.8. Every member is audited, so the choice of keeper rests on evidence.
 
 | repository | domain | language | grade | files |
 | --- | --- | --- | --- | --- |
-| **yogurt** | Web & Interfaces | TypeScript | C+ 68.9 | 1473 |
+| **yogurt** | Web & Interfaces | TypeScript | C+ 68.7 | 1473 |
 | hyprnote | Systems & Infra | Rust | C 60.9 | 3671 |
 | stenoai | Web & Interfaces | TypeScript | C- 58.4 | 62 |
 | murmure | Systems & Infra | Rust | C- 54.5 | 435 |
