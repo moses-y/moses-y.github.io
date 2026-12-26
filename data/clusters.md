@@ -70,7 +70,7 @@ Keeper: **Lead-Generation** (C, 60.9). Mean grade across the 4 audited members i
 | **Lead-Generation** | AI & Data | Python | C 60.9 | 56 |
 | google-maps-scraper | Systems & Infra | Go | C 60.3 | 90 |
 | googlemaps-scraper | Knowledge & Content |  | C- 58.6 | 93 |
-| Google-Maps-Scrapper | AI & Data | Python | C- 52.3 | 6 |
+| Google-Maps-Scrapper | AI & Data | Python | C- 52.1 | 6 |
 
 ### c006 - 4 repositories
 
