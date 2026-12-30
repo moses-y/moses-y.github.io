@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>November 12, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">TypeScript</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,34 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>teamai cli is a TypeScript project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with TypeScript or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Teams manage agent resources—skills, rules, MCP servers, models—manually across individual workspaces. There is no shared mechanism to initialize, sync, or enforce team-level AI configuration from a central git repository.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>TeamAI CLI is a TypeScript tool that initializes a team repo and syncs agent resources locally. Core logic lives in <code>src/</code>, while <code>packages/</code> contains provider and runtime implementations such as <code>packages/provider-git</code> and <code>packages/runtime-sandbox</code>. The <code>oxlint-plugin-teamai</code> folder ships lint rules for AI-generated code. Entry points include <code>src/init.ts</code>, <code>src/hook-handlers.ts</code>, and provider code under <code>src/providers/cnb/index.ts</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at named entry points. <code>init</code> in <code>src/init.ts:901</code> reaches 413 functions and is called from 5 places. <code>execute</code> in <code>src/hook-handlers.ts:86</code> reaches 401 functions but is not called internally, suggesting it is invoked by an external host. <code>authenticate</code>, <code>cloneRepo</code>, and <code>createRepo</code> in <code>src/providers/cnb/index.ts</code> handle provider-specific git and auth flows.</p>
+<p>Traced paths show short hops to side effects. <code>init</code> calls <code>writeFile</code>, writing to the filesystem via <code>fse.writeFile</code>. <code>authenticate</code> calls <code>writeNetrcToken</code>, which reads via <code>fs.readFileSync</code>. <code>cloneRepo</code> chains through <code>gitcodeRepoClone</code> and <code>getGitCodeToken</code> to <code>readNetrcToken</code>, also reading from the filesystem. <code>execute</code> reaches <code>takePendingVotesHint</code>, which deletes a sidecar file via <code>fs.promises.unlink</code>.</p>
+<p>Control concentrates in a few hubs. <code>src/utils/fs.ts</code> defines 25 functions including <code>isIgnored</code>, <code>expandHome</code>, <code>ensureDir</code>, <code>readFileSafe</code>, and <code>writeFile</code>; it is called from 109 files and performs filesystem and cryptographic operations. <code>src/types.ts</code> defines 25 functions and 50 classes or types, with 39 dependent files. <code>src/local-agent.ts</code> defines 114 functions and 16 classes, reading and writing files.</p>
+<p>The module graph has 447 internal modules and 1229 import edges. Fourteen modules sit in circular dependencies, including <code>src/wiki-engine/code-knowledge/code-extractors.ts</code>, <code>src/providers/tgit/rest-auth.ts</code>, and <code>src/resources/skills.ts</code>. Breaking these cycles requires extracting shared types or inverting dependencies, otherwise changes ripple across mutually reachable modules.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Install from npm:</p>
+<pre data-lang="bash"><code>npm install -g teamai-cli</code></pre>
+<p>Initialize against a team repository:</p>
+<pre data-lang="bash"><code>teamai init https://github.com/your-org/your-repo</code></pre>
+<p>Optionally scope to user:</p>
+<pre data-lang="bash"><code>teamai init https://github.com/your-org/your-repo --scope user</code></pre>
+<p>Build configuration lives in root <code>package.json</code> and per-package <code>package.json</code> files. No Dockerfile or Makefile is present, so there is no containerized or make-based build path documented in the repository structure.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team admin creates a protected git repo, runs <code>teamai init</code> once, and teammates sync skills, rules, and MCP configuration automatically on each AI session. The CLI reads from <code>fs.readFileSync</code> and writes via <code>fse.writeFile</code>, so local state is materialized on disk rather than held only in memory.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 117 measured findings: 24 high, 93 medium, 0 low. Eight files are oversized, including <code>src/types.ts</code>, <code>src/hooks.ts</code>, and <code>src/dashboard-collector.ts</code>. Thirteen hub modules exist, led by <code>src/types.ts</code>, <code>src/utils/logger.ts</code>, and <code>src/utils/fs.ts</code>. Twenty-six files show high branching density. Nine files participate in import cycles. Three files have deep nesting up to six indentation levels. 478 repeated six-line blocks appear across 141 test files.</p>
+<p>SDLC observations from structure:</p>
+<ul><li>Critical - Workflow <code>.github/workflows/codex-review-on-assign.yml</code> references <code>OPENAI_API_KEY</code> and <code>OPENAI_RESPONSES_API_ENDPOINT</code> where contributor-controlled input can reach a job holding credentials.</li><li>High - Third-party GitHub Actions are pinned to tags (<code>astral-sh/setup-uv@v10.1.0</code>, <code>openai/codex-action@v1.11</code>, <code>softprops/action-gh-release@v2</code>) rather than commit SHAs.</li><li>High - <code>src/index.ts</code> contains <code>exec()</code> over a computed runtime value.</li><li>Medium - No Dependabot or Renovate configured across 34 manifests.</li><li>Medium - No dependency vulnerability scan in CI pull requests.</li><li>Medium - <code>.github/workflows/ci.yml</code> checkout does not set <code>persist-credentials: false</code>.</li><li>Low - No <code>timeout-minutes</code> on CI jobs.</li></ul>
+<p>The repository also shows committed secrets: YES.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>TeamAI CLI is a mature, heavily instrumented TypeScript codebase with real entry points and traced side effects, but it carries significant maintainability debt: oversized files, hub modules, import cycles, and duplicated test logic. Security findings are serious, particularly committed secrets and unpinned workflow actions. Use it only after remediating the critical workflow secret exposure and the runtime <code>exec()</code> call.</p>
             </div>
 
             
