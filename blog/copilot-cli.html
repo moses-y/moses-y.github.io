@@ -9,7 +9,7 @@
     <!-- Open Graph -->
     <meta property="og:title" content="copilot cli - Moses Yebei">
     <meta property="og:description" content="GitHub Copilot CLI brings the power of Copilot coding agent directly to your terminal. ">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1504639725590-34d0984388bd?w=800&amp;h=400&amp;fit=crop&amp;q=80">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://moses-y.github.io/blog/copilot-cli.html">
 
@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="copilot cli">
     <meta name="twitter:description" content="GitHub Copilot CLI brings the power of Copilot coding agent directly to your terminal. ">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&amp;h=400&amp;fit=crop&amp;q=80">
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1504639725590-34d0984388bd?w=800&amp;h=400&amp;fit=crop&amp;q=80">
 
     <link rel="canonical" href="https://moses-y.github.io/blog/copilot-cli.html">
 
@@ -80,30 +80,23 @@
             <div class="post-content numbered" id="post-content">
                 <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>Developers working in terminals cannot access GitHub Copilot coding agent capabilities without switching to a web IDE or editor. This repository wraps Copilot’s agentic harness into a terminal-native tool so users can build, debug, and refactor code from the command line.</p>
+<p>Developers must leave their terminal to use GitHub Copilot’s coding agent, breaking workflow context. This repository is a fork of github/copilot-cli focused on containerizing and installing that CLI rather than implementing the agent itself.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p>The project installs and runs GitHub Copilot CLI on Linux, macOS, and Windows. The core runtime lives in <code>container/</code>, with <code>container/Dockerfile</code> building the container image and <code>container/entrypoint.sh</code> as the container entry point. Validation logic is in <code>container/smoke_test.py</code>, which defines 20 functions and 2 classes including <code>Failure</code>, <code>docker</code>, <code>container_name</code>, <code>run_args</code>, <code>run_to_completion</code>, <code>container_logs</code>, and <code>Client</code>. Installation is handled by <code>install.sh</code> at the repository root.</p>
+<p>The repository provides installation scripts and a container definition for GitHub Copilot CLI. The only analyzed code file is <code>container/smoke_test.py</code>, which defines 20 functions and 2 classes (<code>Failure</code>, <code>Client</code>). It owns Docker orchestration through <code>docker</code>, <code>container_name</code>, <code>run_args</code>, <code>run_to_completion</code>, and <code>container_logs</code>, plus validation via <code>check_git_workspace</code>, <code>check_runtime_environment</code>, <code>check_cli_version</code>, and <code>ensure_running</code>. Root-level <code>install.sh</code> handles binary installation. The <code>.github/</code> directory contains 15 YAML files for CI/CD and issue-triaging workflows. Despite the Python language tag, there are no internal import edges or modules; the static analyzer resolved only one code file.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution begins at <code>main</code> in <code>container/smoke_test.py:282</code>, which reaches one function and is called from one place. Control flows through a small set of hub functions. <code>Failure</code> is the widest blast radius, called from 11 distinct places including seven calls from <code>check_server</code> and two each from <code>check_cli_version</code> and <code>check_runtime_environment</code>. <code>docker</code> is called from 5 places, and <code>run_to_completion</code> from 5, with <code>run_to_completion</code> delegating to <code>container_name</code> and <code>run_args</code>. Two functions perform cryptographic or secret-generating operations, and one runs an external command, both owned by <code>container/smoke_test.py</code>.</p>
-<p>The module graph shows zero internal modules and zero import edges, meaning there is no internal coupling to map; the single analyzed file is self-contained. Changing <code>Failure</code>, <code>docker</code>, or <code>run_to_completion</code> touches the most call sites and carries the highest regression risk. No database, network, or filesystem effects beyond the traced external command and crypto operations are mapped in the provided analysis.</p>
+<p>Execution starts at <code>main</code> in <code>container/smoke_test.py:282</code>, which reaches only itself and is called from one place. From there, validation functions route through a small set of hubs. <code>Failure</code> is the widest blast radius, called from 11 distinct places; <code>check_server</code> alone calls it seven times and <code>docker</code> four times. <code>docker</code> is called from five places, and <code>run_to_completion</code> from five, with the latter also calling <code>container_name</code> and <code>run_args</code>. The internal call graph contains 38 resolved edges, all inside <code>container/smoke_test.py</code>. One function runs an external command and two perform cryptographic or secret-generating operations, but the analysis does not map which specific functions carry those effects. No module graph or cycles were detected because only one code file was analyzed. Changing <code>Failure</code> or <code>docker</code> has the highest regression risk.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<p>Build the container from <code>container/Dockerfile</code>. Install the CLI on macOS and Linux with:</p>
-<pre data-lang="bash"><code>curl -fsSL https://gh.io/copilot-install | bash</code></pre>
-<p>or via Homebrew:</p>
-<pre data-lang="bash"><code>brew install copilot-cli</code></pre>
-<p>On Windows, use WinGet:</p>
-<pre data-lang="bash"><code>winget install GitHub.Copilot</code></pre>
-<p>Launch with <code>copilot</code>. The README documents an active Copilot subscription as a prerequisite but does not commit environment variable names or config file paths in the repository structure, so those are not evidenced here.</p>
+<p>Clone the repo:</p>
+<pre data-lang="bash"><code>git clone https://github.com/moses-y/copilot-cli</code></pre>
+<p>Build the container using <code>container/Dockerfile</code>; no build command is evidenced in the repository. Install via root-level <code>install.sh</code>; the exact invocation is not documented in the static evidence. The README documents installing the official CLI with <code>curl -fsSL https://gh.io/copilot-install | bash</code>, Homebrew, WinGet, or <code>npm install -g @github/copilot</code>, then launching with <code>copilot</code>. Functions reference token, port, and Git workspace checks, but no environment variable names or config file paths are evidenced in the repository structure.</p>
 <h3 id="real-world-use">Real-World Use</h3>
-<p>A developer runs <code>copilot</code> in a local Git workspace, describes a refactor in natural language, reviews the proposed file changes, and approves execution. The CLI authenticates with the user’s existing GitHub account and operates on local repositories without leaving the terminal.</p>
+<p>A team runs the containerized CLI locally so developers can debug and refactor code through <code>copilot</code> without leaving the terminal. The smoke test validates container startup, rejects invalid ports, verifies CLI version, and confirms the runtime environment before the agent accepts tasks.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<p>Static analysis found one measured issue:</p>
-<ul><li>Med - High branching density in <code>install.sh</code>: 51 branch points over 153 lines. Decompose decision-heavy logic; consider table or strategy dispatch.</li></ul>
-<p>SDLC observations from structure:</p>
-<ul><li>Low - No job timeout set in <code>.github/workflows/close-invalid-pr-writer.yml</code>; 3 workflows declare no job timeout, risking overlapping runs at the six-hour platform default.</li><li>Low - No lockfile present in the repository.</li></ul>
-<p>Tests, CI, Dockerfile, and license are present; no committed secrets were found.</p>
+<p>Static analysis found one medium finding: high branching density in <code>install.sh</code> — 51 branch points over 153 lines. Fix: decompose decision-heavy logic or use table/strategy dispatch.</p>
+<p>SDLC observation from structure: Low — <code>.github/workflows/close-invalid-pr-writer.yml</code> and two other workflows declare no <code>timeout-minutes</code>, so wedged jobs run to the six-hour platform default and can overlap on a two-hourly schedule. Fix: add <code>timeout-minutes</code> to each job.</p>
+<p>Repo hygiene: tests present, CI present, Dockerfile present, license present, no lockfile, no committed secrets.</p>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>The repository is a thin container wrapper around GitHub Copilot CLI with install scripts and basic smoke tests. Internal coupling is minimal, but <code>install.sh</code> is complex enough to be a maintenance risk, and CI workflows lack timeouts. Teams wanting terminal Copilot access can use it if they manage container-based installation.</p>
+<p>This is a thin container and installation wrapper around GitHub Copilot CLI, not a substantial Python codebase. The only real code is a tightly coupled smoke test in <code>container/smoke_test.py</code> centered on <code>Failure</code> and <code>docker</code>. Use it to containerize or install the official CLI; do not treat it as an extensible agent framework without significant refactoring.</p>
             </div>
 
             
