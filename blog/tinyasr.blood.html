@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 30, 2026</span>
-                    <span>2 min read</span>
+                    <span>3 min read</span>
                     <span class="post-language">Rust</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,40 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>tinyasr.blood is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Speech transcription usually requires a cloud API or a CPU-bound local model. TinyASR runs its encoder on the CPU, which is acceptable for short clips but slow on longer audio. This repository rebuilds that encoder for Apple Silicon using Metal, targeting local, offline transcription on Mac without per-minute billing.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p>It runs TinyASR&#39;s speech-to-text model on the Mac GPU. The compiled CLI is <code>dist/tinyasr-blood</code>. Hand-written Metal kernels live in <code>kernels.metal</code> and <code>kernels_embed.blood</code>; the Objective-C/C bridge is in <code>metal_bridge.h</code>, <code>metal_bridge.m</code>, and <code>metal_stub.c</code>. The <code>reference/</code> folder contains Rust implementations (<code>transcribe20.rs</code>, <code>livetx.rs</code>) and patches for the upstream TinyASR repository. Audio handling is split across <code>wav.blood</code>, <code>fbank.blood</code>, and <code>vad.blood</code>.</p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>INTERNAL CALL GRAPH: 0 internal modules, 0 import edges, 0 circular dependencies across 6 analyzed code files (C, Rust, Shell). The wiring between files has not been mapped.</p>
+<p>ENTRY POINTS: <code>dist/tinyasr-blood</code> is the compiled CLI entry point. The README documents <code>transcribe</code>, <code>live</code>, and <code>scripts/bench.sh</code>.</p>
+<p>WHAT THIS CODE TOUCHES OUTSIDE ITSELF: Reads 16 kHz mono WAV files, optionally reads from the built-in microphone, writes transcriptions to stdout, and fetches model files from Hugging Face (<code>mahimairaja/tinyasr.blood</code>).</p>
+<p>WHAT EACH FILE IS RESPONSIBLE FOR:</p>
+<ul><li><code>dist/tinyasr-blood</code>: prebuilt CLI binary</li><li><code>kernels.metal</code> / <code>kernels_embed.blood</code>: Metal GPU kernels for the encoder</li><li><code>metal_bridge.h</code> / <code>metal_bridge.m</code> / <code>metal_stub.c</code>: Objective-C/C bridge to Metal</li><li><code>reference/transcribe20.rs</code>: Rust transcription logic (21 branch points over 71 lines)</li><li><code>reference/livetx.rs</code>: Rust live transcription</li><li><code>wav.blood</code>, <code>fbank.blood</code>, <code>vad.blood</code>: audio I/O, filterbank, and voice activity detection</li><li><code>scripts/bench.sh</code>: benchmarking script</li></ul>
+<p><code>metal_bridge.h</code> has max indentation depth 6, indicating deep nesting that obscures control flow.</p>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Requires an Apple Silicon Mac on macOS 15 or later. No build instructions or Dockerfile are present; the repo ships a prebuilt binary in <code>dist/</code>.</p>
+<pre data-lang="sh"><code>git clone https://github.com/moses-y/tinyasr.blood
+cd tinyasr.blood
+chmod +x tinyasr-blood &amp;&amp; xattr -c tinyasr-blood &amp;&amp; gunzip -k en-es-it-pt.tzf.gz</code></pre>
+<p>Convert audio to the required format, then transcribe:</p>
+<pre data-lang="sh"><code>ffmpeg -i your-audio.m4a -ar 16000 -ac 1 -c:a pcm_s16le your-audio.wav
+./tinyasr-blood transcribe en-es-it-pt.tzf your-audio.wav --vad silero_vad.onnx</code></pre>
+<p>Run live transcription from the microphone:</p>
+<pre data-lang="sh"><code>./tinyasr-blood live en-es-it-pt.tzf --vad silero_vad.onnx --mic</code></pre>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A local transcription worker on a MacBook can process 10 minutes of audio in about 3 seconds, model loading included. Example workflow: record a meeting to M4A, downmix to 16 kHz mono WAV with ffmpeg, then run <code>./tinyasr-blood transcribe model.tzf meeting.wav --vad silero_vad.onnx</code> and capture the stdout transcript.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 2 medium findings:</p>
+<ul><li>[MEDIUM/cognitive_load] Deep nesting in <code>metal_bridge.h</code>: max indentation depth 6.</li><li>[MEDIUM/cognitive_load] High branching density in <code>reference/transcribe20.rs</code>: 21 branch points over 71 lines.</li></ul>
+<p>Code health audit found 1 medium finding:</p>
+<ul><li>[MEDIUM] <code>assets/demo.gif</code> is 8.4 MB; move large binaries to Git LFS or object storage.</li></ul>
+<p>SDLC observations from structure:</p>
+<ul><li>No test files detected repository-wide.</li><li>No CI/CD pipeline detected (no workflows or CI config).</li><li>No Dockerfile or lockfile.</li><li>License is present (Apache-2.0); no committed secrets found.</li></ul>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>This is a single-platform port of TinyASR&#39;s encoder to Apple Silicon Metal. It is fast on supported Macs and keeps audio local, but it is untested, lacks CI, and targets only macOS 15+ on Apple Silicon. Use it for offline Mac transcription; do not adopt it for cross-platform or production-critical pipelines without adding tests and CI.</p>
             </div>
 
             
@@ -124,7 +155,7 @@
                 </p>
             </section>
 
-            
+            <section class="analysis rpt" aria-label="Code health audit"><h2 class="an-h">What would stop me shipping this</h2><p class="an-note">Ranked by severity &times; confidence &times; production reach. Reach is the honest discriminator across a collection that is mostly other people's code: the same finding matters more in something that ships.</p><div class="bars"><div class="bar"><span class="name">medium</span><span class="track"><span class="fill medium" style="width:100%"></span></span><span class="n">1</span></div></div><div class="finding medium"><div class="head"><span class="ttl">Move large binaries to Git LFS or out of the repository</span><span class="chip">medium</span></div><div class="loc">assets/demo.gif</div><div class="ev">1 blobs over 5MB: demo.gif 8.4MB</div><div class="ev">One repository here carries twenty blobs over 5MB including a 10.9MB spreadsheet, so every clone and every CI checkout pays for data nobody diffs.</div><div class="rec"><b>Fix:</b> Track those extensions with LFS, or move datasets to object storage and fetch them in a setup step.</div></div><p class="an-note">Checked deterministically against the repository tree and a bounded set of its files: committed credentials, unpinned actions and base images, missing lockfiles and update bots, workflows that discard failures, published advisories against the declared dependencies, runtime configuration, licensing and notebook reproducibility. No language model is involved in this section.</p></section>
 
             
 
