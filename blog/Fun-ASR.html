@@ -80,25 +80,29 @@
             <div class="post-content numbered" id="post-content">
                 <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
                 <h3 id="the-problem">The Problem</h3>
-<p>Speech recognition for Chinese, English, Japanese, and Chinese dialects requires models that handle accents and regional variations without separate pipelines per language. Teams need an end-to-end ASR stack that can run inference locally or via serving without building the frontend from scratch.</p>
+<p>Speech recognition needs models that handle Chinese (including Cantonese), English, Japanese, and 31 additional languages via MLT-Nano, with options for local CPU inference. The repository supplies inference code, training examples, and C++ runtime bindings, but it ships requirements files without a lockfile, so builds are not reproducible.</p>
 <h3 id="what-this-does">What This Does</h3>
-<p>Fun-ASR is an end-to-end speech recognition model family from Tongyi Lab. The Python core lives in <code>model.py</code> (<code>FunASRNano</code> class), with CTC decoding in <code>ctc.py</code> and text normalization in <code>tools/cn_tn.py</code>. Entry points include <code>demo1.py</code> and <code>demo2.py</code>, while <code>decode.py</code> handles batched inference through <code>main_hydra</code> and <code>to_plain_list</code>. Runtime C++ bindings exist under <code>runtime/llama.cpp/</code> for GGUF export and CLI inference.</p>
+<p>Fun-ASR is an end-to-end speech recognition model family from Tongyi Lab. Core inference lives in <code>model.py</code> (<code>FunASRNano</code>, <code>forward</code>, <code>encode</code>, <code>inference_prepare</code>). CTC decoding is in <code>ctc.py</code>, orchestration in <code>decode.py</code>, and Chinese number/text normalization in <code>tools/cn_tn.py</code> and <code>tools/whisper_mix_normalize.py</code>. Example integrations for BentoML, Transformers, ms-swift, and vLLM sit under <code>examples/</code>. The <code>runtime/llama.cpp/</code> directory contains C++ bindings, GGUF export scripts, and a CLI.</p>
 <h3 id="how-it-is-wired">How It Is Wired</h3>
-<p>Execution starts at <code>main</code> in <code>demo1.py:4</code>, which reaches 12 functions and calls <code>inference</code>, then <code>inference_llm</code>, ending at <code>self.llm.to</code> — the only traced path where the process calls out to a model. The module graph has 12 internal modules and 4 import edges with no cycles. <code>model</code> is the hub: imported by 1 module and importing 2, with instability 0.67. <code>tools/utils</code> is imported by 2 modules and imports nothing (instability 0), making it a stable dependency point.</p>
-<p>High-blast-radius functions from the internal call graph (83 resolved edges): <code>num2chn</code> (5 call sites), <code>chn2num</code> and <code>cardinal2chntext</code> (3 each). <code>normalize_text</code> calls <code>normalize_nsw</code> and <code>all_convert</code> 4 times each; <code>create</code> instantiates <code>ChineseNumberUnit</code> 4 times. Changes to <code>tools/cn_tn.py</code> (42 functions, 14 types) ripple through text normalization, while <code>model.py</code> (12 functions, 1 class, called from 3 files) owns inference and export (<code>forward</code>, <code>forward_export</code>, <code>encode</code>).</p>
-<p>No dependency lockfile exists, so builds are not reproducible.</p>
+<p>Execution starts at <code>main</code> in <code>demo1.py:4</code>, which reaches 12 functions and calls <code>inference</code>. The traced path to external interaction is <code>main -&gt; inference -&gt; inference_llm</code>, reaching the model via <code>self.llm.to</code>. The module graph has 12 internal modules, 4 import edges, and no cycles. <code>model</code> is the most connected module (Ca 1, Ce 2, instability 0.67). High-blast-radius functions include <code>num2chn</code> (5 callers) and <code>from_pretrained</code> (3 callers). Five functions call a model for inference; one reads or writes files. Wiring beyond these traced paths has not been mapped.</p>
 <h3 id="how-to-use-it">How To Use It</h3>
-<p>Install Python dependencies from <code>requirements.txt</code> or <code>examples/transformers/requirements.txt</code>. No lockfile is committed, so versions are unpinned. Run inference via <code>demo1.py</code> (entry point <code>main</code>) or <code>decode.py</code> (<code>main_hydra</code>). The README points to Hugging Face and ModelScope checkpoints (<code>Fun-ASR-Nano-2512</code>, <code>Fun-ASR-MLT-Nano-2512</code>) but the repo does not commit model weights. For C++ runtime, build <code>runtime/llama.cpp/</code> with CMake; GGUF export scripts are present (<code>convert-funasr-to-gguf.py</code>, <code>export_encoder_gguf.py</code>). Environment variables or API keys are not documented in the repository structure.</p>
+<p>Install via pip using the dependency files at the root or under <code>examples/transformers/</code>, <code>examples/bentoml/</code>, and <code>examples/ms_swift/</code>. The README documents local CPU inference:</p>
+<pre data-lang="bash"><code>python -m pip install torch torchaudio funasr</code></pre>
+<pre data-lang="python"><code>from funasr import AutoModel
+
+model = AutoModel(
+    model=&quot;FunAudioLLM/Fun-ASR-Nano-2512&quot;, hub=&quot;hf&quot;, device=&quot;cpu&quot;,
+    trust_remote_code=False, disable_update=True,
+)
+result = model.generate(input=&quot;my recording.wav&quot;, language=&quot;英文&quot;)</code></pre>
+<p>No environment variables or config files are named in the repository structure. No lockfile is committed, so dependency versions are unpinned.</p>
 <h3 id="real-world-use">Real-World Use</h3>
-<p>A production transcription service can load <code>FunASRNano</code> from <code>model.py</code>, pipe audio through <code>load_audio</code> in <code>tools/utils.py</code>, run <code>inference_llm</code>, and normalize output with <code>num2chn</code> / <code>cardinal2chntext</code> from <code>tools/cn_tn.py</code>. For batch jobs, <code>decode.py</code> processes SCP manifests via <code>scp2jsonl.py</code> and writes JSONL results.</p>
+<p>A local transcription service can load <code>FunASRNano</code> from <code>model.py</code>, pass WAV, MP3, or FLAC through <code>generate</code>, and write SRT output. <code>examples/streaming_sdk.py</code> and <code>serve_realtime_ws.py</code> suggest real-time and websocket serving patterns, while <code>runtime/llama.cpp/funasr-cli/</code> supports offline desktop deployment.</p>
 <h3 id="code-health-issues">Code Health &amp; Issues</h3>
-<p>Static analysis found 11 findings (3 high, 8 medium):</p>
-<ul><li>High (cognitive_load) - Deep nesting, max indentation depth 8 - <code>model.py</code>, <code>tools/format5res.py</code>, <code>tools/cn_tn.py</code></li><li>High (clarity) - 14 repeated 6-line blocks - <code>decode.py</code>, <code>tools/scp2jsonl.py</code>, <code>demo1.py</code>, <code>demo2.py</code></li><li>Medium (resilience) - Broad exception handling swallows errors - <code>tools/utils.py</code>, <code>tools/whisper_mix_normalize.py</code></li><li>Medium (resource_safety) - <code>open(...)</code> without <code>with</code>, handle may leak - <code>tools/format5res.py</code></li><li>Medium (cognitive_load) - Oversized file, 634 lines - <code>model.py</code>, <code>tools/cn_tn.py</code></li></ul>
-<p>SDLC observations from structure:</p>
-<ul><li>Med - No Dependabot or Renovate configured - <code>.github/</code></li><li>Med - No dependency vulnerability scan in CI - <code>.github/workflows/</code></li><li>Med - <code>persist-credentials</code> not set to false on checkout - <code>.github/workflows/native-transformers-examples.yml</code></li></ul>
-<p>Tests exist (22 files) and CI is present via GitHub Actions. License is present. No Dockerfile. No committed secrets found.</p>
+<p>Static analysis found 11 measured findings: 3 high, 8 medium. Deep nesting (max indentation 8) appears in <code>model.py</code>, <code>tools/format5res.py</code>, and <code>tools/cn_tn.py</code>. Fourteen duplicated 6-line blocks span <code>decode.py</code>, <code>tools/scp2jsonl.py</code>, <code>demo1.py</code>, and <code>demo2.py</code>. Broad exception handling exists in <code>tools/utils.py</code> and <code>tools/whisper_mix_normalize.py</code>. <code>tools/format5res.py</code> opens files without a context manager. <code>model.py</code> and <code>tools/cn_tn.py</code> exceed 634 lines.</p>
+<p>SDLC observations from structure: no Dependabot or Renovate configuration; CI lacks a dependency vulnerability scan; <code>.github/workflows/native-transformers-examples.yml</code> does not set <code>persist-credentials: false</code>; missing <code>.editorconfig</code>, <code>.gitattributes</code>, and formatter config.</p>
 <h3 id="the-bottom-line">The Bottom Line</h3>
-<p>Fun-ASR gives a working ASR inference path with multilingual checkpoints and C++ runtime bindings, but the Python core has deep nesting, duplicated blocks, and no dependency lockfile. It suits teams comfortable pinning dependencies themselves and refactoring normalization and decode logic before production use. Avoid using it as-is in regulated environments until the dependency scanning and credential hygiene issues are fixed.</p>
+<p>Fun-ASR provides working multilingual ASR inference with Python and C++ runtime options, but the Python code has duplication, deep nesting, and oversized files that raise change risk. Use it for local transcription or embedding in a serving stack, but pin dependencies and refactor <code>model.py</code> before production use.</p>
             </div>
 
             
@@ -115,9 +119,9 @@
                     </div>
                     <div class="an-card">
                         <span class="an-lab">Composition</span>
-                        <div class="an-score">113<span> files</span></div>
+                        <div class="an-score">150<span> files</span></div>
                         <ul class="an-bars">
-                            <li><span>Python</span><i style="width:100%"></i><b>44</b></li><li><span>Markdown</span><i style="width:52%"></i><b>23</b></li><li><span>Shell</span><i style="width:9%"></i><b>4</b></li><li><span>C++</span><i style="width:9%"></i><b>4</b></li><li><span>YAML</span><i style="width:7%"></i><b>3</b></li><li><span>C/C++ Header</span><i style="width:7%"></i><b>3</b></li>
+                            <li><span>Python</span><i style="width:100%"></i><b>64</b></li><li><span>Markdown</span><i style="width:45%"></i><b>29</b></li><li><span>YAML</span><i style="width:9%"></i><b>6</b></li><li><span>Shell</span><i style="width:9%"></i><b>6</b></li><li><span>C++</span><i style="width:6%"></i><b>4</b></li><li><span>Jupyter Notebook</span><i style="width:5%"></i><b>3</b></li>
                         </ul>
                         <p class="an-fw"><span>Transformers</span></p>
                     </div>
@@ -152,7 +156,7 @@
                 <div class="an-block">
                     <span class="an-lab">Findings</span>
                     <ul class="an-findings">
-                        <li><span class="an-sev sev-low">Low</span><span>Dependencies declared without a lockfile - non-reproducible builds <code>examples/transformers/requirements.txt</code></span></li>
+                        <li><span class="an-sev sev-low">Low</span><span>Dependencies declared without a lockfile - non-reproducible builds <code>examples/bentoml/requirements.txt</code></span></li>
                     </ul>
                 </div>
 
