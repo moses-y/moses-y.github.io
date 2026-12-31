@@ -58,7 +58,7 @@
             <div class="post-header">
                 <div class="post-meta">
                     <span>December 31, 2026</span>
-                    <span>2 min read</span>
+                    <span>4 min read</span>
                     <span class="post-language">Python</span>
                     <span class="post-type">fork</span>
                 </div>
@@ -77,9 +77,32 @@
                 <span class="listen-progress" id="listen-progress" aria-live="polite"></span>
             </div>
 
-            <div class="post-content" id="post-content">
-                
-                <p>neural swarms is a various technologies project that demonstrates thoughtful software design. While exploring the codebase, I found patterns and implementations that could accelerate similar projects. Worth investigating if you&#39;re working with various technologies or interested in clean, maintainable code architecture.</p>
+            <div class="post-content numbered" id="post-content">
+                <nav class="post-toc" aria-label="Sections"><span class="post-toc-lab">Sections</span><a href="#the-problem">The Problem</a><a href="#what-this-does">What This Does</a><a href="#how-it-is-wired">How It Is Wired</a><a href="#how-to-use-it">How To Use It</a><a href="#real-world-use">Real-World Use</a><a href="#code-health-issues">Code Health &amp; Issues</a><a href="#the-bottom-line">The Bottom Line</a></nav>
+                <h3 id="the-problem">The Problem</h3>
+<p>Teams of AI coding agents need orchestration beyond a single prompt. A project requires defining who agents are, what they can access, who they can message, and token budgets, then recording every action for audit. Without a harness, each agent runs in isolation with no enforced messaging rules or shared runtime state.</p>
+<h3 id="what-this-does">What This Does</h3>
+<p><code>neural-swarms</code> is a minimal harness that reads a declarative <code>swarm.yaml</code>, launches agents, and routes messages between them through <code>send_message</code>. The core lives in <code>neural_swarms/swarm.py</code>, with policy enforced in <code>neural_swarms/permissions.py</code> and <code>neural_swarms/validate.py</code>. Example environments under <code>environments/</code>—comic, gpt2-adder, market, mural, tiny-adder—show swarm definitions and server entry points. Runs are recorded to SQLite under <code>~/.neural-swarms/runs/&lt;id&gt;/</code>, and a web dashboard in <code>neural_swarms/web/</code> serves live replay at <a href="http://localhost:8642." rel="noopener">http://localhost:8642.</a></p>
+<h3 id="how-it-is-wired">How It Is Wired</h3>
+<p>Execution starts at one of the <code>environments/*/server.py</code> files or <code>docs/index.html</code>. The import graph has 42 internal modules and 36 edges with no circular dependencies. <code>neural_swarms/__init__.py</code> is the principal hub, imported by 11 modules and importing none (instability 0). <code>neural_swarms/swarm</code> is imported by 5 modules and imports 6 (instability 0.55), making it the widest blast radius for changes; at 2,552 lines with max indentation depth 14 and 950 branch points, it is the most complex file in the repo. <code>neural_swarms/config</code> is imported by 7 modules and imports none. Beyond these hubs, the exact function-to-function call paths from entry to filesystem, network, or database effects have not been mapped for this repository.</p>
+<p>File responsibilities:</p>
+<ul><li><code>neural_swarms/swarm.py</code>: core swarm orchestration and agent lifecycle.</li><li><code>neural_swarms/sandbox.py</code>: agent sandboxing; deep nesting detected.</li><li><code>neural_swarms/validate.py</code>: swarm validation; broad exception handling detected.</li><li><code>neural_swarms/permissions.py</code>: messaging rights and folder access controls.</li><li><code>neural_swarms/providers.py</code>: API-key provider configuration.</li><li><code>environments/*/server.py</code>: per-environment HTTP entry points; contain duplicated 6-line blocks across 11 files.</li><li><code>neural_swarms/web/</code>: dashboard assets (<code>app.js</code>, <code>index.html</code>, <code>renderer.html</code>, <code>style.css</code>, <code>bridge.js</code>).</li></ul>
+<h3 id="how-to-use-it">How To Use It</h3>
+<p>Setup is documented in the README and <code>INSTALL.md</code>. Install via uv or the install script:</p>
+<pre data-lang="bash"><code>uv tool install neural-swarms
+# or
+curl -fsSL https://avbiswas.github.io/neural-swarms/install.sh | sh</code></pre>
+<p>Configure providers with <code>neural-swarm providers</code> if needed, then initialize with <code>neural-swarm init</code>, which installs the <code>neural-swarm-god</code> skill and configures logged-in CLIs. Define a swarm in YAML and launch it; the dashboard opens at <a href="http://localhost:8642." rel="noopener">http://localhost:8642.</a> No Dockerfile is present, so local execution or manual packaging is required.</p>
+<h3 id="real-world-use">Real-World Use</h3>
+<p>A team needs to add sentence counting to a repository. They define a swarm with two Claude Code agents—one to implement, one to review—in a <code>swarm.yaml</code>, set token budgets and folder permissions, and run it. The harness wakes agents via messages, enforces access rules, and stores the run in <code>~/.neural-swarms/runs/&lt;id&gt;/</code> for later inspection in the dashboard.</p>
+<h3 id="code-health-issues">Code Health &amp; Issues</h3>
+<p>Static analysis found 52 findings (16 high, 36 medium, 0 low) across 6 kinds:</p>
+<ul><li>High cognitive load: deep nesting x25 in <code>neural_swarms/swarm.py</code>, <code>sandbox.py</code>, <code>validate.py</code>; max indentation depth 14.</li><li>High cognitive load: oversized file x3—<code>swarm.py</code> (2,552 lines), <code>web/app.js</code>, <code>tests/test_sandbox.py</code>.</li><li>Medium resilience: broad exception handling x2 in <code>swarm.py</code>, <code>validate.py</code>.</li><li>Medium cognitive load: high branching density x15—950 branch points over 2,552 lines.</li><li>High clarity: duplicated code blocks—17 repeated 6-line blocks across 11 files, including environment servers.</li><li>Medium resource safety: file opened without context manager x6 in <code>environments/gpt2-adder/gpt.py</code>, <code>neural_swarms/providers.py</code>, <code>tests/fake_acp_agent.py</code>.</li></ul>
+<p>Separate code health audit:</p>
+<ul><li>High: Pin GitHub Actions to commit SHA in <code>.github/workflows</code> (<code>astral-sh/setup-uv@v5</code>, <code>pypa/gh-action-pypi-publish@release/v1</code>).</li><li>Medium: Enable Dependabot or Renovate; no update bot configured.</li><li>Medium: Gate pull requests on dependency vulnerability scan; none in CI.</li><li>Low: Set <code>timeout-minutes</code> on jobs in <code>.github/workflows/pages.yml</code>.</li></ul>
+<p>Repository hygiene: tests present, CI enabled, license present, no Dockerfile, no committed secrets found. <code>pyproject.toml</code> declares dependencies without a lockfile per the heuristic, though <code>uv.lock</code> appears in the file listing.</p>
+<h3 id="the-bottom-line">The Bottom Line</h3>
+<p>The repo is a functional, small-agent orchestration harness with a working dashboard and declarative YAML format. Its core file is over-complex and duplicative across environment servers, and the CI workflows use unpinned actions. Suitable for teams experimenting with multi-agent coding workflows who can refactor <code>swarm.py</code> and pin CI dependencies before production use.</p>
             </div>
 
             
@@ -105,10 +128,57 @@
                 </div>
 
                 
+                <div class="an-block">
+                    <span class="an-lab">Architecture</span>
+                    <p class="an-note">Top-level areas of the codebase, sized by module count. Arrows show how many imports cross from one area into another.</p>
+                    <div class="mermaid">graph TD
+  g0[&quot;tests&lt;br/&gt;15 modules&quot;]
+  g1[&quot;environments&lt;br/&gt;14 modules&quot;]
+  g2[&quot;neural_swarms&lt;br/&gt;13 modules&quot;]
+  g0 --&gt;|20| g2</div>
+                </div>
 
                 
+                <div class="an-block">
+                    <span class="an-lab">Module dependencies</span>
+                    <p class="an-note">The 10 most depended-upon modules of 42, from static import analysis. Red outline marks a module in an import cycle.</p>
+                    <div class="mermaid">graph LR
+  n0_neural_swarms___init__[&quot;__init__&quot;]
+  n1_neural_swarms_config[&quot;config&quot;]
+  n2_neural_swarms_swarm[&quot;swarm&quot;]
+  n3_neural_swarms_sandbox[&quot;sandbox&quot;]
+  n4_neural_swarms_home[&quot;home&quot;]
+  n5_neural_swarms_permissions[&quot;permissions&quot;]
+  n6_neural_swarms_validate[&quot;validate&quot;]
+  n7_tests_test_permissions[&quot;test_permissions&quot;]
+  n8_tests_test_renderer[&quot;test_renderer&quot;]
+  n9_tests_test_sandbox[&quot;test_sandbox&quot;]
+  n3_neural_swarms_sandbox --&gt; n1_neural_swarms_config
+  n2_neural_swarms_swarm --&gt; n0_neural_swarms___init__
+  n2_neural_swarms_swarm --&gt; n1_neural_swarms_config
+  n2_neural_swarms_swarm --&gt; n4_neural_swarms_home
+  n2_neural_swarms_swarm --&gt; n5_neural_swarms_permissions
+  n2_neural_swarms_swarm --&gt; n3_neural_swarms_sandbox
+  n2_neural_swarms_swarm --&gt; n6_neural_swarms_validate
+  n6_neural_swarms_validate --&gt; n0_neural_swarms___init__
+  n6_neural_swarms_validate --&gt; n1_neural_swarms_config
+  n6_neural_swarms_validate --&gt; n4_neural_swarms_home
+  n6_neural_swarms_validate --&gt; n3_neural_swarms_sandbox
+  n7_tests_test_permissions --&gt; n5_neural_swarms_permissions
+  n7_tests_test_permissions --&gt; n3_neural_swarms_sandbox
+  n7_tests_test_permissions --&gt; n2_neural_swarms_swarm
+  n8_tests_test_renderer --&gt; n0_neural_swarms___init__
+  n8_tests_test_renderer --&gt; n1_neural_swarms_config
+  n8_tests_test_renderer --&gt; n6_neural_swarms_validate
+  n9_tests_test_sandbox --&gt; n0_neural_swarms___init__</div>
+                </div>
 
                 
+                <div class="an-block">
+                    <span class="an-lab">Dependencies</span>
+                    <p class="an-note">2 declared dependencies, none a major version behind. Resolved 2 of 2 against the registry.</p>
+                    
+                </div>
 
                 
                 <div class="an-block">
@@ -124,7 +194,7 @@
                 </p>
             </section>
 
-            
+            <section class="analysis rpt" aria-label="Code health audit"><h2 class="an-h">What would stop me shipping this</h2><p class="an-note">Ranked by severity &times; confidence &times; production reach. Reach is the honest discriminator across a collection that is mostly other people's code: the same finding matters more in something that ships.</p><div class="bars"><div class="bar"><span class="name">high</span><span class="track"><span class="fill high" style="width:50%"></span></span><span class="n">1</span></div><div class="bar"><span class="name">medium</span><span class="track"><span class="fill medium" style="width:100%"></span></span><span class="n">2</span></div><div class="bar"><span class="name">low</span><span class="track"><span class="fill low" style="width:50%"></span></span><span class="n">1</span></div></div><div class="finding high"><div class="head"><span class="ttl">Pin third-party GitHub Actions to a commit SHA</span><span class="chip">high</span><span class="rankchip">2 occurrences</span></div><div class="loc">.github/workflows</div><div class="ev">astral-sh/setup-uv@v5, pypa/gh-action-pypi-publish@release/v1</div><div class="ev">A tag can be moved, so the action running with your token and secrets is whatever its owner last pushed; this is how tj-actions/changed-files leaked secrets from thousands of repos.</div><div class="rec"><b>Fix:</b> Replace each @vN with the 40-character commit SHA, keep # vN as a comment, and let Dependabot bump the SHAs.</div></div><div class="finding medium"><div class="head"><span class="ttl">Enable Dependabot or Renovate</span><span class="chip">medium</span></div><div class="ev">1 manifest(s), no update bot configured</div><div class="ev">Without a bot a published advisory sits unpatched until someone audits by hand, which across 1,322 repositories means never.</div><div class="rec"><b>Fix:</b> Commit .github/dependabot.yml covering the repo ecosystems plus github-actions.</div></div><div class="finding medium"><div class="head"><span class="ttl">Gate pull requests on a dependency vulnerability scan</span><span class="chip">medium</span></div><div class="loc">.github/workflows</div><div class="ev">no dependency scan in CI</div><div class="ev">This is the one gate that would catch a known-vulnerable package before it reaches a build, and no repository in the sample had it.</div><div class="rec"><b>Fix:</b> Add dependency-review-action on pull_request, or osv-scanner on push and a schedule.</div></div><div class="finding low"><div class="head"><span class="ttl">Set timeout-minutes on the workflow jobs</span><span class="chip">low</span><span class="rankchip">2 occurrences</span></div><div class="loc">.github/workflows/pages.yml</div><div class="ev">2 workflow(s) declare no job timeout</div><div class="ev">A wedged step runs to the six-hour platform default, which on a two-hourly schedule means three runs overlap behind it.</div><div class="rec"><b>Fix:</b> Add timeout-minutes with a realistic bound to each job.</div></div><p class="an-note">Checked deterministically against the repository tree and a bounded set of its files: committed credentials, unpinned actions and base images, missing lockfiles and update bots, workflows that discard failures, published advisories against the declared dependencies, runtime configuration, licensing and notebook reproducibility. No language model is involved in this section.</p></section>
 
             
 
