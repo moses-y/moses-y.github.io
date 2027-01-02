@@ -518,4 +518,4 @@ Keeper: **train-llm-from-scratch** (C-, 56.1). Mean grade across the 2 audited m
 
 ---
 
-Generated from data/clusters.json built 2027-01-01. Regenerate with `node src/stages/build-relations.js`.
+Generated from data/clusters.json built 2027-01-02. Regenerate with `node src/stages/build-relations.js`.
